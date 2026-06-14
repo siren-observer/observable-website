@@ -1,0 +1,16 @@
+{
+  "name": "observable-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && python3 -m http.server 4182 --directory dist",
+    "deploy:pages": "npm run build && wrangler pages deploy dist --project-name=observable-website --branch=main --commit-dirty=true",
+    "deploy": "npm run deploy:pages"
+  },
+  "devDependencies": {
+    "dotenv": "^17.2.1",
+    "wrangler": "^4.100.0"
+  }
+}
