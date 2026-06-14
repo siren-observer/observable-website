@@ -9,6 +9,13 @@
     <link rel="canonical" href="__SITE_URL__/">
     <link rel="icon" href="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/PNG/icon.png">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-BLDCDRWD8Q"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-BLDCDRWD8Q');
+    </script>
     <style>
       :root {
         color-scheme: light;
@@ -69,11 +76,34 @@
       .live-row { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 800; }
       .live-row span, .live-table-head span { min-width: 0; overflow-wrap: anywhere; }
       .live-empty { color: var(--muted); font-size: 13px; font-weight: 800; margin: 0; padding: 14px 16px; }
+      .dashboard-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; }
+      .chart-panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; min-width: 0; padding: 16px; }
+      .chart-panel.wide { grid-column: span 2; }
+      .panel-title { align-items: baseline; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 12px; }
+      .panel-title span { color: var(--ink); font-size: 15px; font-weight: 950; }
+      .panel-title small { color: var(--muted); font-size: 11px; font-weight: 800; text-align: right; }
+      .line-chart, .bar-chart, .mini-list { min-height: 220px; }
+      .line-chart svg { display: block; height: auto; max-width: 100%; overflow: visible; }
+      .grid-lines line { stroke: rgba(11, 16, 32, 0.12); stroke-width: 1; }
+      .chart-ticks text { fill: var(--muted); font-size: 11px; font-weight: 800; }
+      .chart-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+      .chart-legend span { align-items: center; color: var(--muted); display: inline-flex; font-size: 12px; font-weight: 850; gap: 6px; }
+      .chart-legend i { border-radius: 99px; display: inline-block; height: 8px; width: 18px; }
+      .bar-row, .mini-row { align-items: center; border-bottom: 1px solid var(--line); display: grid; gap: 10px; min-width: 0; padding: 9px 0; }
+      .bar-row { grid-template-columns: minmax(92px, 1fr) minmax(90px, 2fr) 58px; }
+      .bar-row span, .mini-row strong { color: var(--ink); font-size: 12px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .bar-row b, .mini-row span, .mini-row em { color: var(--muted); font-size: 12px; font-style: normal; font-weight: 850; }
+      .bar-track { background: var(--soft); border-radius: 99px; height: 12px; overflow: hidden; }
+      .bar-track i { border-radius: inherit; display: block; height: 100%; }
+      .mini-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr); }
+      .data-tables { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 18px; }
+      .live-table-head.five, .live-row.five { grid-template-columns: minmax(0, 1.2fr) repeat(4, minmax(0, 0.8fr)); }
+      .live-table-head.six, .live-row.six { grid-template-columns: minmax(0, 1.2fr) repeat(5, minmax(0, 0.75fr)); }
       .footer { background: var(--ink); color: rgba(255,255,255,0.78); padding: 26px clamp(18px, 5vw, 64px); }
       .footer strong { color: #fff; display: block; margin-bottom: 12px; }
       .product-network { display: flex; flex-wrap: wrap; gap: 10px; }
       .product-network a { border: 1px solid rgba(255,255,255,0.18); border-radius: 7px; color: #fff; font-size: 12px; font-weight: 900; padding: 8px 10px; text-decoration: none; }
-      @media (max-width: 820px) { main { grid-template-columns: 1fr; min-height: auto; } .nav { gap: 12px; } .nav a:last-child { display: none; } .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .live-table-head, .live-row { grid-template-columns: 1fr; } }
+      @media (max-width: 820px) { main { grid-template-columns: 1fr; min-height: auto; } .nav { gap: 12px; } .nav a:last-child { display: none; } .live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dashboard-grid, .live-table-head, .live-row, .live-table-head.five, .live-row.five, .live-table-head.six, .live-row.six { grid-template-columns: 1fr; } .chart-panel.wide { grid-column: auto; } }
       @media (max-width: 520px) { .live-grid { grid-template-columns: 1fr; } }
     </style>
   </head>
@@ -127,10 +157,46 @@
             <article class="live-card"><small>Metric series</small><strong data-live-value="summary.metricSeries">--</strong><span>指标序列</span></article>
             <article class="live-card"><small>Trace services</small><strong data-live-value="summary.traceServices">--</strong><span>追踪服务</span></article>
             <article class="live-card"><small>SLO uptime</small><strong data-live-percent="quality.sloUptime">--</strong><span>聚合可用性</span></article>
+            <article class="live-card"><small>Events 24h</small><strong data-live-value="summary.eventsLast24h">--</strong><span>匿名 ops 事件</span></article>
+            <article class="live-card"><small>Recording rules</small><strong data-live-value="summary.recordingRules">--</strong><span>预计算规则</span></article>
+            <article class="live-card"><small>Synthetic checks</small><strong data-live-value="summary.syntheticChecks">--</strong><span>主动探测</span></article>
+            <article class="live-card"><small>Response score</small><strong data-live-percent="quality.incidentResponseScore">--</strong><span>事件响应质量</span></article>
           </div>
-          <div class="live-table" data-live-items>
-            <div class="live-table-head"><span>Anonymous event</span><span>Severity</span><span>Count</span><span>Window</span></div>
-            <p class="live-empty" data-live-message>Loading latest public snapshot...</p>
+
+          <div class="dashboard-grid" aria-label="Observable public charts">
+            <article class="chart-panel wide">
+              <div class="panel-title"><span>SLO trend</span><small data-live-updated>Loading snapshot...</small></div>
+              <div class="line-chart" data-chart="sloTrend"></div>
+            </article>
+            <article class="chart-panel">
+              <div class="panel-title"><span>Signal pipelines</span><small>logs / metrics / traces / alerts</small></div>
+              <div class="mini-list" data-list="signalPipelines"></div>
+            </article>
+            <article class="chart-panel">
+              <div class="panel-title"><span>Alert trend</span><small>normal / pending / firing</small></div>
+              <div class="line-chart" data-chart="alertTrend"></div>
+            </article>
+            <article class="chart-panel">
+              <div class="panel-title"><span>Signal throughput</span><small>window volume</small></div>
+              <div class="line-chart" data-chart="signalThroughput"></div>
+            </article>
+            <article class="chart-panel">
+              <div class="panel-title"><span>Dashboard usage</span><small>views in 24h</small></div>
+              <div class="bar-chart" data-chart="dashboardUsage"></div>
+            </article>
+          </div>
+
+          <div class="data-tables">
+            <div class="live-table" data-table="events">
+              <div class="live-table-head five"><span>Anonymous event</span><span>Severity</span><span>Area</span><span>Count</span><span>Status</span></div>
+              <p class="live-empty" data-live-message>Loading latest public snapshot...</p>
+            </div>
+            <div class="live-table" data-table="dashboards">
+              <div class="live-table-head six"><span>Anonymous dashboard</span><span>Area</span><span>Panels</span><span>Queries</span><span>Views</span><span>Health</span></div>
+            </div>
+            <div class="live-table" data-table="datasources">
+              <div class="live-table-head six"><span>Anonymous datasource</span><span>Type</span><span>Area</span><span>Health</span><span>QPM</span><span>Signal</span></div>
+            </div>
           </div>
         </div>
       </section>
@@ -150,7 +216,7 @@
         </div>
       </footer>
     </div>
-    <script>
+    <script type="application/json" data-obsolete-live-script>
       const getPathValue = (source, path) => path.split('.').reduce((current, key) => current && current[key] !== undefined ? current[key] : undefined, source);
       const formatNumber = (value) => typeof value === 'number' && !Number.isNaN(value) ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value) : '--';
       const formatPercent = (value) => typeof value === 'number' && !Number.isNaN(value) ? `${Math.round(value * 100)}%` : '--';
@@ -182,7 +248,8 @@
           if (message) message.textContent = 'latest public snapshot unavailable';
         }
       }
-      document.querySelectorAll('[data-live-root]').forEach(loadLiveData);
+      // Replaced by /live-data.js so the dashboard can render richer charts.
     </script>
+    <script src="/live-data.js" defer></script>
   </body>
 </html>
