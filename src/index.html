@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>RE8CH Observable | 可观测性能力</title>
-    <meta name="description" content="RE8CH Observable 展示日志、指标、追踪、告警、SLO、仪表盘和事件相关性分析能力。">
+    <meta name="description" content="RE8CH Observable 用动态信号流展示 Logs、Metrics、Traces、Alerts 如何进入 Correlation Engine 并形成 Root Cause 与 Suggested Action。">
     <meta name="theme-color" content="#06101c">
     <link rel="canonical" href="__SITE_URL__/">
     <link rel="icon" href="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" type="image/svg+xml">
@@ -23,9 +23,9 @@
             <strong>RE8CH Observable</strong>
           </a>
           <div class="nav-links">
-            <a href="#signals">Signals</a>
+            <a href="#metrics">Metrics</a>
+            <a href="#workflow">How it works</a>
             <a href="#live">Live Case</a>
-            <a href="#network">Network</a>
           </div>
           <div class="nav-actions">
             <button class="icon-button" type="button" data-theme-toggle aria-label="Toggle light or dark theme" aria-pressed="false" data-tooltip="Theme">
@@ -36,88 +36,110 @@
         </nav>
       </header>
 
-      <main>
+      <main data-live-root data-endpoint="/api/public/observable.json">
         <section class="hero">
           <div class="brand-strip"></div>
           <div class="hero-inner">
             <section class="hero-copy">
               <p class="eyebrow"><img src="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" alt="">RE8CH OBSERVABLE</p>
-              <h1>Signals that <strong>explain production.</strong></h1>
-              <p class="hero-title-note">把日志、指标、追踪、告警和 SLO 变成可关联、可行动的运行分析。</p>
-              <p class="copy">Observable 使用匿名 Grafana / Ops 快照展示多信号相关性：看见错误率，也能看见它和吞吐、仪表盘、数据源、事件响应之间的关系。</p>
+              <h1>Signals become a <strong>root-cause story.</strong></h1>
+              <p class="hero-title-note">Logs + Metrics + Traces + Alerts → Correlation Engine → Root Cause → Suggested Action。</p>
+              <p class="copy">这版页面不再堆监控图，而是演示四类信号如何汇入中心，形成因果路径，并给出可执行的 AI insight。</p>
               <div class="hero-actions">
-                <a class="button primary" href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 5-7"></path></svg>See Live Case</a>
+                <a class="button primary" href="#workflow">Watch root cause</a>
                 <a class="button secondary" href="https://cluster.re8ch.com">Cluster Layer</a>
               </div>
-              <div class="feature-list" id="signals">
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 19V5"></path><path d="M8 19V9"></path><path d="M12 19V3"></path><path d="M16 19v-7"></path><path d="M20 19V8"></path></svg></span><div><strong>Multi-signal correlation</strong><span>日志、指标、追踪、告警和 dashboard 使用情况在一张关系图中互相解释。</span></div></div>
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10.3 21H7a2 2 0 0 1-2-2v-3.3"></path><path d="M14 3h3a2 2 0 0 1 2 2v3"></path><path d="M3 12h18"></path><path d="M12 3v18"></path></svg></span><div><strong>Anomaly surface</strong><span>SLO、error rate、告警状态和事件窗口以趋势图、热力图和表格同时展示。</span></div></div>
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></span><div><strong>Smart alerting</strong><span>不是只列告警，而是把正常、pending、firing 与响应质量放在同一上下文。</span></div></div>
-                <div class="feature-item"><span class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 20v-6"></path><path d="M6 20V10"></path><path d="M18 20V4"></path></svg></span><div><strong>Dashboard governance</strong><span>仪表盘、数据源、查询频率和新鲜度都以匿名形式公开可浏览。</span></div></div>
-              </div>
             </section>
-            <aside class="stack-stage" aria-label="RE8CH three-layer system">
-              <div class="stack-visual" data-stack-stage data-active-layer="observable">
-                <canvas class="stack-canvas" data-stack-canvas aria-hidden="true"></canvas>
-                <div class="stack-fallback" aria-hidden="true"><div class="fallback-layers"><div class="fallback-layer active" style="--layer-color: var(--observable)">Observable</div><div class="fallback-layer" style="--layer-color: var(--cluster)">Cluster</div><div class="fallback-layer" style="--layer-color: var(--registry)">Registry</div></div></div>
-                <div class="stack-caption">
-                  <div class="stack-badge" style="--badge-color: var(--observable)"><i></i><strong>Observable</strong><span>active signal layer</span></div>
-                  <div class="stack-badge" style="--badge-color: var(--cluster)"><i></i><strong>Cluster</strong><span>compressed runtime layer</span></div>
-                  <div class="stack-badge" style="--badge-color: var(--registry)"><i></i><strong>Registry</strong><span>compressed supply layer</span></div>
+            <aside class="simulation-stage" aria-label="Observable root cause simulation">
+              <div class="simulation-card" data-simulation="observable">
+                <canvas class="simulation-canvas" aria-hidden="true"></canvas>
+                <div class="simulation-fallback" aria-hidden="true">
+                  <div class="fallback-step"><i></i>Logs</div>
+                  <div class="fallback-step"><i></i>Metrics</div>
+                  <div class="fallback-step"><i></i>Traces</div>
+                  <div class="fallback-step"><i></i>Alerts</div>
+                  <div class="fallback-step"><i></i>Root Cause</div>
                 </div>
               </div>
             </aside>
           </div>
         </section>
 
-        <section class="section white" id="live" aria-labelledby="live-title">
+        <section class="section white" id="metrics">
           <div class="wrap">
             <div class="section-head">
-              <h2 id="live-title">Observable Live Case</h2>
-              <p>从私有 Grafana / Ops 运行面脱敏生成的公开快照，只展示聚合信号、告警状态、仪表盘使用和匿名事件 ID。</p>
+              <h2>3 live signals only</h2>
+              <p>保留能证明可观测案例的三个数字，不再把产品页做成 Grafana 镜像。</p>
             </div>
-            <div class="live-grid" data-live-root data-endpoint="/api/public/observable.json">
-              <article class="live-card"><small>Dashboards</small><strong data-live-value="summary.dashboards">--</strong><span>可治理仪表盘</span></article>
-              <article class="live-card"><small>Datasources</small><strong data-live-value="summary.datasources">--</strong><span>数据源连接</span></article>
-              <article class="live-card"><small>Alerts normal</small><strong data-live-value="summary.alertsNormal">--</strong><span>正常告警规则</span></article>
-              <article class="live-card"><small>Alerts firing</small><strong data-live-value="summary.alertsFiring">--</strong><span>正在触发</span></article>
-              <article class="live-card"><small>Log streams</small><strong data-live-value="summary.logStreams">--</strong><span>日志流</span></article>
-              <article class="live-card"><small>Metric series</small><strong data-live-value="summary.metricSeries">--</strong><span>指标序列</span></article>
-              <article class="live-card"><small>Trace services</small><strong data-live-value="summary.traceServices">--</strong><span>追踪服务</span></article>
-              <article class="live-card"><small>SLO uptime</small><strong data-live-percent="quality.sloUptime">--</strong><span>聚合可用性</span></article>
-              <article class="live-card"><small>Events 24h</small><strong data-live-value="summary.eventsLast24h">--</strong><span>匿名 ops 事件</span></article>
-              <article class="live-card"><small>Recording rules</small><strong data-live-value="summary.recordingRules">--</strong><span>预计算规则</span></article>
-              <article class="live-card"><small>Synthetic checks</small><strong data-live-value="summary.syntheticChecks">--</strong><span>主动探测</span></article>
-              <article class="live-card"><small>Response score</small><strong data-live-percent="quality.incidentResponseScore">--</strong><span>事件响应质量</span></article>
+            <div class="metrics-row">
+              <article class="metric-card"><small>SLO</small><strong data-live-percent="quality.sloUptime">--</strong><span>24h aggregate uptime</span></article>
+              <article class="metric-card"><small>Alerts</small><strong data-live-value="summary.alertsFiring">--</strong><span>Firing now</span></article>
+              <article class="metric-card"><small>Signals</small><strong data-live-value="summary.metricSeries">--</strong><span>Metric series</span></article>
             </div>
-            <div class="dashboard-grid" aria-label="Observable public charts">
-              <article class="chart-panel wide"><div class="panel-title"><span>SLO trend</span><small data-live-updated>Loading snapshot...</small></div><div class="chart" data-chart="sloTrend"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Signal pipelines</span><small>logs / metrics / traces / alerts</small></div><div class="mini-list" data-list="signalPipelines"></div></article>
-              <article class="chart-panel wide"><div class="panel-title"><span>Multi-signal correlation</span><small>interactive graph</small></div><div class="chart" data-chart="correlationGraph"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Signal heatmap</span><small>window density</small></div><div class="chart" data-chart="signalHeat"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Alert trend</span><small>normal / pending / firing</small></div><div class="chart" data-chart="alertTrend"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Signal throughput</span><small>logs / metrics / traces</small></div><div class="chart" data-chart="signalThroughput"></div></article>
-              <article class="chart-panel"><div class="panel-title"><span>Dashboard usage</span><small>views in 24h</small></div><div class="chart" data-chart="dashboardUsage"></div></article>
-            </div>
-            <div class="data-tables">
-              <div class="live-table" data-table="events"><div class="live-table-head five"><span>Anonymous event</span><span>Severity</span><span>Area</span><span>Count</span><span>Status</span></div><p class="live-empty" data-live-message>Loading latest public snapshot...</p></div>
-              <div class="live-table" data-table="dashboards"><div class="live-table-head six"><span>Anonymous dashboard</span><span>Area</span><span>Panels</span><span>Queries</span><span>Views</span><span>Health</span></div></div>
-              <div class="live-table" data-table="datasources"><div class="live-table-head six"><span>Anonymous datasource</span><span>Type</span><span>Area</span><span>Health</span><span>QPM</span><span>Signal</span></div></div>
-            </div>
+          </div>
+        </section>
+
+        <section class="section" id="workflow">
+          <div class="wrap">
+            <article class="workflow-card">
+              <header>
+                <h3>From signals to root cause</h3>
+                <span class="status-pill"><i></i><span data-live-state>Loading snapshot</span></span>
+              </header>
+              <div class="workflow-visual">
+                <div class="simulation-card" data-simulation="observable">
+                  <canvas class="simulation-canvas" aria-hidden="true"></canvas>
+                  <div class="simulation-fallback" aria-hidden="true">
+                    <div class="fallback-step"><i></i>Correlation Engine</div>
+                    <div class="fallback-step"><i></i>Database timeout</div>
+                    <div class="fallback-step"><i></i>Payment latency</div>
+                    <div class="fallback-step"><i></i>Alert firing</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section white">
+          <div class="wrap proof-grid">
+            <article class="proof-card">
+              <h3>Proof without a wall of dashboards.</h3>
+              <p data-proof-note>Loading latest public snapshot...</p>
+              <p>AI insight: Database timeout is causing payment latency spikes. Prioritize connection pool and retry budget before tuning alerts.</p>
+            </article>
+            <aside class="proof-card mini-proof">
+              <div class="ring" data-compliance-ring>
+                <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg>
+                <strong>--</strong>
+              </div>
+              <div class="trend" data-mini-trend></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section" id="live">
+          <div class="wrap">
+            <article class="live-cta">
+              <div>
+                <h2>Live Case</h2>
+                <p>Open the anonymous public snapshot when you want the raw signal case behind this root-cause animation.</p>
+              </div>
+              <a class="button primary" href="/api/public/observable.json">View JSON</a>
+            </article>
           </div>
         </section>
       </main>
 
-      <footer class="footer" id="network">
+      <footer class="footer">
         <div class="wrap">
           <strong>Product Network</strong>
           <nav class="product-network" aria-label="Product Network"><a href="https://re8ch.com">RE8CH</a><a href="https://anysiteonearth.re8ch.com">AnySite</a><a href="https://ledger.re8ch.com">Ledger</a><a href="https://image.re8ch.com">Registry Image</a><a href="https://cluster.re8ch.com">Cluster</a><a href="https://observable.re8ch.com">Observable</a><a href="https://anycam.re8ch.com">Anycam</a><a href="https://phonaid.com">Phonaid</a></nav>
         </div>
       </footer>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
-    <script type="module" src="/stack-hero.js"></script>
+    <script src="/simulation.js" defer></script>
   </body>
 </html>
