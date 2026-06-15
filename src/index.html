@@ -13,6 +13,7 @@
     <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-BLDCDRWD8Q"></script>
     <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-BLDCDRWD8Q');</script>
+    <script type="module" src="__BRAND_ASSETS_BASE_URL__/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-rps1"></script>
   </head>
   <body data-product="observable">
     <div class="shell">
@@ -37,33 +38,20 @@
       </header>
 
       <main data-live-root data-endpoint="/api/public/observable.json">
-        <section class="hero">
-          <div class="brand-strip"></div>
-          <div class="hero-inner">
-            <section class="hero-copy">
-              <p class="eyebrow"><img src="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" alt="">RE8CH OBSERVABLE</p>
-              <h1>Signals become a <strong>root-cause story.</strong></h1>
-              <p class="hero-title-note">Logs + Metrics + Traces + Alerts → Correlation Engine → Root Cause → Suggested Action。</p>
-              <p class="copy">这版页面不再堆监控图，而是演示四类信号如何汇入中心，形成因果路径，并给出可执行的 AI insight。</p>
-              <div class="hero-actions">
-                <a class="button primary" href="#workflow">Watch root cause</a>
-                <a class="button secondary" href="https://cluster.re8ch.com">Cluster Layer</a>
-              </div>
-            </section>
-            <aside class="simulation-stage" aria-label="Observable root cause simulation">
-              <div class="simulation-card" data-simulation="observable">
-                <canvas class="simulation-canvas" aria-hidden="true"></canvas>
-                <div class="simulation-fallback" aria-hidden="true">
-                  <div class="fallback-step"><i></i>Logs</div>
-                  <div class="fallback-step"><i></i>Metrics</div>
-                  <div class="fallback-step"><i></i>Traces</div>
-                  <div class="fallback-step"><i></i>Alerts</div>
-                  <div class="fallback-step"><i></i>Root Cause</div>
-                </div>
-              </div>
-            </aside>
-          </div>
-        </section>
+        <re8ch-product-hero
+          product="observable"
+          active-layer="observable"
+          simulation="observable-correlation"
+          eyebrow="RE8CH OBSERVABLE"
+          title="Signals become a root-cause story."
+          subtitle="Logs + Metrics + Traces + Alerts → Correlation Engine → Root Cause → Suggested Action"
+          lead="这版页面不再堆监控图，而是演示四类信号如何汇入中心，形成因果路径，并给出可执行的 AI insight。"
+          primary-label="Watch root cause"
+          primary-href="#workflow"
+          secondary-label="Cluster Layer"
+          secondary-href="https://cluster.re8ch.com">
+          <section class="hero"><div class="hero-inner"><p class="copy">RE8CH Observable</p></div></section>
+        </re8ch-product-hero>
 
         <section class="section white" id="metrics">
           <div class="wrap">
@@ -118,36 +106,6 @@
           </div>
         </section>
 
-        <section class="section">
-          <div class="wrap layer-system">
-            <div class="layer-copy">
-              <p class="eyebrow"><img src="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" alt="">SYSTEM LAYERS</p>
-              <h2>Observable sits above the runtime and explains production.</h2>
-              <p>Registry proves what was shipped, Cluster shows where it ran, Observable correlates logs, metrics, traces and alerts into a cause. The 3D stack keeps that product relationship visible without turning the page back into a dashboard.</p>
-              <div class="layer-pills" aria-label="RE8CH system layers">
-                <span class="layer-pill"><i></i>Registry</span>
-                <span class="layer-pill"><i></i>Cluster</span>
-                <span class="layer-pill active"><i></i>Observable</span>
-              </div>
-            </div>
-            <aside class="stack-visual" data-stack-stage data-active-layer="observable" aria-label="RE8CH three-layer system">
-              <canvas class="stack-canvas" data-stack-canvas aria-hidden="true"></canvas>
-              <div class="stack-fallback" aria-hidden="true">
-                <div class="fallback-layers">
-                  <div class="fallback-layer active" style="--layer-color: var(--observable)">Observable</div>
-                  <div class="fallback-layer" style="--layer-color: var(--cluster)">Cluster</div>
-                  <div class="fallback-layer" style="--layer-color: var(--registry)">Registry</div>
-                </div>
-              </div>
-              <div class="stack-caption">
-                <div class="stack-badge" style="--badge-color: var(--registry)"><i></i><strong>Registry</strong><span>artifact layer</span></div>
-                <div class="stack-badge" style="--badge-color: var(--cluster)"><i></i><strong>Cluster</strong><span>runtime layer</span></div>
-                <div class="stack-badge" style="--badge-color: var(--observable)"><i></i><strong>Observable</strong><span>active signal layer</span></div>
-              </div>
-            </aside>
-          </div>
-        </section>
-
         <section class="section" id="live">
           <div class="wrap">
             <article class="live-cta">
@@ -161,16 +119,17 @@
         </section>
       </main>
 
-      <footer class="footer">
-        <div class="wrap">
-          <strong>Product Network</strong>
-          <nav class="product-network" aria-label="Product Network"><a href="https://re8ch.com">RE8CH</a><a href="https://anysiteonearth.re8ch.com">AnySite</a><a href="https://ledger.re8ch.com">Ledger</a><a href="https://image.re8ch.com">Registry Image</a><a href="https://cluster.re8ch.com">Cluster</a><a href="https://observable.re8ch.com">Observable</a><a href="https://anycam.re8ch.com">Anycam</a><a href="https://phonaid.com">Phonaid</a></nav>
-        </div>
-      </footer>
+      <re8ch-product-footer product="observable" locale="zh">
+        <footer class="footer">
+          <div class="wrap">
+            <strong>Product Network</strong>
+            <nav class="product-network" aria-label="Product Network"><a href="https://re8ch.com">RE8CH</a><a href="https://anysiteonearth.re8ch.com">AnySite</a><a href="https://ledger.re8ch.com">Ledger</a><a href="https://image.re8ch.com">Registry Image</a><a href="https://cluster.re8ch.com">Cluster</a><a href="https://observable.re8ch.com">Observable</a><a href="https://anycam.re8ch.com">Anycam</a><a href="https://phonaid.com">Phonaid</a></nav>
+          </div>
+        </footer>
+      </re8ch-product-footer>
     </div>
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
     <script src="/simulation.js" defer></script>
-    <script type="module" src="/stack-hero.js"></script>
   </body>
 </html>
