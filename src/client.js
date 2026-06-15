@@ -19,6 +19,9 @@ function applyTheme(value) {
     themeButton.setAttribute('aria-pressed', resolved === 'dark' ? 'true' : 'false');
     themeButton.dataset.tooltip = value === 'system' ? `Theme: system (${resolved})` : `Theme: ${resolved}`;
   }
+  document.querySelectorAll('re8ch-footer').forEach((footer) => {
+    footer.setAttribute('theme', resolved);
+  });
   window.dispatchEvent(new CustomEvent('re8ch-theme-change', { detail: { theme: resolved, preference: value } }));
 }
 

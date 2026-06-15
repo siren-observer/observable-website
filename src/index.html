@@ -10,10 +10,12 @@
     <link rel="icon" href="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/PNG/icon.png">
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="__BRAND_ASSETS_BASE_URL__/dist/re8ch-footer.css?v=20260615-company-strip">
     <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-BLDCDRWD8Q"></script>
     <script>window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-BLDCDRWD8Q');</script>
     <script type="module" src="__BRAND_ASSETS_BASE_URL__/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-footer-system"></script>
+    <script type="module" src="__BRAND_ASSETS_BASE_URL__/dist/re8ch-footer.js?v=20260615-company-strip"></script>
   </head>
   <body data-product="observable">
     <div class="shell">
@@ -119,14 +121,7 @@
         </section>
       </main>
 
-      <re8ch-product-footer product="observable" locale="zh">
-        <footer class="footer">
-          <div class="wrap">
-            <strong>Product Network</strong>
-            <nav class="product-network" aria-label="Product Network"><a href="https://re8ch.com">RE8CH</a><a href="https://anysiteonearth.re8ch.com">AnySite</a><a href="https://ledger.re8ch.com">Ledger</a><a href="https://image.re8ch.com">Registry Image</a><a href="https://cluster.re8ch.com">Cluster</a><a href="https://observable.re8ch.com">Observable</a><a href="https://anycam.re8ch.com">Anycam</a><a href="https://phonaid.com">Phonaid</a></nav>
-          </div>
-        </footer>
-      </re8ch-product-footer>
+      <re8ch-footer active-product="observable" brand-logo="__BRAND_ASSETS_BASE_URL__/SVG/logo.svg"></re8ch-footer>
     </div>
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
