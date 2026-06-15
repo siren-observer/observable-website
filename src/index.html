@@ -118,6 +118,36 @@
           </div>
         </section>
 
+        <section class="section">
+          <div class="wrap layer-system">
+            <div class="layer-copy">
+              <p class="eyebrow"><img src="__BRAND_ASSETS_BASE_URL__/PRODUCTS/observable/SVG/icon.svg" alt="">SYSTEM LAYERS</p>
+              <h2>Observable sits above the runtime and explains production.</h2>
+              <p>Registry proves what was shipped, Cluster shows where it ran, Observable correlates logs, metrics, traces and alerts into a cause. The 3D stack keeps that product relationship visible without turning the page back into a dashboard.</p>
+              <div class="layer-pills" aria-label="RE8CH system layers">
+                <span class="layer-pill"><i></i>Registry</span>
+                <span class="layer-pill"><i></i>Cluster</span>
+                <span class="layer-pill active"><i></i>Observable</span>
+              </div>
+            </div>
+            <aside class="stack-visual" data-stack-stage data-active-layer="observable" aria-label="RE8CH three-layer system">
+              <canvas class="stack-canvas" data-stack-canvas aria-hidden="true"></canvas>
+              <div class="stack-fallback" aria-hidden="true">
+                <div class="fallback-layers">
+                  <div class="fallback-layer active" style="--layer-color: var(--observable)">Observable</div>
+                  <div class="fallback-layer" style="--layer-color: var(--cluster)">Cluster</div>
+                  <div class="fallback-layer" style="--layer-color: var(--registry)">Registry</div>
+                </div>
+              </div>
+              <div class="stack-caption">
+                <div class="stack-badge" style="--badge-color: var(--registry)"><i></i><strong>Registry</strong><span>artifact layer</span></div>
+                <div class="stack-badge" style="--badge-color: var(--cluster)"><i></i><strong>Cluster</strong><span>runtime layer</span></div>
+                <div class="stack-badge" style="--badge-color: var(--observable)"><i></i><strong>Observable</strong><span>active signal layer</span></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
         <section class="section" id="live">
           <div class="wrap">
             <article class="live-cta">
@@ -141,5 +171,6 @@
     <script src="/client.js" defer></script>
     <script src="/live-data.js" defer></script>
     <script src="/simulation.js" defer></script>
+    <script type="module" src="/stack-hero.js"></script>
   </body>
 </html>
