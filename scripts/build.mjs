@@ -307,6 +307,7 @@ for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
+writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
