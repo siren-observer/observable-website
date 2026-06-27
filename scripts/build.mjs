@@ -133,7 +133,7 @@ function jsonAttr(value) {
 }
 
 function sharedAssetLoader() {
-  return `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js"></script>`;
+  return `<script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js"></script>`;
 }
 
 function localeUrl(locale, path = '') {
