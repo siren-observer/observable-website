@@ -5,12 +5,11 @@ const root = process.cwd();
 const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
-const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
+const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://zh-brand-assets.re8ch.com').replace(/\/+$/, '');
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://observable.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20260615-i18n-seo-1';
-const navigatorVersion = '20260616-navigator-ui-indexnow-3';
-const footerVersion = '20260616-footer-backlinks-1';
+const sharedAssetVersion = '20260627-auth-nav-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 
 const languages = [
@@ -134,8 +133,28 @@ function jsonAttr(value) {
   return htmlEscape(JSON.stringify(value));
 }
 
+function sharedAssetLoader() {
+  return `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-footer-system"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js?v=${sharedAssetVersion}"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js?v=${sharedAssetVersion}"></script>`;
+}
+
 function localeUrl(locale, path = '') {
   return `${siteUrl}/${locale}/${path}`.replace(/\/+$/, '/');
+}
+
+function accountPath(locale) {
+  return `/${locale}/account/`;
+}
+
+function accountUrl(locale) {
+  return `${siteUrl}${accountPath(locale)}`;
+}
+
+function authStartUrl(locale) {
+  return `https://api.re8ch.com/auth/start?service=${product.id}&return_to=${encodeURIComponent(accountUrl(locale))}`;
+}
+
+function accountAuthScript() {
+  return `(function(){var authBase='https://api.re8ch.com/auth';var cacheKey='re8ch.auth.identity.v1';var status=document.querySelector('[data-auth-status]');var email=document.querySelector('[data-auth-email]');var name=document.querySelector('[data-auth-name]');var provider=document.querySelector('[data-auth-provider]');var subject=document.querySelector('[data-auth-subject]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');function text(node,value){if(node)node.textContent=value||'--'}function authChanged(id){try{window.dispatchEvent(new CustomEvent('re8ch-auth-change',{detail:{identity:id||null}}))}catch(error){}}function decodeIdentity(value){try{var padded=value.replace(/-/g,'+').replace(/_/g,'/');while(padded.length%4)padded+='=';return JSON.parse(decodeURIComponent(escape(atob(padded))))}catch(error){return null}}function readReturnIdentity(){try{var url=new URL(location.href);var encoded=url.searchParams.get('re8ch_identity');if(!encoded)return null;url.searchParams.delete('re8ch_identity');history.replaceState(null,'',url.pathname+url.search+url.hash);var id=decodeIdentity(encoded);if(!id||!id.subject)return null;writeCache(id);return id}catch(error){return null}}function readCache(){try{var raw=localStorage.getItem(cacheKey);if(!raw)return null;var cached=JSON.parse(raw);var id=cached&&cached.identity;if(!id||!id.subject)return null;var expiresAt=Date.parse(id.expiresAt||cached.expiresAt||'');var cachedAt=Date.parse(cached.cachedAt||'')||Number(cached.cachedAt)||Date.now();var fallback=cachedAt+15*60*1000;var deadline=(isFinite(expiresAt)?expiresAt:fallback)-30000;if(Date.now()>deadline){localStorage.removeItem(cacheKey);authChanged(null);return null}return id}catch(error){return null}}function writeCache(id){try{if(!id||!id.subject){localStorage.removeItem(cacheKey);authChanged(null);return}localStorage.setItem(cacheKey,JSON.stringify({identity:id,cachedAt:new Date().toISOString(),expiresAt:id.expiresAt||''}));authChanged(id)}catch(error){}}function signedOut(){text(status,'Not signed in');text(email,'--');text(name,'--');text(provider,'--');text(subject,'--');login.classList.remove('hidden');logout.classList.add('hidden')}function signedIn(id){text(status,'Signed in');text(email,id.email||id.phone);text(name,id.name||id.preferredUsername);text(provider,id.provider);text(subject,id.subject);login.classList.add('hidden');logout.classList.remove('hidden')}var returned=readReturnIdentity();var cached=returned||readCache();if(cached)signedIn(cached);fetch(authBase+'/me',{credentials:'include',cache:'no-store'}).then(function(r){return r.json()}).then(function(data){var id=data&&data.identity;if(!id){if(!cached){writeCache(null);signedOut()}return}writeCache(id);signedIn(id)}).catch(function(){if(!cached)signedOut()});logout.addEventListener('click',function(){writeCache(null);fetch(authBase+'/logout',{method:'POST',credentials:'include'}).finally(function(){location.reload()})})})();`;
 }
 
 function alternateLinks(path = '') {
@@ -156,6 +175,7 @@ function renderPage(locale) {
     { label: t.nav[0], href: `/${locale}/#metrics` },
     { label: t.nav[1], href: `/${locale}/#workflow` },
     { label: t.nav[2], href: `/${locale}/#live` },
+    { label: 'Account', href: accountPath(locale) },
   ];
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
@@ -170,19 +190,17 @@ function renderPage(locale) {
     <link rel="canonical" href="${localeUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
-    <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}?v=20260615-logo-fragments-2" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="${brandAssetsBaseUrl}${product.pngPath}?v=20260615-logo-fragments-2">
+    <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="${brandAssetsBaseUrl}${product.pngPath}">
     <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
-    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css?v=${navigatorVersion}">
-    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css?v=${footerVersion}">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css?v=${sharedAssetVersion}">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css?v=${sharedAssetVersion}">
     <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-    <script type="module" src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-footer-system"></script>
-    <script type="module" src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js?v=${navigatorVersion}"></script>
-    <script type="module" src="${brandAssetsBaseUrl}/dist/re8ch-footer.js?v=${footerVersion}"></script>
+    ${sharedAssetLoader()}
   </head>
   <body data-product="${product.id}">
     <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Contact RE8CH', href: `mailto:contact@re8ch.com?subject=${encodeURIComponent(product.emailSubject)}` }])}'></re8ch-navigator>
+      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
       <main data-live-root data-endpoint="${product.endpoint}">
         <re8ch-product-hero product="${product.id}" active-layer="${product.id}" simulation="observable-signal" eyebrow="${htmlEscape(t.eyebrow)}" title="${htmlEscape(t.heroTitle)}" subtitle="User Request → Gateway → Cloud Function → Control Plane → Worker Pool → Service" lead="${htmlEscape(t.heroLead)}" primary-label="${htmlEscape(t.primary)}" primary-href="#workflow" secondary-label="${htmlEscape(t.secondary)}" secondary-href="https://observable.re8ch.com/${locale}/"></re8ch-product-hero>
         <section class="section white" id="metrics"><div class="wrap"><div class="section-head"><h2>${htmlEscape(t.metricsTitle)}</h2><p>${htmlEscape(t.metricsLead)}</p></div><div class="metrics-row"><article class="metric-card"><small>Signal quality</small><strong data-live-percent="quality.signalQuality">--</strong><span>Workload readiness</span></article><article class="metric-card"><small>Streams</small><strong data-live-value="summary.streams">--</strong><span>Control, worker, edge</span></article><article class="metric-card"><small>Alerts</small><strong data-live-value="summary.alerts">--</strong><span>Running objects</span></article></div></div></section>
@@ -199,16 +217,87 @@ function renderPage(locale) {
 </html>`;
 }
 
+function renderAccountPage(locale) {
+  const t = copy[locale];
+  const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
+  const links = [
+    { label: t.nav[0], href: `/${locale}/#metrics` },
+    { label: t.nav[1], href: `/${locale}/#workflow` },
+    { label: t.nav[2], href: `/${locale}/#live` },
+    { label: 'Account', href: accountPath(locale) },
+  ];
+  return `<!doctype html>
+<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account | ${product.name}</title>
+    <meta name="description" content="Shared RE8CH login and service link status for ${product.name}.">
+    <meta name="theme-color" content="#06101c">
+    <link rel="canonical" href="${accountUrl(locale)}">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
+    ${alternateLinks('account/')}
+    <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css?v=${sharedAssetVersion}">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css?v=${sharedAssetVersion}">
+    ${sharedAssetLoader()}
+    <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:${product.accent}}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
+  </head>
+  <body>
+    <div class="shell">
+      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
+      <main class="account">
+        <p class="eyebrow">RE8CH Account</p>
+        <h1>${product.name} account</h1>
+        <p class="lead">Use one RE8CH login across product sites. ${product.name} uses this identity for observability access and support-scoped permissions.</p>
+        <div class="grid">
+          <section class="card">
+            <h2>Identity</h2>
+            <div class="kv">
+              <div><span>Status</span><strong data-auth-status>Checking session</strong></div>
+              <div><span>Email</span><strong data-auth-email>--</strong></div>
+              <div><span>Name</span><strong data-auth-name>--</strong></div>
+              <div><span>Provider</span><strong data-auth-provider>--</strong></div>
+              <div><span>Subject</span><strong data-auth-subject>--</strong></div>
+            </div>
+            <div class="actions">
+              <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in with RE8CH</a>
+              <button class="button hidden" data-auth-logout type="button">Sign out</button>
+            </div>
+          </section>
+          <aside class="card">
+            <h2>Service Link</h2>
+            <div class="kv">
+              <div><span>Service</span><strong>${product.id}</strong></div>
+              <div><span>Data Plane</span><strong>Public observable snapshots stay anonymous</strong></div>
+              <div><span>Access Scope</span><strong>Operational identity, support, and future service requests</strong></div>
+            </div>
+            <p class="status">This account is shared at the identity layer. Product data remains service-local.</p>
+          </aside>
+        </div>
+      </main>
+      <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
+    </div>
+    <script>${accountAuthScript()}</script>
+  </body>
+</html>`;
+}
+
 function renderIndex() {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}<link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}?v=20260615-logo-fragments-2" type="image/svg+xml"></head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}<link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml"></head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
 
 function renderSitemap() {
-  const alternates = [
-    ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code)}"/>`),
-    `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en')}"/>`,
-  ].join('\n');
-  const urls = languages.map(([code]) => `  <url>\n    <loc>${localeUrl(code)}</loc>\n${alternates}\n    <changefreq>weekly</changefreq>\n    <priority>${code === 'en' ? '0.9' : '0.8'}</priority>\n  </url>`).join('\n');
+  const urls = [];
+  for (const path of ['', 'account/']) {
+    const alternates = [
+      ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
+    ].join('\n');
+    for (const [code] of languages) {
+      urls.push(`  <url>\n    <loc>${localeUrl(code, path)}</loc>\n${alternates}\n    <changefreq>weekly</changefreq>\n    <priority>${path ? '0.6' : code === 'en' ? '0.9' : '0.8'}</priority>\n  </url>`);
+    }
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset\n  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n  xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>`;
 }
 
@@ -226,6 +315,9 @@ for (const [locale] of languages) {
   const localeDir = join(outputDir, locale);
   mkdirSync(localeDir, { recursive: true });
   writeFileSync(join(localeDir, 'index.html'), renderPage(locale));
+  const accountDir = join(localeDir, 'account');
+  mkdirSync(accountDir, { recursive: true });
+  writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
 }
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);

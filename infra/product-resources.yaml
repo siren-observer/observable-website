@@ -1,0 +1,71 @@
+apiVersion: re8ch.com/v1alpha1
+kind: ProductTenant
+metadata:
+  name: observable
+  labels:
+    re8ch.com/product: observable
+    re8ch.com/shared-auth: "true"
+spec:
+  displayName: RE8CH Observable
+  domains:
+    global: https://observable.re8ch.com
+    china: https://cn.observable.re8ch.com
+    api: https://api.re8ch.com/observable
+  sharedAuth:
+    backend: https://api.re8ch.com/auth
+    service: observable
+    loginMethods:
+      - email
+      - phone
+    boundary: Shared login verifies identity only; Observable keeps its own user projection and observability access state.
+  pigsty:
+    database: observable
+    schema: observable
+    credentialSecret: observable/observable-db-credentials
+    postgrest:
+      readWrite: https://db-rw.re8ch.com/observable
+      readOnly: https://db-ro.re8ch.com/observable
+    roles:
+      - observable_owner
+      - observable_admin
+      - observable_migrator
+      - observable_app_rw
+      - observable_app_ro
+      - observable_pgrst
+    accountStore:
+      localUserTable: observable.users
+      identityColumns:
+        provider: external_provider
+        subject: external_subject
+      requiredTables:
+        - users
+        - user_identities
+        - sessions
+        - alert_subscriptions
+        - audit_events
+      seedAccounts:
+        - email: nuailin@qq.com
+          name: nuailin
+          externalProvider: re8ch-auth
+          externalSubject: email:nuailin@qq.com
+          passwordSecretRef: observable/observable-account-seeds:NUAILIN_PASSWORD
+          roles:
+            - owner
+            - user
+  harbor:
+    project: observable
+    robotPrefix: robot$observable+
+    imageRoot: registry.re8ch.com/observable
+  observable:
+    space: observable
+    grafanaFolder: RE8CH / Observable
+    prometheusTenantLabel: re8ch.com/tenant=observable
+    lokiTenant: observable
+  k3s:
+    namespace: observable
+    serviceAccount: observable
+    runtimeSecret: observable/observable-secrets
+    registrySecret: observable/observable-registry
+  status:
+    isolation: declared
+    notes: Added because no product-local Pigsty, Harbor, Observable, or K3S tenant declaration was present in this website repo.

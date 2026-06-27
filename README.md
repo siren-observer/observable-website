@@ -61,3 +61,14 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/observable/SVG/icon.svg
 - China builds publish to Tencent COS bucket `observablewebsite-1301339749` in
   `ap-guangzhou`, with EdgeOne expected at `https://cn.observable.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
+
+## Product Resource Isolation
+
+`infra/product-resources.yaml` records Observable's independent Pigsty
+database, Harbor project, Observable space, K3S namespace, and product-local
+account store. Email and phone login stay on the shared RE8CH auth backend.
+From the workspace root, verify all product declarations with:
+
+```bash
+node ops/product-platform/verify-product-tenants.mjs
+```
