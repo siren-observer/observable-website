@@ -9,7 +9,6 @@ const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://observable.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20260615-i18n-seo-1';
-const sharedAssetVersion = '20260627-auth-nav-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 
 const languages = [
@@ -134,7 +133,7 @@ function jsonAttr(value) {
 }
 
 function sharedAssetLoader() {
-  return `<script type="module" src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-footer-system"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js?v=${sharedAssetVersion}"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js?v=${sharedAssetVersion}"></script>`;
+  return `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js"></script>`;
 }
 
 function localeUrl(locale, path = '') {
@@ -193,8 +192,8 @@ function renderPage(locale) {
     <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="${brandAssetsBaseUrl}${product.pngPath}">
     <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
-    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css?v=${sharedAssetVersion}">
-    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css?v=${sharedAssetVersion}">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css">
     <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
     ${sharedAssetLoader()}
   </head>
@@ -238,8 +237,8 @@ function renderAccountPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks('account/')}
     <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml">
-    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css?v=${sharedAssetVersion}">
-    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css?v=${sharedAssetVersion}">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-navigator.css">
+    <link rel="stylesheet" href="${brandAssetsBaseUrl}/dist/re8ch-footer.css">
     ${sharedAssetLoader()}
     <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:${product.accent}}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
   </head>
