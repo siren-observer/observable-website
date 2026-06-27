@@ -5,7 +5,7 @@ const root = process.cwd();
 const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
-const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://zh-brand-assets.re8ch.com').replace(/\/+$/, '');
+const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://observable.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20260615-i18n-seo-1';
@@ -134,7 +134,7 @@ function jsonAttr(value) {
 }
 
 function sharedAssetLoader() {
-  return `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-footer-system"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js?v=${sharedAssetVersion}"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js?v=${sharedAssetVersion}"></script>`;
+  return `<script type="module" src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js?v=20260615-footer-system"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-navigator.js?v=${sharedAssetVersion}"></script><script src="${brandAssetsBaseUrl}/dist/re8ch-footer.js?v=${sharedAssetVersion}"></script>`;
 }
 
 function localeUrl(locale, path = '') {
