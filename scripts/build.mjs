@@ -141,6 +141,13 @@ function sharedAssetLoader() {
   ].join('');
 }
 
+function faviconLinks() {
+  return `<link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">`;
+}
+
 function localeUrl(locale, path = '') {
   return `${siteUrl}/${locale}/${path}`.replace(/\/+$/, '/');
 }
@@ -194,8 +201,7 @@ function renderPage(locale) {
     <link rel="canonical" href="${localeUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
-    <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="${brandAssetsBaseUrl}${product.pngPath}">
+    ${faviconLinks()}
     <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
     <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-navigator.css">
     <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-footer.css">
@@ -241,7 +247,7 @@ function renderAccountPage(locale) {
     <link rel="canonical" href="${accountUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks('account/')}
-    <link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml">
+    ${faviconLinks()}
     <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-navigator.css">
     <link rel="stylesheet" href="${brandAssetsDistBaseUrl}/re8ch-footer.css">
     ${sharedAssetLoader()}
@@ -288,7 +294,7 @@ function renderAccountPage(locale) {
 }
 
 function renderIndex() {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}<link rel="icon" href="${brandAssetsBaseUrl}${product.iconPath}" type="image/svg+xml"></head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
 
 function renderSitemap() {
@@ -307,7 +313,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers', 'favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
