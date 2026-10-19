@@ -1,140 +1,277 @@
-const stages = document.querySelectorAll('[data-simulation="observable"]');
+// Signal timeline console (hero) and incident replay. Both are illustrative:
+// the data is generated here, never read from the private cluster.
+const copyNode = document.getElementById('observable-copy');
+const copy = copyNode ? JSON.parse(copyNode.textContent) : {};
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const colors = { blue: '#1268f3', cyan: '#0a7fbe', green: '#00b559', yellow: '#ffd619', red: '#f81018', warning: '#f59e0b' };
+const svgNS = 'http://www.w3.org/2000/svg';
 
-function theme() {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+const POINTS = 60; // 30 minutes at 30 s
+const INCIDENT = { start: 33, peak: 38, end: 47, alert: 35 };
+
+function noise(i, seed) {
+  const x = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453;
+  return x - Math.floor(x);
 }
 
-function rgba(hex, alpha) {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+function intensity(i) {
+  if (i < INCIDENT.start || i > INCIDENT.end) return 0;
+  if (i <= INCIDENT.peak) return (i - INCIDENT.start) / (INCIDENT.peak - INCIDENT.start);
+  return Math.max(0, 1 - (i - INCIDENT.peak) / (INCIDENT.end - INCIDENT.peak));
 }
 
-function text(ctx, label, x, y, size = 12, color = null) {
-  ctx.fillStyle = color || (theme() === 'dark' ? '#eef6ff' : '#08111f');
-  ctx.font = `850 ${size}px system-ui, -apple-system, Segoe UI, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, y);
+const series = Array.from({ length: POINTS }, (_, i) => {
+  const k = intensity(i);
+  return {
+    latency: Math.round(112 + noise(i, 1) * 22 + k * 560),
+    errors: +(0.15 + noise(i, 2) * 0.2 + k * 5.6).toFixed(2),
+  };
+});
+
+function clock(i) {
+  const base = new Date(Date.UTC(2026, 0, 1, 14, 0, 0) + i * 30_000);
+  return `${String(base.getUTCHours()).padStart(2, '0')}:${String(base.getUTCMinutes()).padStart(2, '0')}:${String(base.getUTCSeconds()).padStart(2, '0')}`;
 }
 
-function rounded(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(svgNS, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (parent) parent.appendChild(node);
+  return node;
 }
 
-function line(ctx, a, b, color, alpha = .35, width = 2) {
-  ctx.strokeStyle = rgba(color, alpha);
-  ctx.lineWidth = width;
-  ctx.setLineDash([7, 8]);
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x, b.y);
-  ctx.stroke();
-  ctx.setLineDash([]);
+function traceFor(i) {
+  const k = intensity(i);
+  const db = Math.round(18 + noise(i, 3) * 8 + k * 520);
+  const pay = db + Math.round(14 + noise(i, 4) * 6);
+  const api = pay + Math.round(22 + noise(i, 5) * 6);
+  const total = api + Math.round(8 + noise(i, 6) * 4);
+  return {
+    id: `tr-${(Math.floor(noise(i, 7) * 0xffffff)).toString(16).padStart(6, '0')}`,
+    total,
+    spans: [
+      { name: 'gateway', start: 0, dur: total, depth: 0 },
+      { name: 'checkout-api', start: 4, dur: api, depth: 1 },
+      { name: 'cache.get', start: 6, dur: 3 + Math.round(noise(i, 8) * 3), depth: 2 },
+      { name: 'payment-svc', start: 12, dur: pay, depth: 2 },
+      { name: 'db.query', start: 18, dur: db, depth: 3, hot: k > 0.25 },
+    ],
+  };
 }
 
-function point(a, b, t) {
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+function logsFor(i) {
+  const k = intensity(i);
+  const rows = [];
+  rows.push(['info', 'gateway', `POST /checkout 200 ${series[i].latency}ms`]);
+  if (k > 0.25) rows.push(['error', 'payment-svc', `connection pool exhausted (max=50, waiting=${Math.round(40 + k * 172)})`]);
+  if (k > 0.1) rows.push(['warn', 'checkout-api', `upstream payment-svc slow: ${Math.round(series[i].latency * 0.9)}ms`]);
+  if (i >= INCIDENT.alert && i <= INCIDENT.end && k > 0.2) rows.push(['alert', 'siren', 'SLO burn: checkout p95 > 400ms']);
+  if (i > INCIDENT.end && i < INCIDENT.end + 4) rows.push(['info', 'siren', 'alert resolved: checkout p95 back under 150ms']);
+  if (rows.length < 4) rows.push(['info', 'checkout-api', `order placed · ${Math.round(18 + noise(i, 9) * 9)} items/s`]);
+  if (rows.length < 4) rows.push(['debug', 'cache', `hit ratio ${(95 + noise(i, 10) * 3).toFixed(1)}%`]);
+  return rows.slice(0, 4);
 }
 
-function node(ctx, x, y, r, color, label) {
-  ctx.save();
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 24;
-  ctx.fillStyle = rgba(color, .9);
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(255,255,255,.75)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  if (label) text(ctx, label, x, y + r + 18, 12);
-  ctx.restore();
-}
+function startConsole(root) {
+  const chart = root.querySelector('[data-console-chart]');
+  const traceBox = root.querySelector('[data-console-trace]');
+  const traceId = root.querySelector('[data-console-trace-id]');
+  const logBox = root.querySelector('[data-console-logs]');
+  const timeBox = root.querySelector('[data-console-time]');
+  const W = 640;
+  const H = 220;
+  const pad = { l: 40, r: 12, t: 14, b: 22 };
+  const errH = 46;
+  const lineH = H - pad.t - pad.b - errH - 10;
+  const maxLat = 800;
+  const maxErr = 8;
+  const x = (i) => pad.l + (i / (POINTS - 1)) * (W - pad.l - pad.r);
+  const yLat = (v) => pad.t + lineH - (v / maxLat) * lineH;
+  const errBase = H - pad.b;
 
-function clear(ctx, w, h) {
-  const gradient = ctx.createLinearGradient(0, 0, w, h);
-  gradient.addColorStop(0, theme() === 'dark' ? '#07111f' : '#ffffff');
-  gradient.addColorStop(1, theme() === 'dark' ? '#10213a' : '#f2f7ff');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = rgba(colors.blue, theme() === 'dark' ? .1 : .06);
-  for (let x = 0; x < w; x += 42) for (let y = 0; y < h; y += 42) ctx.fillRect(x, y, 1, 1);
-}
-
-function draw(ctx, w, h, time) {
-  clear(ctx, w, h);
-  const center = { x: w * .5, y: h * .46 };
-  const signals = [
-    { label: 'Logs', x: w * .16, y: h * .22, color: colors.cyan },
-    { label: 'Metrics', x: w * .84, y: h * .24, color: colors.green },
-    { label: 'Traces', x: w * .18, y: h * .74, color: colors.yellow },
-    { label: 'Alerts', x: w * .82, y: h * .74, color: colors.red },
-  ];
-  const pulse = reduceMotion ? .72 : (time * .0009) % 1;
-  signals.forEach((signal, i) => {
-    line(ctx, signal, center, signal.color);
-    const p = point(signal, center, (pulse + i * .22) % 1);
-    node(ctx, signal.x, signal.y, 17, signal.color, signal.label);
-    node(ctx, p.x, p.y, 5, signal.color, '');
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img' }, chart);
+  el('rect', { class: 'incident-band', x: x(INCIDENT.start), y: pad.t, width: x(INCIDENT.end) - x(INCIDENT.start), height: H - pad.t - pad.b }, svg);
+  [0, 200, 400, 600, 800].forEach((v) => {
+    el('line', { class: 'grid', x1: pad.l, x2: W - pad.r, y1: yLat(v), y2: yLat(v) }, svg);
+    const label = el('text', { class: 'axis', x: pad.l - 6, y: yLat(v) + 3, 'text-anchor': 'end' }, svg);
+    label.textContent = v ? `${v}` : '0 ms';
   });
-  for (let i = 0; i < 4; i += 1) {
-    ctx.strokeStyle = rgba(colors.blue, .14 + i * .07);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, 42 + i * 26 + Math.sin(time * .003 + i) * 4, 0, Math.PI * 2);
-    ctx.stroke();
+  el('line', { class: 'grid', x1: pad.l, x2: W - pad.r, y1: errBase, y2: errBase }, svg);
+  const barW = (W - pad.l - pad.r) / POINTS - 2;
+  series.forEach((p, i) => {
+    const h = Math.max(1.5, (p.errors / maxErr) * errH);
+    el('rect', { class: `err-bar${p.errors > 2 ? ' hot' : ''}`, x: x(i) - barW / 2, y: errBase - h, width: barW, height: h, rx: 1 }, svg);
+  });
+  el('polyline', { class: 'lat-line', points: series.map((p, i) => `${x(i).toFixed(1)},${yLat(p.latency).toFixed(1)}`).join(' ') }, svg);
+  el('line', { class: 'threshold', x1: pad.l, x2: W - pad.r, y1: yLat(400), y2: yLat(400) }, svg);
+  const alertX = x(INCIDENT.alert);
+  el('line', { class: 'alert-mark', x1: alertX, x2: alertX, y1: pad.t, y2: errBase }, svg);
+  const alertLabel = el('text', { class: 'alert-label', x: alertX + 5, y: pad.t + 10 }, svg);
+  alertLabel.textContent = copy.alertMark || 'Alert fired';
+  [0, 20, 40, 59].forEach((i) => {
+    const label = el('text', { class: 'axis', x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === 59 ? 'end' : 'middle' }, svg);
+    label.textContent = clock(i).slice(0, 5);
+  });
+  const cursor = el('g', { class: 'cursor' }, svg);
+  const cursorLine = el('line', { y1: pad.t, y2: errBase }, cursor);
+  const cursorDot = el('circle', { r: 4 }, cursor);
+  const readout = document.createElement('div');
+  readout.className = 'readout';
+  chart.appendChild(readout);
+
+  let index = INCIDENT.peak;
+  let pinned = false;
+  let last = -1;
+
+  function render(i) {
+    index = Math.max(0, Math.min(POINTS - 1, Math.round(i)));
+    if (index === last) return;
+    last = index;
+    const p = series[index];
+    const cx = x(index);
+    cursorLine.setAttribute('x1', cx);
+    cursorLine.setAttribute('x2', cx);
+    cursorDot.setAttribute('cx', cx);
+    cursorDot.setAttribute('cy', yLat(p.latency));
+    readout.innerHTML = `<strong>${clock(index)}</strong><span>${copy.legendLatency || 'p95'} ${p.latency} ms</span><span>${copy.legendErrors || 'Errors'} ${p.errors}%</span>`;
+    readout.classList.toggle('hot', intensity(index) > 0.25);
+    chart.setAttribute('aria-valuenow', index);
+    chart.setAttribute('aria-valuetext', `${clock(index)}, ${p.latency} ms, ${p.errors}%`);
+
+    const trace = traceFor(index);
+    traceId.textContent = `${trace.id} · ${trace.total} ms`;
+    traceBox.replaceChildren(...trace.spans.map((span) => {
+      const row = document.createElement('div');
+      row.className = `span-row${span.hot ? ' hot' : ''}`;
+      row.style.setProperty('--depth', span.depth);
+      const left = (span.start / trace.total) * 100;
+      const width = Math.max(1.5, (span.dur / trace.total) * 100);
+      row.innerHTML = `<span class="span-name">${span.name}</span><span class="span-track"><i style="inset-inline-start:${left.toFixed(1)}%;width:${Math.min(width, 100 - left).toFixed(1)}%"></i></span><span class="span-dur">${span.dur} ms</span>`;
+      return row;
+    }));
+
+    timeBox.textContent = clock(index);
+    logBox.replaceChildren(...logsFor(index).map(([level, source, message]) => {
+      const li = document.createElement('li');
+      li.className = `log-${level}`;
+      li.innerHTML = `<span class="lvl">${level}</span><span class="src">${source}</span><span class="msg"></span>`;
+      li.querySelector('.msg').textContent = message;
+      return li;
+    }));
   }
-  node(ctx, center.x, center.y, 32, colors.blue, 'Correlation Engine');
-  const chain = [
-    { x: w * .32, y: h * .59, label: 'Database timeout', color: colors.red },
-    { x: w * .5, y: h * .68, label: 'Payment latency', color: colors.warning },
-    { x: w * .69, y: h * .59, label: 'Alert firing', color: colors.red },
-  ];
-  chain.forEach((item, i) => {
-    if (i > 0) line(ctx, chain[i - 1], item, item.color, .62, 3);
-    node(ctx, item.x, item.y, 13, item.color, item.label);
+
+  function fromEvent(event) {
+    const rect = chart.getBoundingClientRect();
+    const px = ((event.clientX - rect.left) / rect.width) * W;
+    return ((px - pad.l) / (W - pad.l - pad.r)) * (POINTS - 1);
+  }
+
+  chart.addEventListener('pointermove', (event) => { pinned = true; render(fromEvent(event)); });
+  chart.addEventListener('pointerdown', (event) => { pinned = true; render(fromEvent(event)); });
+  chart.addEventListener('pointerleave', () => { pinned = false; });
+  chart.addEventListener('keydown', (event) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1, PageDown: -10, PageUp: 10 }[event.key];
+    if (event.key === 'Home') render(0);
+    else if (event.key === 'End') render(POINTS - 1);
+    else if (step) render(index + step);
+    else return;
+    pinned = true;
+    event.preventDefault();
   });
-  rounded(ctx, w * .18, h * .82, w * .64, 60, 8);
-  ctx.fillStyle = theme() === 'dark' ? 'rgba(18,104,243,.18)' : 'rgba(18,104,243,.09)';
-  ctx.fill();
-  ctx.strokeStyle = rgba(colors.blue, .34);
-  ctx.stroke();
-  text(ctx, 'AI insight: prioritize DB connection pool and retry budget.', w * .5, h * .865, 14);
+  chart.addEventListener('blur', () => { pinned = false; });
+
+  render(index);
+  if (reduceMotion) return;
+  // Idle sweep: walk the cursor through the incident window and back.
+  let t = 0;
+  window.setInterval(() => {
+    if (pinned || document.hidden) return;
+    t += 1;
+    const span = INCIDENT.end + 6 - (INCIDENT.start - 6);
+    const phase = t % (span * 2);
+    render(INCIDENT.start - 6 + (phase < span ? phase : span * 2 - phase));
+  }, 650);
 }
 
-function start(stage) {
-  if (!stage) return;
-  const canvas = stage.querySelector('canvas');
-  const ctx = canvas?.getContext('2d');
-  if (!canvas || !ctx) return;
-  const resize = () => {
-    const rect = stage.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(rect.width * dpr);
-    canvas.height = Math.floor(rect.height * dpr);
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-  const frame = (time = 0) => {
-    const rect = canvas.getBoundingClientRect();
-    draw(ctx, rect.width, rect.height, time);
-    if (!reduceMotion) requestAnimationFrame(frame);
-  };
-  resize();
-  stage.classList.add('simulation-ready');
-  window.addEventListener('resize', resize);
-  window.addEventListener('re8ch-theme-change', () => frame(0));
-  frame();
+function startReplay(root) {
+  const scenarios = copy.scenarios || [];
+  if (!scenarios.length) return;
+  const list = root.querySelector('[data-scenario-list]');
+  const stepsBox = root.querySelector('[data-replay-steps]');
+  const toggle = root.querySelector('[data-replay-toggle]');
+  const kpis = { detect: root.querySelector('[data-kpi="detect"]'), resolve: root.querySelector('[data-kpi="resolve"]'), signals: root.querySelector('[data-kpi="signals"]') };
+  let current = 0;
+  let shown = 0;
+  let playing = !reduceMotion;
+  let timer = null;
+
+  const tabs = scenarios.map((scenario, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('role', 'tab');
+    button.textContent = scenario.label;
+    button.addEventListener('click', () => select(i, true));
+    list.appendChild(button);
+    return button;
+  });
+
+  function paint() {
+    const scenario = scenarios[current];
+    [...stepsBox.children].forEach((li, i) => {
+      li.classList.toggle('shown', i < shown);
+      li.classList.toggle('latest', i === shown - 1);
+    });
+    const done = shown >= scenario.steps.length;
+    kpis.detect.textContent = shown > scenario.steps.findIndex((s) => s[1] === 'alert') ? scenario.detect : '--';
+    kpis.resolve.textContent = done ? scenario.resolve : '--';
+    kpis.signals.textContent = done ? scenario.signals : '--';
+    toggle.textContent = done ? copy.replayRestart || 'Restart' : playing ? copy.replayPause || 'Pause' : copy.replayPlay || 'Play';
+  }
+
+  function schedule() {
+    window.clearTimeout(timer);
+    if (!playing) return;
+    const scenario = scenarios[current];
+    if (shown >= scenario.steps.length) { playing = false; paint(); return; }
+    timer = window.setTimeout(() => { shown += 1; paint(); schedule(); }, shown === 0 ? 300 : 1300);
+  }
+
+  function select(i, play) {
+    current = i;
+    const scenario = scenarios[i];
+    tabs.forEach((tab, j) => { tab.classList.toggle('active', j === i); tab.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    stepsBox.replaceChildren(...scenario.steps.map(([time, kind, text], j) => {
+      const li = document.createElement('li');
+      li.className = `step step-${kind}`;
+      li.innerHTML = `<time></time><span class="kind"></span><p></p>`;
+      li.querySelector('time').textContent = time.startsWith('−') ? time : `+${time}`;
+      li.querySelector('.kind').textContent = copy.kinds?.[kind] || kind;
+      li.querySelector('p').textContent = text;
+      li.addEventListener('click', () => { playing = false; shown = j + 1; paint(); schedule(); });
+      return li;
+    }));
+    shown = reduceMotion || !play ? scenario.steps.length : 0;
+    playing = !reduceMotion && play;
+    paint();
+    schedule();
+  }
+
+  toggle.addEventListener('click', () => {
+    const scenario = scenarios[current];
+    if (shown >= scenario.steps.length) { shown = 0; playing = true; }
+    else playing = !playing;
+    paint();
+    schedule();
+  });
+
+  select(0, false);
+  // Start playing the first time the section scrolls into view.
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { observer.disconnect(); select(current, true); }
+    }, { threshold: 0.4 });
+    observer.observe(root);
+  }
 }
 
-stages.forEach(start);
+document.querySelectorAll('[data-console]').forEach(startConsole);
+document.querySelectorAll('[data-replay]').forEach(startReplay);
