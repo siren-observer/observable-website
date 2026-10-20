@@ -71,6 +71,13 @@ function logsFor(i) {
   return rows.slice(0, 4);
 }
 
+function span(className, text) {
+  const node = document.createElement('span');
+  if (className) node.className = className;
+  node.textContent = text;
+  return node;
+}
+
 function startConsole(root) {
   const chart = root.querySelector('[data-console-chart]');
   const traceBox = root.querySelector('[data-console-trace]');
@@ -132,20 +139,27 @@ function startConsole(root) {
     cursorLine.setAttribute('x2', cx);
     cursorDot.setAttribute('cx', cx);
     cursorDot.setAttribute('cy', yLat(p.latency));
-    readout.innerHTML = `<strong>${clock(index)}</strong><span>${copy.legendLatency || 'p95'} ${p.latency} ms</span><span>${copy.legendErrors || 'Errors'} ${p.errors}%</span>`;
+    const stamp = document.createElement('strong');
+    stamp.textContent = clock(index);
+    readout.replaceChildren(stamp, span('', `${copy.legendLatency || 'p95'} ${p.latency} ms`), span('', `${copy.legendErrors || 'Errors'} ${p.errors}%`));
     readout.classList.toggle('hot', intensity(index) > 0.25);
     chart.setAttribute('aria-valuenow', index);
     chart.setAttribute('aria-valuetext', `${clock(index)}, ${p.latency} ms, ${p.errors}%`);
 
     const trace = traceFor(index);
     traceId.textContent = `${trace.id} · ${trace.total} ms`;
-    traceBox.replaceChildren(...trace.spans.map((span) => {
+    traceBox.replaceChildren(...trace.spans.map((item) => {
       const row = document.createElement('div');
-      row.className = `span-row${span.hot ? ' hot' : ''}`;
-      row.style.setProperty('--depth', span.depth);
-      const left = (span.start / trace.total) * 100;
-      const width = Math.max(1.5, (span.dur / trace.total) * 100);
-      row.innerHTML = `<span class="span-name">${span.name}</span><span class="span-track"><i style="inset-inline-start:${left.toFixed(1)}%;width:${Math.min(width, 100 - left).toFixed(1)}%"></i></span><span class="span-dur">${span.dur} ms</span>`;
+      row.className = `span-row${item.hot ? ' hot' : ''}`;
+      row.style.setProperty('--depth', item.depth);
+      const left = (item.start / trace.total) * 100;
+      const width = Math.max(1.5, (item.dur / trace.total) * 100);
+      const track = span('span-track', '');
+      const bar = document.createElement('i');
+      bar.style.insetInlineStart = `${left.toFixed(1)}%`;
+      bar.style.width = `${Math.min(width, 100 - left).toFixed(1)}%`;
+      track.appendChild(bar);
+      row.append(span('span-name', item.name), track, span('span-dur', `${item.dur} ms`));
       return row;
     }));
 
@@ -153,8 +167,7 @@ function startConsole(root) {
     logBox.replaceChildren(...logsFor(index).map(([level, source, message]) => {
       const li = document.createElement('li');
       li.className = `log-${level}`;
-      li.innerHTML = `<span class="lvl">${level}</span><span class="src">${source}</span><span class="msg"></span>`;
-      li.querySelector('.msg').textContent = message;
+      li.append(span('lvl', level), span('src', source), span('msg', message));
       return li;
     }));
   }
@@ -242,10 +255,11 @@ function startReplay(root) {
     stepsBox.replaceChildren(...scenario.steps.map(([time, kind, text], j) => {
       const li = document.createElement('li');
       li.className = `step step-${kind}`;
-      li.innerHTML = `<time></time><span class="kind"></span><p></p>`;
-      li.querySelector('time').textContent = time.startsWith('−') ? time : `+${time}`;
-      li.querySelector('.kind').textContent = copy.kinds?.[kind] || kind;
-      li.querySelector('p').textContent = text;
+      const stamp = document.createElement('time');
+      stamp.textContent = time.startsWith('−') ? time : `+${time}`;
+      const body = document.createElement('p');
+      body.textContent = text;
+      li.append(stamp, span('kind', copy.kinds?.[kind] || kind), body);
       li.addEventListener('click', () => { playing = false; shown = j + 1; paint(); schedule(); });
       return li;
     }));

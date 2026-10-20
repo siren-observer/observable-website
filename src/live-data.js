@@ -44,7 +44,10 @@ function renderTrend(rows) {
   const target = document.querySelector('[data-mini-trend]');
   if (!target) return;
   if (!Array.isArray(rows) || rows.length < 2) {
-    target.innerHTML = `<p class="trend-empty">${liveCopy.trendEmpty || 'Live snapshot unavailable'}</p>`;
+    const empty = document.createElement('p');
+    empty.className = 'trend-empty';
+    empty.textContent = liveCopy.trendEmpty || 'Live snapshot unavailable';
+    target.replaceChildren(empty);
     return;
   }
   const width = 420;
