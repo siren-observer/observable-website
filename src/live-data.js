@@ -1,9 +1,6 @@
 const refreshMs = 60_000;
-let lastSnapshot = null;
-
-function product() {
-  return document.documentElement.dataset.product || document.body.dataset.product || 'registry';
-}
+const liveCopyNode = document.getElementById('observable-copy');
+const liveCopy = liveCopyNode ? JSON.parse(liveCopyNode.textContent) : {};
 
 function getPathValue(source, path) {
   return path.split('.').reduce((current, key) => current && current[key] !== undefined ? current[key] : undefined, source);
@@ -11,12 +8,15 @@ function getPathValue(source, path) {
 
 function formatNumber(value, digits = 1) {
   return typeof value === 'number' && !Number.isNaN(value)
-    ? new Intl.NumberFormat('en-US', { maximumFractionDigits: digits }).format(value)
+    ? new Intl.NumberFormat(document.documentElement.lang || 'en', { maximumFractionDigits: digits }).format(value)
     : '--';
 }
 
 function formatPercent(value) {
-  return typeof value === 'number' && !Number.isNaN(value) ? `${Math.round(value * 100)}%` : '--';
+  if (typeof value !== 'number' || Number.isNaN(value)) return '--';
+  const pct = value * 100;
+  // SLOs live in the 99.x range, so keep two decimals there.
+  return `${pct >= 99 && pct < 100 ? pct.toFixed(2) : Math.round(pct)}%`;
 }
 
 function setText(selector, value) {
@@ -32,85 +32,53 @@ function fillLiveValues(root, snapshot) {
   root.querySelectorAll('[data-live-percent]').forEach((node) => {
     node.textContent = formatPercent(getPathValue(snapshot, node.dataset.livePercent));
   });
-  root.querySelectorAll('[data-live-text]').forEach((node) => {
-    node.textContent = getPathValue(snapshot, node.dataset.liveText) || '--';
-  });
-  setText('[data-live-updated]', snapshot.stale ? 'stale public snapshot' : `Updated ${new Date(snapshot.generatedAt).toLocaleString()}`);
+  const at = Date.parse(snapshot.generatedAt || '');
+  setText('[data-live-updated]', Number.isFinite(at) ? new Date(at).toLocaleString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) : '');
 }
 
-function renderRing(value) {
-  const ratio = Math.max(0, Math.min(1, Number(value) || 0));
-  const circumference = 2 * Math.PI * 44;
-  document.querySelectorAll('[data-compliance-ring]').forEach((ring) => {
-    if (!ring.querySelector('svg')) {
-      ring.innerHTML = '<svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="44"></circle><circle class="value" cx="60" cy="60" r="44"></circle></svg><strong>--</strong>';
-    }
-    const circle = ring.querySelector('.value');
-    const label = ring.querySelector('strong');
-    if (circle) {
-      circle.style.strokeDasharray = `${circumference}`;
-      circle.style.strokeDashoffset = `${circumference * (1 - ratio)}`;
-    }
-    if (label) label.textContent = formatPercent(ratio);
-  });
+function rowValue(row) {
+  return Number(row.firing ?? row.critical ?? row.high ?? row.alerts ?? row.warningEvents ?? row.value ?? 0);
 }
 
 function renderTrend(rows) {
   const target = document.querySelector('[data-mini-trend]');
   if (!target) return;
-  if (!rows?.length) {
-    target.innerHTML = '<p>latest public snapshot unavailable</p>';
+  if (!Array.isArray(rows) || rows.length < 2) {
+    const empty = document.createElement('p');
+    empty.className = 'trend-empty';
+    empty.textContent = liveCopy.trendEmpty || 'Live snapshot unavailable';
+    target.replaceChildren(empty);
     return;
   }
-  const width = 620;
-  const height = 160;
-  const pad = 18;
-  const series = rows.map((row) => Number(row.critical || row.high || row.firing || row.warningEvents || row.scans || 0));
-  const max = Math.max(...series, 1);
-  const points = series.map((value, index) => {
-    const x = pad + (index / Math.max(1, series.length - 1)) * (width - pad * 2);
-    const y = height - pad - (value / max) * (height - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-  target.innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="lightweight live trend">
-      <defs>
-        <linearGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stop-color="currentColor" stop-opacity=".24"></stop>
-          <stop offset="100%" stop-color="currentColor" stop-opacity="0"></stop>
-        </linearGradient>
-      </defs>
-      <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></polyline>
-      <polygon points="${pad},${height - pad} ${points} ${width - pad},${height - pad}" fill="url(#trendFill)"></polygon>
-    </svg>`;
-}
-
-function renderRegistry(snapshot) {
-  renderRing(snapshot.quality?.supplyChainScore || snapshot.summary?.scanCoverage || 0);
-  renderTrend(snapshot.charts?.severityDistribution || snapshot.charts?.releaseActivity || []);
-  setText('[data-proof-note]', `${formatPercent(snapshot.summary?.scanCoverage)} scanned, ${formatPercent(snapshot.summary?.signedCoverage)} signed, ${formatPercent(snapshot.summary?.sbomCoverage)} with SBOM.`);
-}
-
-function renderCluster(snapshot) {
-  renderRing(snapshot.quality?.readiness || 0);
-  setText('[data-proof-note]', `${formatNumber(snapshot.summary?.nodes)} nodes, ${formatNumber(snapshot.summary?.workloads)} workloads, ${formatNumber(snapshot.quality?.warningEvents)} warnings in the public window.`);
-}
-
-function renderObservable(snapshot) {
-  renderRing(snapshot.quality?.incidentResponseScore || snapshot.quality?.sloUptime || 0);
-  renderTrend(snapshot.charts?.alertTrend || snapshot.charts?.sloTrend || []);
-  setText('[data-proof-note]', `${formatPercent(snapshot.quality?.sloUptime)} SLO with ${formatNumber(snapshot.summary?.alertsFiring)} firing alert and ${formatNumber(snapshot.summary?.eventsLast24h)} recent ops events.`);
+  const width = 420;
+  const height = 120;
+  const pad = 8;
+  const values = rows.map(rowValue);
+  const max = Math.max(...values, 1);
+  const step = (width - pad * 2) / values.length;
+  const bars = values.map((value, i) => {
+    const h = Math.max(2, (value / max) * (height - pad * 2));
+    return `<rect x="${(pad + i * step + 1).toFixed(1)}" y="${(height - pad - h).toFixed(1)}" width="${Math.max(1, step - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"></rect>`;
+  }).join('');
+  target.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="alert trend"><line x1="${pad}" x2="${width - pad}" y1="${height - pad}" y2="${height - pad}"></line>${bars}</svg>`;
 }
 
 function renderSnapshot(root, snapshot) {
-  lastSnapshot = snapshot;
   fillLiveValues(root, snapshot);
-  if (product() === 'cluster') renderCluster(snapshot);
-  else if (product() === 'observable') renderObservable(snapshot);
-  else renderRegistry(snapshot);
-  document.querySelectorAll('[data-live-state]').forEach((node) => {
-    node.textContent = snapshot.stale ? 'Snapshot stale' : 'Live public snapshot';
-  });
+  renderTrend(snapshot.charts?.alertTrend || snapshot.charts?.sloTrend);
+  const q = snapshot.quality || {};
+  const s = snapshot.summary || {};
+  const parts = [];
+  if (typeof q.sloUptime === 'number') parts.push(`SLO ${formatPercent(q.sloUptime)}`);
+  if (typeof s.alertsFiring === 'number') parts.push(`${formatNumber(s.alertsFiring)} firing`);
+  if (typeof s.eventsLast24h === 'number') parts.push(`${formatNumber(s.eventsLast24h)} events / 24 h`);
+  setText('[data-proof-note]', parts.join(' · '));
+  setState(snapshot.stale ? 'stale' : 'live');
+}
+
+function setState(state) {
+  document.documentElement.dataset.liveStatus = state;
+  setText('[data-live-state]', state === 'live' ? liveCopy.stateLive : state === 'stale' ? liveCopy.stateStale : liveCopy.stateDown);
 }
 
 async function loadLiveData(root) {
@@ -119,17 +87,14 @@ async function loadLiveData(root) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     renderSnapshot(root, await response.json());
   } catch (error) {
-    root.querySelectorAll('[data-live-value], [data-live-percent], [data-live-text]').forEach((node) => {
+    root.querySelectorAll('[data-live-value], [data-live-percent]').forEach((node) => {
       node.textContent = '--';
     });
-    setText('[data-live-state]', 'latest public snapshot unavailable');
-    setText('[data-proof-note]', 'latest public snapshot unavailable');
+    renderTrend([]);
+    setText('[data-proof-note]', '');
+    setState('down');
   }
 }
-
-window.addEventListener('re8ch-theme-change', () => {
-  if (lastSnapshot) renderSnapshot(document.querySelector('[data-live-root]'), lastSnapshot);
-});
 
 document.querySelectorAll('[data-live-root]').forEach((root) => {
   loadLiveData(root);
