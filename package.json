@@ -18,6 +18,6 @@
   "devDependencies": {
     "cos-nodejs-sdk-v5": "^2.16.0-beta.3",
     "dotenv": "^17.2.1",
-    "wrangler": "^4.100.0"
+    "wrangler": "^4.156.0"
   }
 }
