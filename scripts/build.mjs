@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -11,6 +11,14 @@ const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20261020-signal-timeline-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
+const analyticsConfig = {
+  enabled: !isChina,
+  siteId: 'siren-observability-tools',
+  brand: 'Siren',
+  ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
+  posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
+  posthogHost: process.env.ANALYTICS_POSTHOG_HOST || '',
+};
 
 const languages = [
   ['en', 'English'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['es', 'Español'], ['ar', 'العربية'],
@@ -647,6 +655,9 @@ for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
+const analyticsSource = readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
+  .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
+writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
