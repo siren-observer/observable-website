@@ -23,11 +23,11 @@ const languages = [
 
 const product = {
   id: 'observable',
-  name: 'RE8CH Observable',
-  iconPath: '/PRODUCTS/observable/SVG/icon.svg',
-  pngPath: '/PRODUCTS/observable/PNG/icon.png',
+  name: 'Siren',
+  iconPath: '/brand-icon.png',
+  pngPath: '/brand-icon.png',
   endpoint: '/api/public/observable.json',
-  emailSubject: 'RE8CH Observable',
+  emailSubject: 'Siren',
   accent: '#f81018',
 };
 
@@ -49,7 +49,6 @@ function sharedAssetLoader() {
 
 function faviconLinks() {
   return `<link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">`;
 }
@@ -87,23 +86,23 @@ function languageOptions(path = '') {
 
 const copy = {
   en: {
-    title: 'RE8CH Observable | Metrics, logs, and traces on one timeline',
-    description: 'RE8CH Observable (Siren) correlates metrics, logs, traces, and alerts so an incident points to its cause, without exposing private infrastructure.',
+    title: 'Siren | Metrics, logs, and traces on one timeline',
+    description: 'Siren (Observability Tools) correlates metrics, logs, traces, and alerts so an incident points to its cause, without exposing private infrastructure.',
     json: 'View JSON',
   },
   'zh-CN': {
-    title: 'RE8CH Observable | 指标、日志、链路对齐到同一条时间线',
-    description: 'RE8CH Observable（Siren）把指标、日志、链路和告警关联起来，让每次故障直接指向原因，同时不暴露私有基础设施。',
+    title: 'Siren | 指标、日志、链路对齐到同一条时间线',
+    description: 'Siren（Observability Tools）把指标、日志、链路和告警关联起来，让每次故障直接指向原因，同时不暴露私有基础设施。',
     json: '查看 JSON',
   },
   'zh-TW': {
-    title: 'RE8CH Observable | 指標、日誌、鏈路對齊到同一條時間線',
-    description: 'RE8CH Observable（Siren）把指標、日誌、鏈路與告警關聯起來，讓每次故障直接指向原因，同時不暴露私有基礎設施。',
+    title: 'Siren | 指標、日誌、鏈路對齊到同一條時間線',
+    description: 'Siren（Observability Tools）把指標、日誌、鏈路與告警關聯起來，讓每次故障直接指向原因，同時不暴露私有基礎設施。',
     json: '查看 JSON',
   },
   ja: {
-    title: 'RE8CH Observable | メトリクス・ログ・トレースをひとつのタイムラインに',
-    description: 'RE8CH Observable（Siren）はメトリクス、ログ、トレース、アラートを相関させ、障害の原因まで導きます。プライベートなインフラは公開しません。',
+    title: 'Siren | メトリクス・ログ・トレースをひとつのタイムラインに',
+    description: 'Siren（Observability Tools）はメトリクス、ログ、トレース、アラートを相関させ、障害の原因まで導きます。プライベートなインフラは公開しません。',
     json: 'JSON を見る',
   },
 };
@@ -111,35 +110,35 @@ const copy = {
 // Hero line per locale: [short title, hero title, hero lead]. Locales without a
 // dedicated `ui` block fall back to English UI copy with these lines on top.
 const localized = {
-  es: ['Observabilidad del runtime', 'Métricas, logs y trazas en una sola línea de tiempo.', 'RE8CH Observable correlaciona métricas, logs, trazas y alertas para que cada incidente apunte a su causa, sin exponer infraestructura privada.'],
-  ar: ['قابلية المراقبة', 'المقاييس والسجلات والتتبعات على خط زمني واحد.', 'يربط RE8CH Observable المقاييس والسجلات والتتبعات والتنبيهات حتى يقود كل حادث إلى سببه، دون كشف البنية التحتية الخاصة.'],
-  hi: ['ऑब्ज़र्वेबिलिटी', 'मेट्रिक्स, लॉग और ट्रेस एक ही टाइमलाइन पर।', 'RE8CH Observable मेट्रिक्स, लॉग, ट्रेस और अलर्ट को जोड़ता है ताकि हर घटना अपने कारण तक पहुँचे, निजी इंफ्रास्ट्रक्चर उजागर किए बिना।'],
-  'pt-BR': ['Observabilidade do runtime', 'Métricas, logs e traces em uma única linha do tempo.', 'O RE8CH Observable correlaciona métricas, logs, traces e alertas para que cada incidente aponte para a causa, sem expor infraestrutura privada.'],
-  bn: ['অবজারভেবিলিটি', 'মেট্রিক, লগ ও ট্রেস এক টাইমলাইনে।', 'RE8CH Observable মেট্রিক, লগ, ট্রেস ও অ্যালার্ট মিলিয়ে দেখায়, যাতে প্রতিটি ঘটনা তার কারণ দেখায়, ব্যক্তিগত অবকাঠামো প্রকাশ না করে।'],
-  ru: ['Наблюдаемость runtime', 'Метрики, логи и трейсы на одной шкале времени.', 'RE8CH Observable связывает метрики, логи, трейсы и алерты, чтобы каждый инцидент указывал на причину, не раскрывая приватную инфраструктуру.'],
-  fr: ['Observabilité du runtime', 'Métriques, logs et traces sur une seule chronologie.', 'RE8CH Observable corrèle métriques, logs, traces et alertes pour que chaque incident mène à sa cause, sans exposer l’infrastructure privée.'],
-  de: ['Observability für die Runtime', 'Metriken, Logs und Traces auf einer Zeitachse.', 'RE8CH Observable verknüpft Metriken, Logs, Traces und Alerts, damit jeder Vorfall zur Ursache führt, ohne private Infrastruktur offenzulegen.'],
-  ko: ['런타임 관측성', '메트릭, 로그, 트레이스를 하나의 타임라인에서.', 'RE8CH Observable은 메트릭, 로그, 트레이스, 알림을 연결해 장애가 원인을 가리키게 하며, 비공개 인프라는 노출하지 않습니다.'],
-  id: ['Observabilitas runtime', 'Metrik, log, dan trace dalam satu linimasa.', 'RE8CH Observable menghubungkan metrik, log, trace, dan peringatan agar setiap insiden menunjuk ke penyebabnya, tanpa membuka infrastruktur privat.'],
-  tr: ['Runtime gözlemlenebilirliği', 'Metrikler, loglar ve izler tek zaman çizelgesinde.', 'RE8CH Observable metrikleri, logları, izleri ve uyarıları ilişkilendirir; her olay nedenine işaret eder, özel altyapı açığa çıkmaz.'],
-  vi: ['Khả năng quan sát runtime', 'Metric, log và trace trên cùng một dòng thời gian.', 'RE8CH Observable liên kết metric, log, trace và cảnh báo để mỗi sự cố chỉ ra nguyên nhân, mà không lộ hạ tầng riêng.'],
-  it: ['Osservabilità del runtime', 'Metriche, log e trace su un’unica timeline.', 'RE8CH Observable correla metriche, log, trace e alert perché ogni incidente porti alla sua causa, senza esporre l’infrastruttura privata.'],
-  fa: ['مشاهده‌پذیری', 'متریک‌ها، لاگ‌ها و تریس‌ها روی یک خط زمانی.', 'RE8CH Observable متریک‌ها، لاگ‌ها، تریس‌ها و هشدارها را به هم پیوند می‌دهد تا هر رخداد به علتش برسد، بدون افشای زیرساخت خصوصی.'],
-  ur: ['آبزرویبلٹی', 'میٹرکس، لاگز اور ٹریسز ایک ہی ٹائم لائن پر۔', 'RE8CH Observable میٹرکس، لاگز، ٹریسز اور الرٹس کو جوڑتا ہے تاکہ ہر واقعہ اپنی وجہ تک پہنچے، نجی انفراسٹرکچر ظاہر کیے بغیر۔'],
-  th: ['การสังเกตระบบ', 'เมตริก ล็อก และเทรซบนไทม์ไลน์เดียว', 'RE8CH Observable เชื่อมเมตริก ล็อก เทรซ และการแจ้งเตือนเข้าด้วยกัน ให้ทุกเหตุการณ์ชี้ไปที่สาเหตุ โดยไม่เปิดเผยโครงสร้างพื้นฐานส่วนตัว'],
-  pl: ['Obserwowalność runtime', 'Metryki, logi i ślady na jednej osi czasu.', 'RE8CH Observable łączy metryki, logi, ślady i alerty, aby każdy incydent wskazywał przyczynę, bez ujawniania prywatnej infrastruktury.'],
-  nl: ['Observability voor de runtime', 'Metrics, logs en traces op één tijdlijn.', 'RE8CH Observable koppelt metrics, logs, traces en alerts zodat elk incident naar de oorzaak wijst, zonder private infrastructuur bloot te geven.'],
-  sw: ['Uangalizi wa runtime', 'Vipimo, kumbukumbu na trace kwenye ratiba moja.', 'RE8CH Observable huunganisha vipimo, kumbukumbu, trace na arifa ili kila tukio lionyeshe chanzo chake, bila kufichua miundombinu binafsi.'],
-  ms: ['Kebolehcerapan runtime', 'Metrik, log dan jejak dalam satu garis masa.', 'RE8CH Observable mengaitkan metrik, log, jejak dan amaran supaya setiap insiden menunjuk kepada puncanya, tanpa mendedahkan infrastruktur peribadi.'],
-  fil: ['Observability ng runtime', 'Metrics, logs, at traces sa iisang timeline.', 'Pinag-uugnay ng RE8CH Observable ang metrics, logs, traces, at alerts para tumuro ang bawat insidente sa sanhi nito, nang hindi inilalantad ang pribadong imprastraktura.'],
-  uk: ['Спостережуваність runtime', 'Метрики, логи й трейси на одній шкалі часу.', 'RE8CH Observable пов’язує метрики, логи, трейси й алерти, щоб кожен інцидент вказував на причину, не розкриваючи приватну інфраструктуру.'],
-  he: ['נראות מערכת', 'מדדים, לוגים ו-traces על ציר זמן אחד.', 'RE8CH Observable מקשר מדדים, לוגים, traces והתראות כך שכל תקלה מצביעה על הסיבה שלה, בלי לחשוף תשתית פרטית.'],
+  es: ['Observabilidad del runtime', 'Métricas, logs y trazas en una sola línea de tiempo.', 'Siren correlaciona métricas, logs, trazas y alertas para que cada incidente apunte a su causa, sin exponer infraestructura privada.'],
+  ar: ['قابلية المراقبة', 'المقاييس والسجلات والتتبعات على خط زمني واحد.', 'يربط Siren المقاييس والسجلات والتتبعات والتنبيهات حتى يقود كل حادث إلى سببه، دون كشف البنية التحتية الخاصة.'],
+  hi: ['ऑब्ज़र्वेबिलिटी', 'मेट्रिक्स, लॉग और ट्रेस एक ही टाइमलाइन पर।', 'Siren मेट्रिक्स, लॉग, ट्रेस और अलर्ट को जोड़ता है ताकि हर घटना अपने कारण तक पहुँचे, निजी इंफ्रास्ट्रक्चर उजागर किए बिना।'],
+  'pt-BR': ['Observabilidade do runtime', 'Métricas, logs e traces em uma única linha do tempo.', 'O Siren correlaciona métricas, logs, traces e alertas para que cada incidente aponte para a causa, sem expor infraestrutura privada.'],
+  bn: ['অবজারভেবিলিটি', 'মেট্রিক, লগ ও ট্রেস এক টাইমলাইনে।', 'Siren মেট্রিক, লগ, ট্রেস ও অ্যালার্ট মিলিয়ে দেখায়, যাতে প্রতিটি ঘটনা তার কারণ দেখায়, ব্যক্তিগত অবকাঠামো প্রকাশ না করে।'],
+  ru: ['Наблюдаемость runtime', 'Метрики, логи и трейсы на одной шкале времени.', 'Siren связывает метрики, логи, трейсы и алерты, чтобы каждый инцидент указывал на причину, не раскрывая приватную инфраструктуру.'],
+  fr: ['Observabilité du runtime', 'Métriques, logs et traces sur une seule chronologie.', 'Siren corrèle métriques, logs, traces et alertes pour que chaque incident mène à sa cause, sans exposer l’infrastructure privée.'],
+  de: ['Observability für die Runtime', 'Metriken, Logs und Traces auf einer Zeitachse.', 'Siren verknüpft Metriken, Logs, Traces und Alerts, damit jeder Vorfall zur Ursache führt, ohne private Infrastruktur offenzulegen.'],
+  ko: ['런타임 관측성', '메트릭, 로그, 트레이스를 하나의 타임라인에서.', 'Siren은 메트릭, 로그, 트레이스, 알림을 연결해 장애가 원인을 가리키게 하며, 비공개 인프라는 노출하지 않습니다.'],
+  id: ['Observabilitas runtime', 'Metrik, log, dan trace dalam satu linimasa.', 'Siren menghubungkan metrik, log, trace, dan peringatan agar setiap insiden menunjuk ke penyebabnya, tanpa membuka infrastruktur privat.'],
+  tr: ['Runtime gözlemlenebilirliği', 'Metrikler, loglar ve izler tek zaman çizelgesinde.', 'Siren metrikleri, logları, izleri ve uyarıları ilişkilendirir; her olay nedenine işaret eder, özel altyapı açığa çıkmaz.'],
+  vi: ['Khả năng quan sát runtime', 'Metric, log và trace trên cùng một dòng thời gian.', 'Siren liên kết metric, log, trace và cảnh báo để mỗi sự cố chỉ ra nguyên nhân, mà không lộ hạ tầng riêng.'],
+  it: ['Osservabilità del runtime', 'Metriche, log e trace su un’unica timeline.', 'Siren correla metriche, log, trace e alert perché ogni incidente porti alla sua causa, senza esporre l’infrastruttura privata.'],
+  fa: ['مشاهده‌پذیری', 'متریک‌ها، لاگ‌ها و تریس‌ها روی یک خط زمانی.', 'Siren متریک‌ها، لاگ‌ها، تریس‌ها و هشدارها را به هم پیوند می‌دهد تا هر رخداد به علتش برسد، بدون افشای زیرساخت خصوصی.'],
+  ur: ['آبزرویبلٹی', 'میٹرکس، لاگز اور ٹریسز ایک ہی ٹائم لائن پر۔', 'Siren میٹرکس، لاگز، ٹریسز اور الرٹس کو جوڑتا ہے تاکہ ہر واقعہ اپنی وجہ تک پہنچے، نجی انفراسٹرکچر ظاہر کیے بغیر۔'],
+  th: ['การสังเกตระบบ', 'เมตริก ล็อก และเทรซบนไทม์ไลน์เดียว', 'Siren เชื่อมเมตริก ล็อก เทรซ และการแจ้งเตือนเข้าด้วยกัน ให้ทุกเหตุการณ์ชี้ไปที่สาเหตุ โดยไม่เปิดเผยโครงสร้างพื้นฐานส่วนตัว'],
+  pl: ['Obserwowalność runtime', 'Metryki, logi i ślady na jednej osi czasu.', 'Siren łączy metryki, logi, ślady i alerty, aby każdy incydent wskazywał przyczynę, bez ujawniania prywatnej infrastruktury.'],
+  nl: ['Observability voor de runtime', 'Metrics, logs en traces op één tijdlijn.', 'Siren koppelt metrics, logs, traces en alerts zodat elk incident naar de oorzaak wijst, zonder private infrastructuur bloot te geven.'],
+  sw: ['Uangalizi wa runtime', 'Vipimo, kumbukumbu na trace kwenye ratiba moja.', 'Siren huunganisha vipimo, kumbukumbu, trace na arifa ili kila tukio lionyeshe chanzo chake, bila kufichua miundombinu binafsi.'],
+  ms: ['Kebolehcerapan runtime', 'Metrik, log dan jejak dalam satu garis masa.', 'Siren mengaitkan metrik, log, jejak dan amaran supaya setiap insiden menunjuk kepada puncanya, tanpa mendedahkan infrastruktur peribadi.'],
+  fil: ['Observability ng runtime', 'Metrics, logs, at traces sa iisang timeline.', 'Pinag-uugnay ng Siren ang metrics, logs, traces, at alerts para tumuro ang bawat insidente sa sanhi nito, nang hindi inilalantad ang pribadong imprastraktura.'],
+  uk: ['Спостережуваність runtime', 'Метрики, логи й трейси на одній шкалі часу.', 'Siren пов’язує метрики, логи, трейси й алерти, щоб кожен інцидент вказував на причину, не розкриваючи приватну інфраструктуру.'],
+  he: ['נראות מערכת', 'מדדים, לוגים ו-traces על ציר זמן אחד.', 'Siren מקשר מדדים, לוגים, traces והתראות כך שכל תקלה מצביעה על הסיבה שלה, בלי לחשוף תשתית פרטית.'],
 };
 
 for (const [locale, [shortTitle, heroTitle, heroLead]] of Object.entries(localized)) {
   copy[locale] = {
     ...copy.en,
-    title: `RE8CH Observable | ${shortTitle}`,
+    title: `Siren | ${shortTitle}`,
     description: heroLead,
     heroTitle,
     heroLead,
@@ -149,7 +148,7 @@ for (const [locale, [shortTitle, heroTitle, heroLead]] of Object.entries(localiz
 const ui = {
   en: {
     kinds: { metric: 'Metric', alert: 'Alert', trace: 'Trace', log: 'Log', fix: 'Fix', ok: 'Resolved' },
-    eyebrow: 'Siren · RE8CH Observable',
+    eyebrow: 'Siren · Observability Tools',
     heroTitle: 'Every incident,<br>on one timeline.',
     heroLead: 'Siren lines up metrics, logs, traces, and alerts on the same clock. When latency jumps, you see which span slowed down and which log line explains it.',
     navConsole: 'Timeline', navSignals: 'Signals', navReplay: 'Replay', navPrivacy: 'Privacy',
@@ -260,7 +259,7 @@ const ui = {
   },
   ja: {
     kinds: { metric: 'メトリクス', alert: 'アラート', trace: 'トレース', log: 'ログ', fix: '対処', ok: '復旧' },
-    eyebrow: 'Siren · RE8CH Observable',
+    eyebrow: 'Siren · Observability Tools',
     heroTitle: 'すべての障害を、<br>ひとつのタイムラインで。',
     heroLead: 'Siren はメトリクス、ログ、トレース、アラートを同じ時計にそろえます。レイテンシが跳ねた瞬間に、どの span が遅れ、どのログ行が理由を語っているかが見えます。',
     navConsole: 'タイムライン', navSignals: 'シグナル', navReplay: 'リプレイ', navPrivacy: 'プライバシー',
@@ -466,7 +465,7 @@ function renderPage(locale) {
         <section class="hero" id="timeline">
           <div class="hero-grid">
             <div class="hero-copy">
-              <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span>${htmlEscape(u.eyebrow)}</p>
+              <p class="eyebrow"><img class="product-mark" src="/brand-icon.png" alt="">${htmlEscape(u.eyebrow)}</p>
               <h1>${u.heroTitle}</h1>
               <p class="lead">${htmlEscape(u.heroLead)}</p>
               <div class="hero-actions">
@@ -644,7 +643,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers', 'favicon.ico', 'favicon.svg', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
