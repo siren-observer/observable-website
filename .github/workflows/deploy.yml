@@ -23,6 +23,10 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          ANALYTICS_GA4_MEASUREMENT_ID: ${{ vars.ANALYTICS_GA4_MEASUREMENT_ID }}
+          ANALYTICS_POSTHOG_PROJECT_TOKEN: ${{ vars.ANALYTICS_POSTHOG_PROJECT_TOKEN }}
+          ANALYTICS_POSTHOG_HOST: ${{ vars.ANALYTICS_POSTHOG_HOST }}
 
       - name: Deploy observable.re8ch.com
         run: npx wrangler pages deploy dist --project-name=observable-website --branch=main --commit-dirty=true
