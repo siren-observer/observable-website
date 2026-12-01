@@ -168,6 +168,11 @@ const ui = {
     tracesLabel: 'Trace at cursor', logsLabel: 'Logs at cursor',
     consoleHint: 'Hover or drag across the chart',
     consoleNote: 'Illustrative incident · real service names stay private',
+    pulseDetected: 'Pulse detected',
+    correlationLabel: 'Representative correlation',
+    symptomLabel: 'Symptom', symptomText: 'checkout p95 rises',
+    causeLabel: 'Root cause', causeText: 'database pool exhausted',
+    actionLabel: 'Next action', actionText: 'raise pool capacity and cap retries',
     signalsTitle: 'Four signals, one clock',
     signalsLead: 'Each signal is useful on its own. Siren makes them line up, so you stop switching tabs to answer one question.',
     sigMetrics: 'Metrics', sigMetricsText: 'Latency, traffic, errors, and saturation as time series, with SLOs computed on top.',
@@ -205,6 +210,11 @@ const ui = {
     tracesLabel: '光标处的链路', logsLabel: '光标处的日志',
     consoleHint: '在图表上悬停或拖动',
     consoleNote: '示意故障 · 真实服务名不公开',
+    pulseDetected: '检测到脉冲',
+    correlationLabel: '代表性关联结果',
+    symptomLabel: '现象', symptomText: 'checkout p95 上升',
+    causeLabel: '根因', causeText: '数据库连接池耗尽',
+    actionLabel: '下一步', actionText: '提高连接池容量并限制重试',
     signalsTitle: '四种信号，一个时钟',
     signalsLead: '每种信号单独都有用。Siren 让它们对齐，回答一个问题不必再来回切换页面。',
     sigMetrics: '指标', sigMetricsText: '延迟、流量、错误和饱和度以时间序列保存，并在其上计算 SLO。',
@@ -242,6 +252,11 @@ const ui = {
     tracesLabel: '游標處的鏈路', logsLabel: '游標處的日誌',
     consoleHint: '在圖表上懸停或拖曳',
     consoleNote: '示意故障 · 真實服務名不公開',
+    pulseDetected: '偵測到脈衝',
+    correlationLabel: '代表性關聯結果',
+    symptomLabel: '現象', symptomText: 'checkout p95 上升',
+    causeLabel: '根因', causeText: '資料庫連線池耗盡',
+    actionLabel: '下一步', actionText: '提高連線池容量並限制重試',
     signalsTitle: '四種訊號，一個時鐘',
     signalsLead: '每種訊號單獨都有用。Siren 讓它們對齊，回答一個問題不必再來回切換頁面。',
     sigMetrics: '指標', sigMetricsText: '延遲、流量、錯誤與飽和度以時間序列保存，並在其上計算 SLO。',
@@ -279,6 +294,11 @@ const ui = {
     tracesLabel: 'カーソル位置のトレース', logsLabel: 'カーソル位置のログ',
     consoleHint: 'グラフ上をホバーまたはドラッグ',
     consoleNote: '説明用の障害 · 実際のサービス名は非公開',
+    pulseDetected: 'パルスを検知',
+    correlationLabel: '代表的な相関結果',
+    symptomLabel: '症状', symptomText: 'checkout p95 が上昇',
+    causeLabel: '根本原因', causeText: 'DB コネクションプール枯渇',
+    actionLabel: '次の対処', actionText: 'プール容量を増やし再試行を制限',
     signalsTitle: '四つのシグナル、ひとつの時計',
     signalsLead: 'どのシグナルも単体で役に立ちます。Siren はそれらをそろえ、ひとつの問いのためにタブを行き来しなくて済むようにします。',
     sigMetrics: 'メトリクス', sigMetricsText: 'レイテンシ、トラフィック、エラー、飽和度を時系列で保持し、その上で SLO を計算します。',
@@ -494,10 +514,18 @@ function renderPage(locale) {
                 <span class="console-service"><strong>${htmlEscape(u.consoleService)}</strong><span>${htmlEscape(u.consoleWindow)}</span></span>
                 <span class="console-legend"><span data-kind="latency"><i></i>${htmlEscape(u.legendLatency)}</span><span data-kind="errors"><i></i>${htmlEscape(u.legendErrors)}</span></span>
               </header>
-              <div class="console-chart" data-console-chart tabindex="0" role="slider" aria-label="${htmlEscape(u.consoleHint)}" aria-valuemin="0" aria-valuemax="59" aria-valuenow="40"></div>
+              <div class="console-chart" data-console-chart tabindex="0" role="slider" aria-label="${htmlEscape(u.consoleHint)}" aria-valuemin="0" aria-valuemax="59" aria-valuenow="40"><span class="pulse-beacon" aria-hidden="true"></span><span class="pulse-label">${htmlEscape(u.pulseDetected)}</span></div>
               <div class="console-panes">
                 <section class="pane"><h3>${htmlEscape(u.tracesLabel)} <small data-console-trace-id></small></h3><div class="waterfall" data-console-trace></div></section>
                 <section class="pane"><h3>${htmlEscape(u.logsLabel)} <small data-console-time></small></h3><ol class="log-tail" data-console-logs></ol></section>
+              </div>
+              <div class="correlation-result" aria-label="${htmlEscape(u.correlationLabel)}">
+                <small>${htmlEscape(u.correlationLabel)}</small>
+                <ol>
+                  <li><span>${htmlEscape(u.symptomLabel)}</span><strong>${htmlEscape(u.symptomText)}</strong></li>
+                  <li><span>${htmlEscape(u.causeLabel)}</span><strong>${htmlEscape(u.causeText)}</strong></li>
+                  <li><span>${htmlEscape(u.actionLabel)}</span><strong>${htmlEscape(u.actionText)}</strong></li>
+                </ol>
               </div>
               <figcaption><span>${htmlEscape(u.consoleHint)}</span><span>${htmlEscape(u.consoleNote)}</span></figcaption>
             </figure>
@@ -656,8 +684,10 @@ for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', 
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
-const analyticsSource = readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
-  .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
+const analyticsSource = isChina
+  ? ''
+  : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
+    .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
 writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
