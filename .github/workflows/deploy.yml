@@ -38,6 +38,7 @@ jobs:
   deploy-china:
     name: Tencent COS cn.observable.re8ch.com
     runs-on: ubuntu-latest
+    environment: china-production
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
