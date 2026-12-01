@@ -26,7 +26,22 @@
     document.head.append(script);
   }
 
+  if (config.cloudflareToken) {
+    const script = document.createElement('script');
+    script.defer = true;
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    script.dataset.cfBeacon = JSON.stringify({ token: config.cloudflareToken, spa: false });
+    document.head.append(script);
+  }
+
   if (config.posthogToken && config.posthogHost) {
+    const consentKey = `re8ch.analytics.${config.siteId}.consent`;
+    let choice = window.localStorage.getItem(consentKey);
+    if (!choice) {
+      choice = window.confirm(`Allow anonymous ${config.brand} page-view analytics in PostHog? No session replay, heatmaps, forms, or automatic interaction capture.`) ? 'granted' : 'denied';
+      window.localStorage.setItem(consentKey, choice);
+    }
+    if (choice !== 'granted') return;
     const sessionKey = `re8ch.analytics.${config.siteId}.session`;
     let distinctId = window.sessionStorage.getItem(sessionKey);
     if (!distinctId) {

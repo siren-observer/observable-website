@@ -16,6 +16,7 @@ const analyticsConfig = {
   siteId: 'siren-observability-tools',
   brand: 'Siren',
   ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
+  cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
   posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
   posthogHost: process.env.ANALYTICS_POSTHOG_HOST || '',
 };
