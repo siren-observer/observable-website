@@ -34,3 +34,33 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  deploy-china:
+    name: Tencent COS cn.observable.re8ch.com
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build:china
+
+      - name: Verify China static output
+        run: |
+          test -f dist-cn/index.html
+          test -f dist-cn/en/index.html
+          test -f dist-cn/zh-CN/index.html
+          test -f dist-cn/brand-icon.png
+          grep -q 'Siren' dist-cn/en/index.html
+          grep -q 'zh-brand-assets.re8ch.com' dist-cn/en/index.html
+          ! grep -Eq 'googletagmanager|cloudflareinsights|posthog' dist-cn/client.js
+
+      - name: Deploy cn.observable.re8ch.com
+        run: npm run upload:china
+        env:
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
