@@ -429,20 +429,40 @@
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
+  }
+
+  // Eyes float out in the field, each above the strips its dashboard watches,
+  // tethered to the core by a stalk.
+  function eyeWorld(e) {
+    const a = circMean(e.ks);
+    const r = R_IN + (R_OUT - R_IN) * 0.42;
+    return [Math.cos(a) * r, 1.9 + 0.12 * Math.sin(clock * 0.9 + e.i * 2), Math.sin(a) * r];
+  }
+  function drawEyes() {
     drawnEyes = [];
-    const list = eyes.map((e) => {
-      const a = circMean(e.ks);
-      const off = eyes.length > 1 ? 0.62 : 0;
-      return { e, p: project([Math.cos(a) * off, 0.35 + 0.18 * Math.sin(e.i * 2.4), Math.sin(a) * off]) };
-    }).sort((x, y) => y.p[2] - x.p[2]);
+    const list = eyes.map((e) => ({ e, w: eyeWorld(e), p: project(eyeWorld(e)) })).sort((x, y) => y.p[2] - x.p[2]);
     const f = focusOf();
+    const core = project([0, 0.6, 0]);
+    for (const { e, w, p } of list) {
+      const pts = [];
+      for (let i = 0; i <= 24; i += 1) {
+        const u = i / 24;
+        const sway = 0.15 * Math.sin(u * 4 + clock * 1.2 + e.i);
+        pts.push(project([w[0] * u + sway, 0.6 + (w[1] - 0.6) * Math.sin((u * Math.PI) / 2) - 0.1 * u, w[2] * u - sway]));
+      }
+      path(pts);
+      ctx.strokeStyle = `rgba(255, 80, 95, ${0.25 + e.excite * 0.35})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      void core;
+    }
     for (const { e, p } of list) {
       // Subscription threads: eye -> inner end of each strip it watches.
       if (f && f.type === 'dash' && f.d === e.i) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         e.ks.forEach((k) => {
-          const q = project(pos(k, 0));
+          const q = project(pos(k, Math.round(points * 0.42)));
           ctx.beginPath();
           ctx.moveTo(p[0], p[1]);
           ctx.quadraticCurveTo((p[0] + q[0]) / 2, Math.min(p[1], q[1]) - 30, q[0], q[1]);
@@ -452,14 +472,14 @@
         });
         ctx.restore();
       }
-      drawEye(e, p[0], p[1], R * (eyes.length > 1 ? 0.46 : 0.62) * (f && f.type === 'dash' && f.d === e.i ? 1.18 : 1));
+      drawEye(e, p[0], p[1], Math.max(12, p[3] * 0.32) * (f && f.type === 'dash' && f.d === e.i ? 1.2 : 1));
     }
   }
 
   let drawnEyes = [];
   function drawEye(e, cx, cy, ir) {
     const look = project([Math.cos(e.look) * 3, 0.35, Math.sin(e.look) * 3]);
-    const c0 = project([0, 0.35, 0]);
+    const c0 = [cx, cy];
     let dx = look[0] - c0[0]; let dy = look[1] - c0[1];
     const d = Math.hypot(dx, dy) || 1;
     dx /= d; dy /= d;
@@ -558,6 +578,7 @@
     if (!coreDrawn) drawCore();
     drawStitches();
     drawNerves();
+    drawEyes();
     drawStripLabels();
   }
 
