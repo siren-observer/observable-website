@@ -96,3 +96,9 @@
   .organism-panel { grid-template-columns: 1fr; }
   .organism-stage { height: 420px; }
 }
+.o-tool-buttons { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.o-mode[aria-pressed="true"] { border-color: var(--o-stitch); color: var(--o-stitch); }
+.sw.eye { background: radial-gradient(circle at 50% 50%, #050106 0 22%, #ff8c3c 30%, #ce1e28 70%); border-radius: 50%; height: 12px; width: 12px; }
+.organism-metaphor { color: #94a3b8; font-size: 13.5px; line-height: 1.65; margin-top: 14px; max-width: 900px; }
+.organism-2d .o-matrix { display: block; margin: 28px auto 6px; max-width: 560px; min-width: 0; }
+.organism-2d .o-cell { fill: #0b0d14; font: 600 9px var(--mono); }

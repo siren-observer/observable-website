@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
-import { correlate } from '../src/signal-correlation.mjs';
+import { correlate, orderByCorrelation } from '../src/signal-correlation.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
 
 const root = process.cwd();
@@ -475,6 +475,8 @@ const signalIcons = {
 // ---------- signal organism (3D correlation section) ----------
 const signalSnapshot = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'), 'utf8'));
 const organism = correlate(signalSnapshot);
+const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
+const corrOrder = orderByCorrelation(organism.pairs, organism.series.length);
 const organismOrder = ['heart', 'skin', 'ear'];
 const hourWord = { en: 'h', 'zh-CN': ' 小时', 'zh-TW': ' 小時', ja: ' 時間' };
 
@@ -525,6 +527,25 @@ function organismSvg(o) {
   return parts.join('');
 }
 
+// Correlation matrix, rows and columns in correlation order so blocks of
+// signals that move together read as squares on the diagonal.
+function organismMatrix(o) {
+  const n = corrOrder.length;
+  const C = 30; const L = 190; const T = 12;
+  const r = (a, b) => (a === b ? 1 : (organism.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a)) || { r: 0 }).r);
+  const cells = [];
+  corrOrder.forEach((a, i) => {
+    cells.push(`<text class="o-label" x="${L - 8}" y="${T + i * C + C / 2 + 4}" text-anchor="end">${htmlEscape(o.labels[organism.series[a].id])}</text>`);
+    corrOrder.forEach((b, j) => {
+      const v = r(a, b);
+      const fillc = v >= 0 ? `rgba(255,${Math.round(214 - 120 * v)},${Math.round(140 - 80 * v)},${(Math.abs(v) * 0.9).toFixed(2)})` : `rgba(125,211,252,${(Math.abs(v) * 0.9).toFixed(2)})`;
+      cells.push(`<rect x="${L + j * C}" y="${T + i * C}" width="${C - 2}" height="${C - 2}" rx="3" fill="${fillc}"><title>${htmlEscape(`${o.labels[organism.series[a].id]} ↔ ${o.labels[organism.series[b].id]}: r ${v.toFixed(2)}`)}</title></rect>`);
+      if (i !== j && Math.abs(v) >= 0.4) cells.push(`<text class="o-cell" x="${L + j * C + (C - 2) / 2}" y="${T + i * C + C / 2 + 3}" text-anchor="middle">${v.toFixed(1).replace('0.', '.')}</text>`);
+    });
+  });
+  return `<svg class="o-matrix" viewBox="0 0 ${L + n * C + 10} ${T + n * C + 10}" role="img" aria-label="${htmlEscape(o.inside)}">${cells.join('')}</svg>`;
+}
+
 function renderOrganism(locale) {
   const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: JSON.stringify(product.name).slice(1, -1) });
   const t = JSON.parse(o);
@@ -542,12 +563,15 @@ function renderOrganism(locale) {
     series: organism.series.map(({ id, organ, unit, query, values, median, z, beat }) => ({ id, organ, unit, query, values, median, z, beat })),
     pairs: organism.pairs.filter((p) => Math.abs(p.r) >= 0.3),
     events: organism.events,
+    dashboards: organismDashboards,
+    corrOrder,
     t,
   };
   const organChips = organismOrder.map((organ) => {
     const ks = organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ);
     return `<div class="o-chip-group o-${organ}"><span class="o-chip-head"><i class="sw"></i>${htmlEscape(t.organs[organ][0])}</span>${ks.map(({ s, k }) => `<button type="button" class="o-chip" data-organism-focus="strip:${k}" aria-pressed="false">${htmlEscape(t.labels[s.id])}</button>`).join('')}</div>`;
   }).join('');
+  const dashChips = organismDashboards.map((d, i) => `<button type="button" class="o-chip" data-organism-focus="dash:${i}" aria-pressed="false"><i class="sw eye"></i>${htmlEscape(t.dashboards[d.id] || d.id)}<span>${d.signals.length}</span></button>`).join('');
   const momentChips = organism.events.map((e, i) => {
     const d = new Date(e.at);
     const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
@@ -561,7 +585,7 @@ function renderOrganism(locale) {
               <h2 id="organism-title">${t.title}</h2>
               <p>${htmlEscape(t.lead)}</p>
             </header>
-            <div class="organism-tools"><p class="organism-attention" data-organism-attention aria-live="polite"></p><button class="o-mode" type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></div>
+            <div class="organism-tools"><p class="organism-attention" data-organism-attention aria-live="polite"></p><span class="o-tool-buttons"><button class="o-mode" type="button" data-organism-layout data-label-organ="${htmlEscape(t.layoutOrgan)}" data-label-corr="${htmlEscape(t.layoutCorr)}" aria-pressed="false" hidden>${htmlEscape(t.layoutCorr)}</button><button class="o-mode" type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></span></div>
             <div class="organism-stage" data-organism-stage>
               <canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas>
               <div class="organism-zoom">
@@ -570,19 +594,21 @@ function renderOrganism(locale) {
                 <button type="button" data-organism-action="reset" aria-label="${htmlEscape(t.reset)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
               </div>
             </div>
-            <figure class="organism-2d">${organismSvg(t)}</figure>
+            <figure class="organism-2d">${organismSvg(t)}${organismMatrix(t)}</figure>
             <div class="organism-panel" data-organism-panel>
               <div class="o-intro"><p class="big">${htmlEscape(summary)}</p><p>${htmlEscape(strongest)}</p></div>
               <p class="o-hint">${htmlEscape(t.hint)}</p>
             </div>
             <div class="organism-chips">
               ${organChips}
+              <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.eyesHead)}</span>${dashChips}</div>
               <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.chips)}</span>${momentChips}</div>
             </div>
             <ul class="organism-legend">
               <li><i class="sw stitch"></i>${htmlEscape(t.legendStitch)}</li>
               <li><i class="sw nerve"></i>${htmlEscape(t.legendNerve)}</li>
             </ul>
+            <p class="organism-metaphor">${htmlEscape(t.metaphor)}</p>
             ${finding}
             <p class="organism-source">${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
           </div>

@@ -95,3 +95,28 @@ export function correlate(snapshot, { maxLag = 2, spike = 3.5, quorum = 3 } = {}
     events,
   };
 }
+
+// Circular order that puts strongly correlated strips next to each other:
+// grow a chain from the strongest pair, always attaching the remaining strip
+// that correlates most with either end.
+export function orderByCorrelation(pairs, n) {
+  const r = (a, b) => {
+    const p = pairs.find((q) => (q.a === a && q.b === b) || (q.a === b && q.b === a));
+    return p ? Math.abs(p.r) : 0;
+  };
+  if (n < 2 || !pairs.length) return [...Array(n).keys()];
+  const chain = [pairs[0].a, pairs[0].b];
+  const left = new Set([...Array(n).keys()].filter((k) => !chain.includes(k)));
+  while (left.size) {
+    let best = null;
+    for (const k of left) {
+      for (const [end, side] of [[chain[0], 0], [chain[chain.length - 1], 1]]) {
+        const v = r(k, end);
+        if (!best || v > best.v) best = { k, side, v };
+      }
+    }
+    if (best.side) chain.push(best.k); else chain.unshift(best.k);
+    left.delete(best.k);
+  }
+  return chain;
+}

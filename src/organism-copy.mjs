@@ -3,6 +3,12 @@
 // English.
 
 const en = {
+  dashboards: { 'control-plane': 'Control-plane health', workload: 'Workload stability', network: 'Network edge' },
+  eyesHead: 'Eyes · dashboards', dash: 'Dashboard (one eye)', watches: 'Watches {n} signals',
+  sharedWith: 'also watched by', woke: 'Moments that wake this eye', inside: 'Correlation inside this dashboard',
+  layoutOrgan: 'Group by organ', layoutCorr: 'Group by correlation',
+  metaphor: 'Heart, skin and hearing are a metaphor and only the default grouping. Any signal from any data source can be regrouped, and each eye in the core is one dashboard: it subscribes to whichever signals it cares about, and one signal can feed several eyes.',
+  attentionEyes: '{n} of {m} eyes are looking: {what}',
   nav: 'Organism',
   eyebrow: 'Correlation, not more panels',
   title: 'Ten live signals.<br>One nervous system.',
@@ -40,6 +46,12 @@ const en = {
 };
 
 const zhTW = {
+  dashboards: { 'control-plane': '控制面健康', workload: '工作負載穩定', network: '網路邊界' },
+  eyesHead: '眼睛 · Dashboard', dash: 'Dashboard（一隻眼睛）', watches: '關注 {n} 條訊號',
+  sharedWith: '同時被這些眼睛關注', woke: '會喚醒這隻眼睛的時刻', inside: '這個 Dashboard 內部的關聯',
+  layoutOrgan: '依器官分組', layoutCorr: '依相關性排列',
+  metaphor: '心臟、肌膚、聽覺只是比喻，也只是預設分組。任何資料源的任何訊號都可以重新分組；核心裡的每一隻眼睛就是一個 Dashboard，它只訂閱自己在意的訊號，同一條訊號也可以同時餵給好幾隻眼睛。',
+  attentionEyes: '{m} 隻眼睛中有 {n} 隻在看：{what}',
   nav: '有機體',
   eyebrow: '要的是關聯，不是更多面板',
   title: '十條即時訊號，<br>一套神經系統。',
@@ -78,6 +90,12 @@ const zhTW = {
 
 const zhCN = {
   ...zhTW,
+  dashboards: { 'control-plane': '控制面健康', workload: '工作负载稳定', network: '网络边界' },
+  eyesHead: '眼睛 · Dashboard', dash: 'Dashboard（一只眼睛）', watches: '关注 {n} 条信号',
+  sharedWith: '同时被这些眼睛关注', woke: '会唤醒这只眼睛的时刻', inside: '这个 Dashboard 内部的关联',
+  layoutOrgan: '按器官分组', layoutCorr: '按相关性排列',
+  metaphor: '心脏、肌肤、听觉只是比喻，也只是默认分组。任何数据源的任何信号都可以重新分组；核心里的每一只眼睛就是一个 Dashboard，它只订阅自己在意的信号，同一条信号也可以同时喂给好几只眼睛。',
+  attentionEyes: '{m} 只眼睛中有 {n} 只在看：{what}',
   nav: '有机体',
   eyebrow: '要的是关联，不是更多面板',
   title: '十条实时信号，<br>一套神经系统。',
@@ -111,6 +129,12 @@ const zhCN = {
 };
 
 const ja = {
+  dashboards: { 'control-plane': 'コントロールプレーンの健全性', workload: 'ワークロードの安定性', network: 'ネットワーク境界' },
+  eyesHead: '目 · ダッシュボード', dash: 'ダッシュボード（目ひとつ）', watches: '{n} 本のシグナルを注視',
+  sharedWith: '他にも注視している目', woke: 'この目を起こす瞬間', inside: 'このダッシュボード内の相関',
+  layoutOrgan: '器官でまとめる', layoutCorr: '相関で並べる',
+  metaphor: '心臓・皮膚・聴覚は比喩で、既定のまとめ方にすぎません。どのデータソースのどのシグナルも組み替えられます。中心の目はそれぞれひとつのダッシュボードで、気にかけるシグナルだけを購読し、ひとつのシグナルが複数の目に流れることもあります。',
+  attentionEyes: '{m} つの目のうち {n} つが見ている：{what}',
   nav: 'オーガニズム',
   eyebrow: 'パネルを増やすより、相関を',
   title: '十本のライブシグナル、<br>ひとつの神経系。',

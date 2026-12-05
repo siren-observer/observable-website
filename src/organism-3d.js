@@ -37,13 +37,27 @@
   const GAPA = 0.2;
   const total = Math.PI * 2 - GAPA * order.length;
   const per = total / series.length;
-  const angle = [];
+  // Two layouts: grouped by organ (a metaphor, the default) or ordered so the
+  // strongest correlates sit side by side. `angle` is blended between them.
+  const angleOrgan = [];
   let a0 = -Math.PI / 2 - (sectors[0].length * per) / 2;
-  sectors.forEach((ks, si) => {
-    ks.forEach((k, j) => { angle[k] = a0 + (j + 0.5) * per; });
+  sectors.forEach((ks) => {
+    ks.forEach((k, j) => { angleOrgan[k] = a0 + (j + 0.5) * per; });
     a0 += ks.length * per + GAPA;
-    void si;
   });
+  const angleCorr = [];
+  data.corrOrder.forEach((k, j) => { angleCorr[k] = -Math.PI / 2 + (j / series.length) * Math.PI * 2; });
+  const angle = [...angleOrgan];
+  let layoutMix = 0;
+  let layoutTarget = 0;
+  function blendAngles() {
+    const u = layoutMix * layoutMix * (3 - 2 * layoutMix);
+    for (let k = 0; k < series.length; k += 1) {
+      let d = angleCorr[k] - angleOrgan[k];
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      angle[k] = angleOrgan[k] + d * u;
+    }
+  }
   const radiusOf = (ti) => R_IN + (ti / (points - 1)) * (R_OUT - R_IN);
   // ECG-like: small wiggle inside the baseline band, sharp rise outside it.
   const heightOf = (z) => 0.12 * Math.tanh(z / 2) + Math.sign(z) * 1.15 * Math.tanh(Math.max(0, Math.abs(z) - 2) / 4);
@@ -54,8 +68,19 @@
   const strips = series.map((s, k) => ({
     k,
     organ: s.organ,
-    line: s.z.map((_, ti) => pos(k, ti)),
+    line: [],
   }));
+  const relayout = () => strips.forEach((s) => { s.line = series[s.k].z.map((_, ti) => pos(s.k, ti)); });
+  relayout();
+  // Eyes: one per dashboard. Each subscribes to a set of strips; a strip can feed several eyes.
+  const ids = new Map(series.map((s, k) => [s.id, k]));
+  const eyes = (data.dashboards || []).map((d, i) => ({
+    i, id: d.id, label: t.dashboards[d.id] || d.id,
+    ks: d.signals.map((id) => ids.get(id)).filter((k) => k !== undefined),
+    look: -Math.PI / 2 + i, open: 1, excite: 0, wander: i * 2.1,
+  }));
+  const subscribers = (k) => eyes.filter((e) => e.ks.includes(k));
+  const circMean = (ks) => { const v = ks.reduce((a, k) => [a[0] + Math.cos(angle[k]), a[1] + Math.sin(angle[k])], [0, 0]); return Math.atan2(v[1], v[0]); };
   const partners = (k) => pairs.filter((p) => (p.a === k || p.b === k) && Math.abs(p.r) >= 0.4).map((p) => ({ k: p.a === k ? p.b : p.a, r: p.r, lag: p.a === k ? p.lag : -p.lag }));
   const evIndex = new Map(events.map((e, i) => [e.t, i]));
 
@@ -118,14 +143,14 @@
       return partners(f.k).some((p) => p.k === k) ? 0.75 : 0.12;
     }
     if (f.type === 'event') return events[f.i].hits.some((h) => h.k === k) ? 1 : 0.14;
+    if (f.type === 'dash') return eyes[f.d].ks.includes(k) ? 1 : 0.1;
     return 1;
   }
 
   let clock = 0; // seconds of animation time
   let bead = points - 1; // index the inbound pulse is at
   const flash = new Map(); // event index -> remaining glow (0..1)
-  let attention = { a: angle[0], k: null, i: null };
-  let eyeA = attention.a;
+  let attention = { i: null };
   let drawnLines = [];
   let drawnRings = [];
 
@@ -169,7 +194,9 @@
       const aFrom = angle[ks[0]] - per * 0.5;
       const aTo = angle[ks[ks.length - 1]] + per * 0.5;
       const f = focusOf();
-      const lit = !f || (f.type === 'strip' && series[f.k].organ === organ) || (f.type === 'event' && events[f.i].hits.some((h) => series[h.k].organ === organ));
+      const lit = !f || (f.type === 'strip' && series[f.k].organ === organ) || (f.type === 'event' && events[f.i].hits.some((h) => series[h.k].organ === organ)) || (f.type === 'dash' && eyes[f.d].ks.some((k) => series[k].organ === organ));
+      ctx.globalAlpha = Math.max(0, 1 - layoutMix * 1.4);
+      if (ctx.globalAlpha <= 0.01) { ctx.globalAlpha = 1; return; }
       for (let layer = 0; layer < 3; layer += 1) {
         const pts = [];
         const steps = 72;
@@ -198,6 +225,7 @@
       ctx.fillStyle = `rgba(148,163,184,${lit ? 0.75 : 0.3})`;
       if (W > 640) ctx.fillText(ORGAN[organ].label[1], lp[0], lp[1] + 15);
       ctx.restore();
+      ctx.globalAlpha = 1;
     });
   }
 
@@ -273,7 +301,7 @@
     events.forEach((e, i) => {
       const f = focusOf();
       const on = !f || (f.type === 'event' && f.i === i);
-      const near = f && f.type === 'strip' && e.hits.some((h) => h.k === f.k);
+      const near = f && ((f.type === 'strip' && e.hits.some((h) => h.k === f.k)) || (f.type === 'dash' && e.hits.filter((h) => eyes[f.d].ks.includes(h.k)).length >= 2));
       const glow = flash.get(i) || 0;
       const r = radiusOf(e.t);
       // The ring: a full circle on the floor at this moment's radius...
@@ -401,18 +429,56 @@
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
-    // Eye.
-    const look = project([Math.cos(eyeA) * 3, 0.35, Math.sin(eyeA) * 3]);
-    let dx = look[0] - c[0]; let dy = look[1] - c[1];
+    drawnEyes = [];
+    const list = eyes.map((e) => {
+      const a = circMean(e.ks);
+      const off = eyes.length > 1 ? 0.62 : 0;
+      return { e, p: project([Math.cos(a) * off, 0.35 + 0.18 * Math.sin(e.i * 2.4), Math.sin(a) * off]) };
+    }).sort((x, y) => y.p[2] - x.p[2]);
+    const f = focusOf();
+    for (const { e, p } of list) {
+      // Subscription threads: eye -> inner end of each strip it watches.
+      if (f && f.type === 'dash' && f.d === e.i) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        e.ks.forEach((k) => {
+          const q = project(pos(k, 0));
+          ctx.beginPath();
+          ctx.moveTo(p[0], p[1]);
+          ctx.quadraticCurveTo((p[0] + q[0]) / 2, Math.min(p[1], q[1]) - 30, q[0], q[1]);
+          ctx.strokeStyle = rgba(ORGAN[series[k].organ].rgb, 0.8);
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+      drawEye(e, p[0], p[1], R * (eyes.length > 1 ? 0.46 : 0.62) * (f && f.type === 'dash' && f.d === e.i ? 1.18 : 1));
+    }
+  }
+
+  let drawnEyes = [];
+  function drawEye(e, cx, cy, ir) {
+    const look = project([Math.cos(e.look) * 3, 0.35, Math.sin(e.look) * 3]);
+    const c0 = project([0, 0.35, 0]);
+    let dx = look[0] - c0[0]; let dy = look[1] - c0[1];
     const d = Math.hypot(dx, dy) || 1;
     dx /= d; dy /= d;
-    const ir = R * 0.62;
-    const ix = c[0] + dx * R * 0.1;
-    const iy = c[1] + dy * R * 0.07;
+    const open = Math.max(0.08, e.open);
+    ctx.save();
+    // Socket.
     ctx.beginPath();
-    ctx.ellipse(ix, iy, ir * 1.08, ir * 0.86, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(12, 2, 6, 0.9)';
+    ctx.ellipse(cx, cy, ir * 1.12, ir * 0.9 * open + ir * 0.06, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10, 2, 6, 0.95)';
     ctx.fill();
+    ctx.strokeStyle = `rgba(255, 110, 120, ${0.35 + e.excite * 0.5})`;
+    ctx.lineWidth = 1 + e.excite;
+    ctx.stroke();
+    // Lids: clip the iris to the open part.
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, ir * 1.05, ir * 0.82 * open, 0, 0, Math.PI * 2);
+    ctx.clip();
+    const ix = cx + dx * ir * 0.14;
+    const iy = cy + dy * ir * 0.1;
     const gi = ctx.createRadialGradient(ix + dx * ir * 0.3, iy + dy * ir * 0.25, 0, ix, iy, ir);
     gi.addColorStop(0, 'rgba(255, 226, 150, 1)');
     gi.addColorStop(0.35, 'rgba(255, 140, 60, 1)');
@@ -422,30 +488,54 @@
     ctx.ellipse(ix, iy, ir, ir * 0.8, 0, 0, Math.PI * 2);
     ctx.fillStyle = gi;
     ctx.fill();
-    // Iris fibres.
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(ix, iy, ir, ir * 0.8, 0, 0, Math.PI * 2); ctx.clip();
     ctx.strokeStyle = 'rgba(80, 8, 10, 0.35)';
     ctx.lineWidth = 0.8;
-    for (let i = 0; i < 36; i += 1) {
-      const a = (i / 36) * Math.PI * 2;
+    for (let i = 0; i < 28; i += 1) {
+      const a = (i / 28) * Math.PI * 2;
       ctx.beginPath();
       ctx.moveTo(ix + Math.cos(a) * ir * 0.25, iy + Math.sin(a) * ir * 0.2);
       ctx.lineTo(ix + Math.cos(a + 0.1) * ir, iy + Math.sin(a + 0.1) * ir * 0.8);
       ctx.stroke();
     }
-    ctx.restore();
     const px = ix + dx * ir * 0.32;
     const py = iy + dy * ir * 0.26;
-    const dilate = 0.12 + excited * 0.1;
     ctx.beginPath();
-    ctx.ellipse(px, py, ir * dilate, ir * 0.66, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py, ir * (0.12 + e.excite * 0.14), ir * 0.66, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#050106';
     ctx.fill();
     ctx.beginPath();
     ctx.ellipse(ix - ir * 0.32, iy - ir * 0.34, Math.max(1.5, ir * 0.11), Math.max(1, ir * 0.07), -0.5, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.fill();
+    ctx.restore();
+    drawnEyes.push({ d: e.i, x: cx, y: cy, r: ir * 1.1 });
+  }
+
+  // Where each eye looks and how open it is, from the current focus or event.
+  function steerEyes(dt) {
+    const f = focusOf();
+    const flashed = [...flash.keys()].pop();
+    for (const e of eyes) {
+      let lookAt = null; let open = 0.85; let excite = 0;
+      if (f && f.type === 'dash') {
+        if (f.d === e.i) { lookAt = circMean(e.ks) + 0.6 * Math.sin(clock * 0.7); open = 1; excite = 0.4; } else open = 0.25;
+      } else if (f && f.type === 'strip') {
+        if (e.ks.includes(f.k)) { lookAt = angle[f.k]; open = 1; excite = 0.5; } else open = 0.3;
+      } else {
+        const i = f && f.type === 'event' ? f.i : flashed;
+        if (i !== undefined && i !== null) {
+          const mine = events[i].hits.filter((h) => e.ks.includes(h.k)).map((h) => h.k);
+          if (mine.length) { lookAt = circMean(mine); open = 1; excite = Math.min(1, mine.length / 3); } else open = 0.45;
+        }
+      }
+      if (lookAt === null) { e.wander += dt * 0.25; lookAt = circMean(e.ks) + 1.1 * Math.sin(e.wander); }
+      let d = lookAt - e.look;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const k = Math.min(1, dt * 4);
+      e.look += d * k;
+      e.open += (open - e.open) * k;
+      e.excite += (excite - e.excite) * k;
+    }
   }
 
   function draw() {
@@ -500,6 +590,11 @@
   }
   function pick(px, py) {
     let best = null;
+    for (const e of drawnEyes) {
+      const d = Math.hypot(px - e.x, py - e.y);
+      if (d < e.r && (!best || d < best.d)) best = { type: 'dash', d: e.d, dist: d };
+    }
+    if (best) return best;
     for (const r of drawnRings) {
       const d = distToPolyline(px, py, r.pts.slice(0, -121));
       if (d < 9 && (!best || d < best.d)) best = { type: 'event', i: r.i, d };
@@ -558,6 +653,23 @@
         el('span', null, `${num(h.v)} ${series[h.k].unit} · ${h.x.toFixed(2)}${t.baseline} · z ${h.z > 0 ? '+' : ''}${h.z}`)))),
     );
   }
+  function showDash(d) {
+    const e = eyes[d];
+    const set = new Set(e.ks);
+    const inside = pairs.filter((p) => set.has(p.a) && set.has(p.b));
+    const woke = events.filter((ev) => ev.hits.filter((h) => set.has(h.k)).length >= 2);
+    setPanel(
+      el('div', 'ph', el('p', 'kind', el('i', 'sw eye'), t.dash), el('h3', null, e.label, el('span', null, ` ${fill(t.watches, { n: e.ks.length })}`))),
+      el('ul', null, ...e.ks.map((k) => {
+        const others = subscribers(k).filter((o) => o.i !== d).map((o) => o.label);
+        return el('li', null, swatch(series[k].organ), t.labels[series[k].id], el('span', null, others.length ? `${t.sharedWith}: ${others.join(', ')}` : ''));
+      })),
+      el('p', 'share', t.inside),
+      inside.length ? el('ul', null, ...inside.map((p) => el('li', null, `${t.labels[series[p.a].id]} ↔ ${t.labels[series[p.b].id]}`, el('span', null, `r ${p.r > 0 ? '+' : ''}${p.r.toFixed(2)}`)))) : el('p', 'note', t.noPartner),
+      el('p', 'share', `${t.woke}: ${woke.length}`),
+      woke.length ? el('ul', null, ...woke.map((ev) => el('li', null, el('i', 'sw stitch'), hhmm(at(ev.t)), el('span', null, `${ev.hits.filter((h) => set.has(h.k)).length}/${e.ks.length}`)))) : null,
+    );
+  }
   function restorePanel() { panel.replaceChildren(...initialPanel.map((n) => n.cloneNode(true))); }
 
   // ---------- focus & animation ----------
@@ -568,7 +680,7 @@
   }
   function focusStrip(k) {
     selected = { type: 'strip', k };
-    attention = { a: angle[k], k, i: null };
+    attention = { i: null };
     showStrip(k);
     const r = (R_IN + R_OUT) / 2;
     animateTo({ yaw: -angle[k] - Math.PI / 2 + 0.55, pitch: 0.42, zoom: 1.25, cx: Math.cos(angle[k]) * r * 0.35, cy: 0.4, cz: Math.sin(angle[k]) * r * 0.35 });
@@ -577,11 +689,17 @@
   function focusEvent(i) {
     selected = { type: 'event', i };
     const e = events[i];
-    const ax = e.hits.reduce((acc, h) => [acc[0] + Math.cos(angle[h.k]), acc[1] + Math.sin(angle[h.k])], [0, 0]);
-    attention = { a: Math.atan2(ax[1], ax[0]), k: null, i };
+    attention = { i };
+    setAttention();
     flash.set(i, 1);
     showEvent(i);
     animateTo({ pitch: 0.95, zoom: 1.05 + (R_OUT - radiusOf(e.t)) * 0.06, cx: 0, cy: 0, cz: 0 });
+    syncChips();
+  }
+  function focusDash(d) {
+    selected = { type: 'dash', d };
+    showDash(d);
+    animateTo({ pitch: 0.75, zoom: 1.35, cx: 0, cy: 0.3, cz: 0 });
     syncChips();
   }
   function reset() {
@@ -609,6 +727,14 @@
       }
       if (done) target = null; else moving = true;
     }
+    if (layoutMix !== layoutTarget) {
+      const step = reduceMotion ? 1 : dt * 0.9;
+      layoutMix = layoutTarget > layoutMix ? Math.min(layoutTarget, layoutMix + step) : Math.max(layoutTarget, layoutMix - step);
+      blendAngles();
+      relayout();
+      moving = true;
+    }
+    steerEyes(reduceMotion ? 1 : dt);
     if (!reduceMotion) {
       clock += dt;
       // The pulse travels from the rim (now) to the core (24 h ago) in ~14 s.
@@ -618,18 +744,10 @@
       events.forEach((e, i) => {
         if (prev >= e.t && bead < e.t) {
           flash.set(i, 1);
-          if (!selected) {
-            const ax = e.hits.reduce((acc, h) => [acc[0] + Math.cos(angle[h.k]), acc[1] + Math.sin(angle[h.k])], [0, 0]);
-            attention = { a: Math.atan2(ax[1], ax[0]), k: null, i };
-            setAttention();
-          }
+          if (!selected) { attention = { i }; setAttention(); }
         }
       });
       for (const [i, g] of flash) { const n = g - dt * 0.7; if (n <= 0) flash.delete(i); else flash.set(i, n); }
-      if (!selected && !flash.size && !hover) attention.a += dt * 0.15;
-      let d = attention.a - eyeA;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      eyeA += d * Math.min(1, dt * 3);
       if (!selected && !dragging) cam.yaw += dt * 0.025;
       moving = true;
     }
@@ -642,7 +760,8 @@
   function setAttention() {
     if (!attentionNode) return;
     const e = attention.i !== null ? events[attention.i] : null;
-    attentionNode.textContent = e ? fill(t.attention, { name: data.name, what: `${hhmm(at(e.t))} · ${fill(t.together, { n: e.hits.length })}` }) : '';
+    const n = e ? eyes.filter((y) => e.hits.some((h) => y.ks.includes(h.k))).length : 0;
+    attentionNode.textContent = e ? fill(t.attentionEyes, { n, m: eyes.length, what: `${hhmm(at(e.t))} · ${fill(t.together, { n: e.hits.length })}` }) : '';
   }
 
   // ---------- input ----------
@@ -669,10 +788,10 @@
     if (!pointers.has(e.pointerId)) {
       if (selected) { canvas.style.cursor = pick(e.clientX - rect.left, e.clientY - rect.top) ? 'pointer' : 'grab'; return; }
       const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
-      const next = hit ? (hit.type === 'strip' ? { type: 'strip', k: hit.k } : { type: 'event', i: hit.i }) : null;
+      const next = hit ? (hit.type === 'strip' ? { type: 'strip', k: hit.k } : hit.type === 'dash' ? { type: 'dash', d: hit.d } : { type: 'event', i: hit.i }) : null;
       if (JSON.stringify(next) !== JSON.stringify(hover)) {
         hover = next;
-        if (!hover) restorePanel(); else if (hover.type === 'strip') showStrip(hover.k); else showEvent(hover.i);
+        if (!hover) restorePanel(); else if (hover.type === 'strip') showStrip(hover.k); else if (hover.type === 'dash') showDash(hover.d); else showEvent(hover.i);
         if (reduceMotion) draw();
       }
       canvas.style.cursor = hit ? 'pointer' : 'grab';
@@ -710,6 +829,7 @@
       const hit = pick(e.clientX - rect.left, e.clientY - rect.top);
       if (!hit) reset();
       else if (hit.type === 'event') focusEvent(hit.i);
+      else if (hit.type === 'dash') focusDash(hit.d);
       else focusStrip(hit.k);
     }
     canvas.style.cursor = 'grab';
@@ -752,20 +872,32 @@
   }));
 
   // Accessible jump list: every strip and every stitched moment is a button.
+  const selVal = () => (selected.type === 'strip' ? selected.k : selected.type === 'dash' ? selected.d : selected.i);
   const chips = [...root.querySelectorAll('[data-organism-focus]')];
   function syncChips() {
     chips.forEach((c) => {
       const [type, v] = c.dataset.organismFocus.split(':');
-      const on = selected && selected.type === type && (type === 'strip' ? selected.k : selected.i) === Number(v);
+      const on = selected && selected.type === type && selVal() === Number(v);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
   chips.forEach((c) => c.addEventListener('click', () => {
     const [type, v] = c.dataset.organismFocus.split(':');
     const n = Number(v);
-    const same = selected && selected.type === type && (type === 'strip' ? selected.k : selected.i) === n;
-    if (same) reset(); else if (type === 'strip') focusStrip(n); else focusEvent(n);
+    const same = selected && selected.type === type && selVal() === n;
+    if (same) reset(); else if (type === 'strip') focusStrip(n); else if (type === 'dash') focusDash(n); else focusEvent(n);
   }));
+
+  const layoutBtn = root.querySelector('[data-organism-layout]');
+  if (layoutBtn) {
+    layoutBtn.hidden = false;
+    layoutBtn.addEventListener('click', () => {
+      layoutTarget = layoutTarget ? 0 : 1;
+      layoutBtn.textContent = layoutTarget ? layoutBtn.dataset.labelOrgan : layoutBtn.dataset.labelCorr;
+      layoutBtn.setAttribute('aria-pressed', layoutTarget ? 'true' : 'false');
+      wake();
+    });
+  }
 
   // 2D / 3D toggle
   const toggle = root.querySelector('[data-organism-mode]');
