@@ -526,7 +526,7 @@ function organismSvg(o) {
 }
 
 function renderOrganism(locale) {
-  const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: product.name.replace(/"/g, '\\"') });
+  const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: JSON.stringify(product.name).slice(1, -1) });
   const t = JSON.parse(o);
   const gap = organismGap(locale);
   const top = organism.pairs[0];
