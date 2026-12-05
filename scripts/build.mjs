@@ -1,5 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { product as productConfig } from '../src/product.config.mjs';
+import { correlate } from '../src/signal-correlation.mjs';
+import { organismCopyFor } from '../src/organism-copy.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
@@ -10,12 +13,12 @@ const sharedShellRelease = '20261204-c4a4ebd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://observable.re8ch.com')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261020-signal-timeline-1';
+const assetVersion = '20261205-organism-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
   siteId: 'siren-observability-tools',
-  brand: 'Siren',
+  brand: productConfig.name,
   ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
   cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
   posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
@@ -33,11 +36,11 @@ const languages = [
 
 const product = {
   id: 'observable',
-  name: 'Siren',
+  name: productConfig.name,
   iconPath: '/brand-icon.png',
   pngPath: '/brand-icon.png',
   endpoint: '/api/public/observable.json',
-  emailSubject: 'Siren',
+  emailSubject: productConfig.name,
   accent: '#f81018',
 };
 
@@ -434,6 +437,18 @@ const scenarios = {
   ],
 };
 
+// Copy above is written with the default codename. Swap it for the configured
+// product name everywhere in one pass, so renaming never means hunting strings.
+function brandName(value) {
+  if (typeof value === 'string') return value.replace(/\bSiren\b/g, product.name);
+  if (Array.isArray(value)) return value.map(brandName);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, brandName(v)]));
+  return value;
+}
+for (const table of [copy, ui, scenarios]) {
+  for (const key of Object.keys(table)) table[key] = brandName(table[key]);
+}
+
 function uiFor(locale) {
   if (ui[locale]) return ui[locale];
   const t = copy[locale];
@@ -443,6 +458,7 @@ function uiFor(locale) {
 function pageLinks(locale, u) {
   return [
     { label: u.navConsole, href: `/${locale}/#timeline` },
+    { label: organismCopyFor(locale).nav, href: `/${locale}/#organism` },
     { label: u.navSignals, href: `/${locale}/#signals` },
     { label: u.navReplay, href: `/${locale}/#replay` },
     { label: u.navPrivacy, href: `/${locale}/#privacy` },
@@ -455,6 +471,124 @@ const signalIcons = {
   traces: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M7 10h9M10 14h10M7 18h5"/></svg>',
   alerts: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20h4"/></svg>',
 };
+
+// ---------- signal organism (3D correlation section) ----------
+const signalSnapshot = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'), 'utf8'));
+const organism = correlate(signalSnapshot);
+const organismOrder = ['heart', 'skin', 'ear'];
+const hourWord = { en: 'h', 'zh-CN': ' 小时', 'zh-TW': ' 小時', ja: ' 時間' };
+
+function organismGap(locale) {
+  const ts = organism.events.map((e) => e.t);
+  if (ts.length < 2) return '';
+  const gaps = ts.slice(1).map((v, i) => ((v - ts[i]) * signalSnapshot.stepSeconds) / 3600);
+  const same = gaps.every((g) => g === gaps[0]);
+  const word = hourWord[locale] || hourWord.en;
+  return `${same ? '' : '~'}${Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)}${word}`;
+}
+
+function organismFill(template, values) {
+  return template.replace(/\{(\w+)\}/g, (_, key) => (values[key] ?? `{${key}}`));
+}
+
+// 2D fallback and alternate view: the same strips laid flat, one per row, with
+// the stitched moments drawn as vertical seams. Rendered at build time.
+function organismSvg(o) {
+  const rows = organismOrder.flatMap((organ) => organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ));
+  const W = 1100; const L = 210; const RH = 44; const TOP = 26;
+  const H = TOP + rows.length * RH + 24;
+  const x = (ti) => L + (ti / (signalSnapshot.points - 1)) * (W - L - 10);
+  const parts = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${htmlEscape(o.mode2d)}">`];
+  for (let h = 0; h <= 24; h += 6) {
+    const ti = Math.min(signalSnapshot.points - 1, Math.round((h * 3600) / signalSnapshot.stepSeconds));
+    parts.push(`<line class="o-grid" x1="${x(ti).toFixed(1)}" x2="${x(ti).toFixed(1)}" y1="${TOP - 8}" y2="${H - 18}"/>`);
+    parts.push(`<text class="o-axis" x="${x(ti).toFixed(1)}" y="${H - 4}" text-anchor="middle">${htmlEscape(h === 24 ? o.now : organismFill(o.hoursAgo, { h: 24 - h }))}</text>`);
+  }
+  organism.events.forEach((e) => {
+    const ys = e.hits.map((hit) => rows.findIndex((r) => r.k === hit.k));
+    const y1 = TOP + Math.min(...ys) * RH + 4;
+    const y2 = TOP + Math.max(...ys) * RH + RH - 4;
+    parts.push(`<line class="o-seam" x1="${x(e.t).toFixed(1)}" x2="${x(e.t).toFixed(1)}" y1="${y1}" y2="${y2}"/>`);
+  });
+  rows.forEach(({ s, k }, row) => {
+    const mid = TOP + row * RH + RH / 2;
+    const y = (z) => mid - Math.tanh(z / 5) * (RH * 0.46);
+    const d = s.z.map((z, ti) => `${ti ? 'L' : 'M'}${x(ti).toFixed(1)} ${y(z).toFixed(1)}`).join('');
+    parts.push(`<g class="o-row o-${s.organ}"><text class="o-label" x="0" y="${mid + 4}">${htmlEscape(o.labels[s.id])}</text><line class="o-base" x1="${L}" x2="${W - 10}" y1="${mid}" y2="${mid}"/><path d="${d}"/>`);
+    organism.events.forEach((e) => {
+      const hit = e.hits.find((h) => h.k === k);
+      if (hit) parts.push(`<circle class="o-knot" cx="${x(e.t).toFixed(1)}" cy="${y(s.z[e.t]).toFixed(1)}" r="3.2"/>`);
+    });
+    parts.push('</g>');
+  });
+  parts.push('</svg>');
+  return parts.join('');
+}
+
+function renderOrganism(locale) {
+  const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: product.name.replace(/"/g, '\\"') });
+  const t = JSON.parse(o);
+  const gap = organismGap(locale);
+  const top = organism.pairs[0];
+  const label = (k) => t.labels[organism.series[k].id];
+  const date = signalSnapshot.start.slice(0, 10);
+  const summary = organism.events.length ? organismFill(t.summary, { events: organism.events.length, gap }) : t.summaryNone;
+  const strongest = top ? organismFill(t.strongest, { a: label(top.a), b: label(top.b), r: `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}` }) : '';
+  const clientData = {
+    name: product.name,
+    start: signalSnapshot.start,
+    stepSeconds: signalSnapshot.stepSeconds,
+    points: signalSnapshot.points,
+    series: organism.series.map(({ id, organ, unit, query, values, median, z, beat }) => ({ id, organ, unit, query, values, median, z, beat })),
+    pairs: organism.pairs.filter((p) => Math.abs(p.r) >= 0.3),
+    events: organism.events,
+    t,
+  };
+  const organChips = organismOrder.map((organ) => {
+    const ks = organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ);
+    return `<div class="o-chip-group o-${organ}"><span class="o-chip-head"><i class="sw"></i>${htmlEscape(t.organs[organ][0])}</span>${ks.map(({ s, k }) => `<button type="button" class="o-chip" data-organism-focus="strip:${k}" aria-pressed="false">${htmlEscape(t.labels[s.id])}</button>`).join('')}</div>`;
+  }).join('');
+  const momentChips = organism.events.map((e, i) => {
+    const d = new Date(e.at);
+    const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
+    return `<button type="button" class="o-chip o-moment" data-organism-focus="event:${i}" aria-pressed="false"><i class="sw stitch"></i>${hhmm}<span>${e.hits.length}</span></button>`;
+  }).join('');
+  const finding = organism.events.length >= 2 ? `<article class="organism-finding"><h3>${htmlEscape(t.finding)}</h3><p>${htmlEscape(organismFill(t.findingText, { n: organism.events.length, gap }))}</p></article>` : '';
+  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-labelledby="organism-title">
+          <div class="wrap">
+            <header class="organism-head">
+              <p class="organism-eyebrow">${htmlEscape(t.eyebrow)}</p>
+              <h2 id="organism-title">${t.title}</h2>
+              <p>${htmlEscape(t.lead)}</p>
+            </header>
+            <div class="organism-tools"><p class="organism-attention" data-organism-attention aria-live="polite"></p><button class="o-mode" type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></div>
+            <div class="organism-stage" data-organism-stage>
+              <canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas>
+              <div class="organism-zoom">
+                <button type="button" data-organism-action="zoom-in" aria-label="${htmlEscape(t.zoomIn)}">+</button>
+                <button type="button" data-organism-action="zoom-out" aria-label="${htmlEscape(t.zoomOut)}">−</button>
+                <button type="button" data-organism-action="reset" aria-label="${htmlEscape(t.reset)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+              </div>
+            </div>
+            <figure class="organism-2d">${organismSvg(t)}</figure>
+            <div class="organism-panel" data-organism-panel>
+              <div class="o-intro"><p class="big">${htmlEscape(summary)}</p><p>${htmlEscape(strongest)}</p></div>
+              <p class="o-hint">${htmlEscape(t.hint)}</p>
+            </div>
+            <div class="organism-chips">
+              ${organChips}
+              <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.chips)}</span>${momentChips}</div>
+            </div>
+            <ul class="organism-legend">
+              <li><i class="sw stitch"></i>${htmlEscape(t.legendStitch)}</li>
+              <li><i class="sw nerve"></i>${htmlEscape(t.legendNerve)}</li>
+            </ul>
+            ${finding}
+            <p class="organism-source">${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
+          </div>
+          <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
+        </section>`;
+}
 
 function renderPage(locale) {
   const t = copy[locale];
@@ -483,6 +617,7 @@ function renderPage(locale) {
     ${alternateLinks()}
     ${faviconLinks()}
     <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
@@ -532,6 +667,8 @@ function renderPage(locale) {
             </figure>
           </div>
         </section>
+
+        ${renderOrganism(locale)}
 
         <section class="section" id="signals">
           <div class="wrap">
@@ -597,6 +734,7 @@ function renderPage(locale) {
     <script src="/client.js?v=${assetVersion}" defer></script>
     <script src="/live-data.js?v=${assetVersion}" defer></script>
     <script src="/simulation.js?v=${assetVersion}" defer></script>
+    <script src="/organism-3d.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
 }
@@ -681,7 +819,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['organism.css', 'organism-3d.js', 'styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
@@ -692,8 +830,10 @@ const analyticsSource = isChina
 writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
-writeFileSync(join(outputDir, '404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · Siren</title><h1>Not found</h1><p>The requested Siren page does not exist.</p></html>\n');
-writeFileSync(join(outputDir, 'llms.txt'), `# Siren\n\n> Observability tools and operational signals from RE8CH.\n\n- Website: ${siteUrl}/en/\n- Product status: Public product information; operational data remains access-controlled.\n`);
+writeFileSync(join(outputDir, '404.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · ${product.name}</title><h1>Not found</h1><p>The requested ${product.name} page does not exist.</p></html>\n`);
+mkdirSync(join(outputDir, 'api', 'public'), { recursive: true });
+writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringify({ product: product.id, ...signalSnapshot, correlation: { pairs: organism.pairs, events: organism.events } }, null, 1)}\n`);
+writeFileSync(join(outputDir, 'llms.txt'), `# ${product.name}\n\n> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.\n\n- Website: ${siteUrl}/en/\n- Product status: Public product information; operational data remains access-controlled.\n- Correlation snapshot: ${siteUrl}/api/public/organism.json (24 h of real cluster-wide aggregates, no node, namespace or workload names).\n`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
