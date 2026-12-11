@@ -25,7 +25,7 @@ function applyTheme(value) {
   window.dispatchEvent(new CustomEvent('re8ch-theme-change', { detail: { theme: resolved, preference: value } }));
 }
 
-let themePreference = getStoredTheme();
+let themePreference = document.documentElement.dataset.themeLock || getStoredTheme();
 applyTheme(themePreference);
 
 mq.addEventListener('change', () => {
