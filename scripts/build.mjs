@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
 import { correlate, orderByCorrelation } from '../src/signal-correlation.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
+import { homeCopy } from '../src/home-copy.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
@@ -97,31 +98,7 @@ function languageOptions(path = '') {
   return languages.map(([code, label]) => ({ label, value: code, href: `/${code}/${path}` }));
 }
 
-const copy = {
-  en: {
-    title: 'Siren | Metrics, logs, and traces on one timeline',
-    description: 'Siren (Observability Tools) correlates metrics, logs, traces, and alerts so an incident points to its cause, without exposing private infrastructure.',
-    json: 'View JSON',
-  },
-  'zh-CN': {
-    title: 'Siren | 指标、日志、链路对齐到同一条时间线',
-    description: 'Siren（Observability Tools）把指标、日志、链路和告警关联起来，让每次故障直接指向原因，同时不暴露私有基础设施。',
-    json: '查看 JSON',
-  },
-  'zh-TW': {
-    title: 'Siren | 指標、日誌、鏈路對齊到同一條時間線',
-    description: 'Siren（Observability Tools）把指標、日誌、鏈路與告警關聯起來，讓每次故障直接指向原因，同時不暴露私有基礎設施。',
-    json: '查看 JSON',
-  },
-  ja: {
-    title: 'Siren | メトリクス・ログ・トレースをひとつのタイムラインに',
-    description: 'Siren（Observability Tools）はメトリクス、ログ、トレース、アラートを相関させ、障害の原因まで導きます。プライベートなインフラは公開しません。',
-    json: 'JSON を見る',
-  },
-};
-
-// Hero line per locale: [short title, hero title, hero lead]. Locales without a
-// dedicated `ui` block fall back to English UI copy with these lines on top.
+// Hero line for locales without a hand-written home: [short title, hero title, hero lead].
 const localized = {
   es: ['Observabilidad del runtime', 'Métricas, logs y trazas en una sola línea de tiempo.', 'Siren correlaciona métricas, logs, trazas y alertas para que cada incidente apunte a su causa, sin exponer infraestructura privada.'],
   ar: ['قابلية المراقبة', 'المقاييس والسجلات والتتبعات على خط زمني واحد.', 'يربط Siren المقاييس والسجلات والتتبعات والتنبيهات حتى يقود كل حادث إلى سببه، دون كشف البنية التحتية الخاصة.'],
@@ -148,331 +125,29 @@ const localized = {
   he: ['נראות מערכת', 'מדדים, לוגים ו-traces על ציר זמן אחד.', 'Siren מקשר מדדים, לוגים, traces והתראות כך שכל תקלה מצביעה על הסיבה שלה, בלי לחשוף תשתית פרטית.'],
 };
 
-for (const [locale, [shortTitle, heroTitle, heroLead]] of Object.entries(localized)) {
-  copy[locale] = {
-    ...copy.en,
-    title: `Siren | ${shortTitle}`,
-    description: heroLead,
-    heroTitle,
-    heroLead,
-  };
-}
-
-const ui = {
-  en: {
-    kinds: { metric: 'Metric', alert: 'Alert', trace: 'Trace', log: 'Log', fix: 'Fix', ok: 'Resolved' },
-    eyebrow: 'Siren · Observability Tools',
-    heroTitle: 'Every incident,<br>on one timeline.',
-    heroLead: 'Siren lines up metrics, logs, traces, and alerts on the same clock. When latency jumps, you see which span slowed down and which log line explains it.',
-    navConsole: 'Timeline', navSignals: 'Signals', navReplay: 'Replay', navPrivacy: 'Privacy',
-    ctaReplay: 'Replay an incident', ctaJson: 'Snapshot JSON',
-    statSlo: 'SLO uptime', statAlerts: 'Firing alerts', statEvents: 'Events · 24h', statScore: 'Response',
-    consoleService: 'checkout-api', consoleWindow: 'last 30 min',
-    legendLatency: 'p95 latency', legendErrors: 'Error rate', alertMark: 'Alert fired',
-    tracesLabel: 'Trace at cursor', logsLabel: 'Logs at cursor',
-    consoleHint: 'Hover or drag across the chart',
-    consoleNote: 'Illustrative incident · real service names stay private',
-    pulseDetected: 'Pulse detected',
-    correlationLabel: 'Representative correlation',
-    symptomLabel: 'Symptom', symptomText: 'checkout p95 rises',
-    causeLabel: 'Root cause', causeText: 'database pool exhausted',
-    actionLabel: 'Next action', actionText: 'raise pool capacity and cap retries',
-    signalsTitle: 'Four signals, one clock',
-    signalsLead: 'Each signal is useful on its own. Siren makes them line up, so you stop switching tabs to answer one question.',
-    sigMetrics: 'Metrics', sigMetricsText: 'Latency, traffic, errors, and saturation as time series, with SLOs computed on top.',
-    sigLogs: 'Logs', sigLogsText: 'Structured logs indexed by service and trace ID, so a spike links straight to the lines behind it.',
-    sigTraces: 'Traces', sigTracesText: 'Request spans across gateway, services, and data stores show where the time actually went.',
-    sigAlerts: 'Alerts', sigAlertsText: 'Rules watch SLOs and route to the owning team with the related metrics, traces, and logs attached.',
-    replayTitle: 'Replay an incident',
-    replayLead: 'Pick a scenario and step through it, from the first symptom to the fix.',
-    replayPlay: 'Play', replayPause: 'Pause', replayRestart: 'Restart',
-    kpiDetect: 'Time to detect', kpiResolve: 'Time to resolve', kpiSignals: 'Signals used',
-    privacyTitle: 'Proof without exposing the cluster',
-    privacyLead: 'This page reads an anonymous public snapshot. Aggregates leave the cluster; identifying details do not.',
-    publicTitle: 'Published', privateTitle: 'Stays private',
-    public1: 'Aggregate SLO uptime and response score',
-    public2: 'Alert and ops-event counts per window',
-    public3: 'Hash-masked service and trace IDs',
-    private1: 'Hostnames, IPs, and namespaces',
-    private2: 'User identities and request payloads',
-    private3: 'Raw log lines and internal dashboards',
-    trendTitle: 'Alert trend', trendEmpty: 'Live snapshot unavailable',
-    liveTitle: 'Check the raw data',
-    liveLead: 'Every live number on this page comes from an anonymous public snapshot that refreshes every minute.',
-    stateLive: 'Live public snapshot', stateStale: 'Snapshot stale', stateDown: 'Live snapshot unavailable',
-  },
-  'zh-CN': {
-    kinds: { metric: '指标', alert: '告警', trace: '链路', log: '日志', fix: '修复', ok: '恢复' },
-    eyebrow: 'Siren · RE8CH 可观测',
-    heroTitle: '每次故障，<br>同一条时间线。',
-    heroLead: 'Siren 把指标、日志、链路和告警对齐到同一个时钟。延迟一抬头，就能看到是哪一段 span 变慢、哪一行日志给出了原因。',
-    navConsole: '时间线', navSignals: '信号', navReplay: '回放', navPrivacy: '隐私',
-    ctaReplay: '回放一次故障', ctaJson: '快照 JSON',
-    statSlo: 'SLO 可用性', statAlerts: '触发中告警', statEvents: '24h 事件', statScore: '响应评分',
-    consoleService: 'checkout-api', consoleWindow: '最近 30 分钟',
-    legendLatency: 'p95 延迟', legendErrors: '错误率', alertMark: '告警触发',
-    tracesLabel: '光标处的链路', logsLabel: '光标处的日志',
-    consoleHint: '在图表上悬停或拖动',
-    consoleNote: '示意故障 · 真实服务名不公开',
-    pulseDetected: '检测到脉冲',
-    correlationLabel: '代表性关联结果',
-    symptomLabel: '现象', symptomText: 'checkout p95 上升',
-    causeLabel: '根因', causeText: '数据库连接池耗尽',
-    actionLabel: '下一步', actionText: '提高连接池容量并限制重试',
-    signalsTitle: '四种信号，一个时钟',
-    signalsLead: '每种信号单独都有用。Siren 让它们对齐，回答一个问题不必再来回切换页面。',
-    sigMetrics: '指标', sigMetricsText: '延迟、流量、错误和饱和度以时间序列保存，并在其上计算 SLO。',
-    sigLogs: '日志', sigLogsText: '结构化日志按服务和 Trace ID 建索引，峰值可以直接跳到背后的那几行。',
-    sigTraces: '链路', sigTracesText: '跨网关、服务和数据存储的请求 span，告诉你时间到底花在了哪里。',
-    sigAlerts: '告警', sigAlertsText: '规则盯住 SLO，把相关的指标、链路和日志一起带上，路由给负责的团队。',
-    replayTitle: '回放一次故障',
-    replayLead: '选一个场景，一步步看信号如何对齐：从第一个症状到修复。',
-    replayPlay: '播放', replayPause: '暂停', replayRestart: '重新播放',
-    kpiDetect: '发现用时', kpiResolve: '恢复用时', kpiSignals: '用到的信号',
-    privacyTitle: '证明能力，但不暴露集群',
-    privacyLead: '本页读取的是匿名公开快照：聚合数据可以离开集群，可识别的细节不会。',
-    publicTitle: '公开的', privateTitle: '保持私有的',
-    public1: '聚合后的 SLO 可用性与响应评分',
-    public2: '每个时间窗的告警数与运维事件数',
-    public3: '哈希脱敏后的服务 ID 与 Trace ID',
-    private1: '主机名、IP 与 namespace',
-    private2: '用户身份与请求内容',
-    private3: '原始日志与内部看板',
-    trendTitle: '告警趋势', trendEmpty: '实时快照暂不可用',
-    liveTitle: '核对原始数据',
-    liveLead: '页面上所有实时数字都来自每分钟刷新的匿名公开快照。',
-    stateLive: '实时公开快照', stateStale: '快照已过期', stateDown: '实时快照暂不可用',
-  },
-  'zh-TW': {
-    kinds: { metric: '指標', alert: '告警', trace: '鏈路', log: '日誌', fix: '修復', ok: '恢復' },
-    eyebrow: 'Siren · RE8CH 可觀測',
-    heroTitle: '每次故障，<br>同一條時間線。',
-    heroLead: 'Siren 把指標、日誌、鏈路與告警對齊到同一個時鐘。延遲一抬頭，就能看到是哪一段 span 變慢、哪一行日誌給出了原因。',
-    navConsole: '時間線', navSignals: '訊號', navReplay: '回放', navPrivacy: '隱私',
-    ctaReplay: '回放一次故障', ctaJson: '快照 JSON',
-    statSlo: 'SLO 可用性', statAlerts: '觸發中告警', statEvents: '24h 事件', statScore: '回應評分',
-    consoleService: 'checkout-api', consoleWindow: '最近 30 分鐘',
-    legendLatency: 'p95 延遲', legendErrors: '錯誤率', alertMark: '告警觸發',
-    tracesLabel: '游標處的鏈路', logsLabel: '游標處的日誌',
-    consoleHint: '在圖表上懸停或拖曳',
-    consoleNote: '示意故障 · 真實服務名不公開',
-    pulseDetected: '偵測到脈衝',
-    correlationLabel: '代表性關聯結果',
-    symptomLabel: '現象', symptomText: 'checkout p95 上升',
-    causeLabel: '根因', causeText: '資料庫連線池耗盡',
-    actionLabel: '下一步', actionText: '提高連線池容量並限制重試',
-    signalsTitle: '四種訊號，一個時鐘',
-    signalsLead: '每種訊號單獨都有用。Siren 讓它們對齊，回答一個問題不必再來回切換頁面。',
-    sigMetrics: '指標', sigMetricsText: '延遲、流量、錯誤與飽和度以時間序列保存，並在其上計算 SLO。',
-    sigLogs: '日誌', sigLogsText: '結構化日誌依服務與 Trace ID 建立索引，峰值可以直接跳到背後的那幾行。',
-    sigTraces: '鏈路', sigTracesText: '跨閘道、服務與資料儲存的請求 span，告訴你時間到底花在哪裡。',
-    sigAlerts: '告警', sigAlertsText: '規則盯住 SLO，把相關的指標、鏈路與日誌一起帶上，路由給負責的團隊。',
-    replayTitle: '回放一次故障',
-    replayLead: '選一個情境，一步步看訊號如何對齊：從第一個症狀到修復。',
-    replayPlay: '播放', replayPause: '暫停', replayRestart: '重新播放',
-    kpiDetect: '發現用時', kpiResolve: '恢復用時', kpiSignals: '用到的訊號',
-    privacyTitle: '證明能力，但不暴露叢集',
-    privacyLead: '本頁讀取的是匿名公開快照：聚合資料可以離開叢集，可識別的細節不會。',
-    publicTitle: '公開的', privateTitle: '維持私有的',
-    public1: '聚合後的 SLO 可用性與回應評分',
-    public2: '每個時間窗的告警數與維運事件數',
-    public3: '雜湊脫敏後的服務 ID 與 Trace ID',
-    private1: '主機名稱、IP 與 namespace',
-    private2: '使用者身分與請求內容',
-    private3: '原始日誌與內部看板',
-    trendTitle: '告警趨勢', trendEmpty: '即時快照暫不可用',
-    liveTitle: '核對原始資料',
-    liveLead: '頁面上所有即時數字都來自每分鐘刷新的匿名公開快照。',
-    stateLive: '即時公開快照', stateStale: '快照已過期', stateDown: '即時快照暫不可用',
-  },
-  ja: {
-    kinds: { metric: 'メトリクス', alert: 'アラート', trace: 'トレース', log: 'ログ', fix: '対処', ok: '復旧' },
-    eyebrow: 'Siren · Observability Tools',
-    heroTitle: 'すべての障害を、<br>ひとつのタイムラインで。',
-    heroLead: 'Siren はメトリクス、ログ、トレース、アラートを同じ時計にそろえます。レイテンシが跳ねた瞬間に、どの span が遅れ、どのログ行が理由を語っているかが見えます。',
-    navConsole: 'タイムライン', navSignals: 'シグナル', navReplay: 'リプレイ', navPrivacy: 'プライバシー',
-    ctaReplay: '障害をリプレイ', ctaJson: 'スナップショット JSON',
-    statSlo: 'SLO 稼働率', statAlerts: '発火中アラート', statEvents: '24 時間イベント', statScore: '対応スコア',
-    consoleService: 'checkout-api', consoleWindow: '直近 30 分',
-    legendLatency: 'p95 レイテンシ', legendErrors: 'エラー率', alertMark: 'アラート発火',
-    tracesLabel: 'カーソル位置のトレース', logsLabel: 'カーソル位置のログ',
-    consoleHint: 'グラフ上をホバーまたはドラッグ',
-    consoleNote: '説明用の障害 · 実際のサービス名は非公開',
-    pulseDetected: 'パルスを検知',
-    correlationLabel: '代表的な相関結果',
-    symptomLabel: '症状', symptomText: 'checkout p95 が上昇',
-    causeLabel: '根本原因', causeText: 'DB コネクションプール枯渇',
-    actionLabel: '次の対処', actionText: 'プール容量を増やし再試行を制限',
-    signalsTitle: '四つのシグナル、ひとつの時計',
-    signalsLead: 'どのシグナルも単体で役に立ちます。Siren はそれらをそろえ、ひとつの問いのためにタブを行き来しなくて済むようにします。',
-    sigMetrics: 'メトリクス', sigMetricsText: 'レイテンシ、トラフィック、エラー、飽和度を時系列で保持し、その上で SLO を計算します。',
-    sigLogs: 'ログ', sigLogsText: '構造化ログをサービスとトレース ID で索引化。スパイクから背後のログ行へ直接たどれます。',
-    sigTraces: 'トレース', sigTracesText: 'ゲートウェイ、サービス、データストアをまたぐ span が、時間の行き先を示します。',
-    sigAlerts: 'アラート', sigAlertsText: 'ルールが SLO を監視し、関連するメトリクス・トレース・ログを添えて担当チームへ通知します。',
-    replayTitle: '障害をリプレイ',
-    replayLead: 'シナリオを選び、最初の兆候から修正までを順にたどります。',
-    replayPlay: '再生', replayPause: '一時停止', replayRestart: '最初から',
-    kpiDetect: '検知まで', kpiResolve: '復旧まで', kpiSignals: '使ったシグナル',
-    privacyTitle: 'クラスターを見せずに、能力を示す',
-    privacyLead: 'このページは匿名の公開スナップショットを読みます。集計値は外に出ますが、識別につながる情報は出ません。',
-    publicTitle: '公開するもの', privateTitle: '非公開のもの',
-    public1: '集計した SLO 稼働率と対応スコア',
-    public2: '時間枠ごとのアラート数と運用イベント数',
-    public3: 'ハッシュ化したサービス ID とトレース ID',
-    private1: 'ホスト名、IP、namespace',
-    private2: 'ユーザー情報とリクエスト内容',
-    private3: '生のログ行と社内ダッシュボード',
-    trendTitle: 'アラートの推移', trendEmpty: 'ライブスナップショット取得不可',
-    liveTitle: '元データを確認',
-    liveLead: 'このページのライブ数値はすべて、毎分更新される匿名公開スナップショットに基づきます。',
-    stateLive: 'ライブ公開スナップショット', stateStale: 'スナップショットが古い', stateDown: 'ライブスナップショット取得不可',
-  },
-};
-
-// Incident replay scenarios. Step kinds: metric, alert, trace, log, fix, ok.
-const scenarios = {
-  en: [
-    { id: 'db', label: 'Database pool exhausted', detect: '0:40', resolve: '5:00', signals: '4', steps: [
-      ['0:00', 'metric', 'p95 latency on checkout-api climbs from 120 ms to 640 ms.'],
-      ['0:40', 'alert', 'SLO burn alert fires for checkout and pages the on-call owner.'],
-      ['0:55', 'trace', '82% of slow requests wait in db.query on pool.acquire.'],
-      ['1:10', 'log', 'payment-svc: connection pool exhausted (max=50, waiting=212).'],
-      ['3:30', 'fix', 'Pool raised to 120 and the retry budget capped at 2.'],
-      ['5:00', 'ok', 'p95 back to 130 ms. The alert resolves on its own.'],
-    ] },
-    { id: 'cache', label: 'Cache stampede', detect: '0:45', resolve: '4:10', signals: '4', steps: [
-      ['0:00', 'metric', 'Cache hit ratio on catalog drops from 96% to 41%.'],
-      ['0:20', 'metric', 'Origin queries on catalog-db jump six-fold.'],
-      ['0:45', 'alert', 'Error rate on catalog-api crosses 2% and the alert fires.'],
-      ['1:00', 'trace', 'Hundreds of concurrent cache.miss spans hit db.select for one key.'],
-      ['1:20', 'log', 'cache: hot key expired catalog:home:v3 (ttl=300s).'],
-      ['2:40', 'fix', 'Request coalescing on, TTLs jittered by ±20%.'],
-      ['4:10', 'ok', 'Hit ratio back above 95%, origin load normal.'],
-    ] },
-    { id: 'tls', label: 'Certificate about to expire', detect: '−72 h', resolve: '−70 h', signals: '3', steps: [
-      ['−72 h', 'alert', 'Certificate on the edge gateway expires in 72 hours.'],
-      ['−72 h', 'log', 'cert-renewer: DNS-01 challenge timed out (attempt 3/3).'],
-      ['−71 h', 'metric', 'TLS handshake errors still at 0. No user impact yet.'],
-      ['−70 h', 'fix', 'Renewal re-run with rotated DNS credentials.'],
-      ['−70 h', 'ok', 'New certificate valid for 90 days. Caught before anyone noticed.'],
-    ] },
-  ],
-  'zh-CN': [
-    { id: 'db', label: '数据库连接池耗尽', detect: '0:40', resolve: '5:00', signals: '4', steps: [
-      ['0:00', 'metric', 'checkout-api 的 p95 延迟从 120 ms 升到 640 ms。'],
-      ['0:40', 'alert', 'checkout 的 SLO 消耗告警触发，呼叫值班负责人。'],
-      ['0:55', 'trace', '82% 的慢请求卡在 db.query 的 pool.acquire 上。'],
-      ['1:10', 'log', 'payment-svc：connection pool exhausted (max=50, waiting=212)。'],
-      ['3:30', 'fix', '连接池上调到 120，重试预算限制为 2 次。'],
-      ['5:00', 'ok', 'p95 回到 130 ms，告警自动恢复。'],
-    ] },
-    { id: 'cache', label: '缓存击穿', detect: '0:45', resolve: '4:10', signals: '4', steps: [
-      ['0:00', 'metric', 'catalog 的缓存命中率从 96% 跌到 41%。'],
-      ['0:20', 'metric', 'catalog-db 的回源查询涨到原来的 6 倍。'],
-      ['0:45', 'alert', 'catalog-api 错误率超过 2%，告警触发。'],
-      ['1:00', 'trace', '数百个并发 cache.miss span 同时为同一个 key 调用 db.select。'],
-      ['1:20', 'log', 'cache：hot key expired catalog:home:v3 (ttl=300s)。'],
-      ['2:40', 'fix', '开启请求合并，TTL 加入 ±20% 抖动。'],
-      ['4:10', 'ok', '命中率回到 95% 以上，回源负载恢复正常。'],
-    ] },
-    { id: 'tls', label: '证书即将过期', detect: '−72 h', resolve: '−70 h', signals: '3', steps: [
-      ['−72 h', 'alert', '边缘网关的证书将在 72 小时后过期。'],
-      ['−72 h', 'log', 'cert-renewer：DNS-01 challenge timed out (attempt 3/3)。'],
-      ['−71 h', 'metric', 'TLS 握手错误仍为 0，用户尚未受影响。'],
-      ['−70 h', 'fix', '轮换 DNS 凭据后重新执行续期。'],
-      ['−70 h', 'ok', '新证书有效期 90 天，在任何人察觉之前就处理掉了。'],
-    ] },
-  ],
-  'zh-TW': [
-    { id: 'db', label: '資料庫連線池耗盡', detect: '0:40', resolve: '5:00', signals: '4', steps: [
-      ['0:00', 'metric', 'checkout-api 的 p95 延遲從 120 ms 升到 640 ms。'],
-      ['0:40', 'alert', 'checkout 的 SLO 消耗告警觸發，呼叫值班負責人。'],
-      ['0:55', 'trace', '82% 的慢請求卡在 db.query 的 pool.acquire 上。'],
-      ['1:10', 'log', 'payment-svc：connection pool exhausted (max=50, waiting=212)。'],
-      ['3:30', 'fix', '連線池上調到 120，重試預算限制為 2 次。'],
-      ['5:00', 'ok', 'p95 回到 130 ms，告警自動恢復。'],
-    ] },
-    { id: 'cache', label: '快取擊穿', detect: '0:45', resolve: '4:10', signals: '4', steps: [
-      ['0:00', 'metric', 'catalog 的快取命中率從 96% 跌到 41%。'],
-      ['0:20', 'metric', 'catalog-db 的回源查詢漲到原本的 6 倍。'],
-      ['0:45', 'alert', 'catalog-api 錯誤率超過 2%，告警觸發。'],
-      ['1:00', 'trace', '數百個並行 cache.miss span 同時為同一個 key 呼叫 db.select。'],
-      ['1:20', 'log', 'cache：hot key expired catalog:home:v3 (ttl=300s)。'],
-      ['2:40', 'fix', '開啟請求合併，TTL 加入 ±20% 抖動。'],
-      ['4:10', 'ok', '命中率回到 95% 以上，回源負載恢復正常。'],
-    ] },
-    { id: 'tls', label: '憑證即將到期', detect: '−72 h', resolve: '−70 h', signals: '3', steps: [
-      ['−72 h', 'alert', '邊緣閘道的憑證將在 72 小時後到期。'],
-      ['−72 h', 'log', 'cert-renewer：DNS-01 challenge timed out (attempt 3/3)。'],
-      ['−71 h', 'metric', 'TLS 交握錯誤仍為 0，使用者尚未受影響。'],
-      ['−70 h', 'fix', '輪換 DNS 憑據後重新執行續期。'],
-      ['−70 h', 'ok', '新憑證有效期 90 天，在任何人察覺之前就處理掉了。'],
-    ] },
-  ],
-  ja: [
-    { id: 'db', label: 'DB コネクションプール枯渇', detect: '0:40', resolve: '5:00', signals: '4', steps: [
-      ['0:00', 'metric', 'checkout-api の p95 レイテンシが 120 ms から 640 ms に上昇。'],
-      ['0:40', 'alert', 'checkout の SLO バーンアラートが発火し、オンコール担当を呼び出し。'],
-      ['0:55', 'trace', '遅いリクエストの 82% が db.query の pool.acquire で待機。'],
-      ['1:10', 'log', 'payment-svc: connection pool exhausted (max=50, waiting=212)。'],
-      ['3:30', 'fix', 'プールを 120 に拡張し、リトライ上限を 2 回に制限。'],
-      ['5:00', 'ok', 'p95 は 130 ms に戻り、アラートは自動で解消。'],
-    ] },
-    { id: 'cache', label: 'キャッシュスタンピード', detect: '0:45', resolve: '4:10', signals: '4', steps: [
-      ['0:00', 'metric', 'catalog のキャッシュヒット率が 96% から 41% に低下。'],
-      ['0:20', 'metric', 'catalog-db へのオリジンクエリが 6 倍に。'],
-      ['0:45', 'alert', 'catalog-api のエラー率が 2% を超えアラート発火。'],
-      ['1:00', 'trace', '同じキーに対する数百の cache.miss span が同時に db.select を実行。'],
-      ['1:20', 'log', 'cache: hot key expired catalog:home:v3 (ttl=300s)。'],
-      ['2:40', 'fix', 'リクエスト集約を有効化し、TTL に ±20% のゆらぎを追加。'],
-      ['4:10', 'ok', 'ヒット率は 95% 以上に回復し、オリジン負荷も平常に。'],
-    ] },
-    { id: 'tls', label: '証明書の期限切れ間近', detect: '−72 h', resolve: '−70 h', signals: '3', steps: [
-      ['−72 h', 'alert', 'エッジゲートウェイの証明書が 72 時間後に失効。'],
-      ['−72 h', 'log', 'cert-renewer: DNS-01 challenge timed out (attempt 3/3)。'],
-      ['−71 h', 'metric', 'TLS ハンドシェイクエラーはまだ 0。ユーザー影響なし。'],
-      ['−70 h', 'fix', 'DNS 認証情報をローテーションして更新を再実行。'],
-      ['−70 h', 'ok', '新しい証明書は 90 日有効。誰も気づく前に対処完了。'],
-    ] },
-  ],
-};
-
-// Copy above is written with the default codename. Swap it for the configured
-// product name everywhere in one pass, so renaming never means hunting strings.
 function brandName(value) {
   if (typeof value === 'string') return value.replace(/\bSiren\b/g, product.name);
   if (Array.isArray(value)) return value.map(brandName);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, brandName(v)]));
   return value;
 }
-for (const table of [copy, ui, scenarios]) {
-  for (const key of Object.keys(table)) table[key] = brandName(table[key]);
+
+function homeFor(locale) {
+  if (homeCopy[locale]) return brandName(homeCopy[locale]);
+  const [shortTitle, heroTitle, heroLead] = localized[locale];
+  return brandName({ ...homeCopy.en, title: `Siren | ${shortTitle}`, description: heroLead, h1: [heroTitle], lead: heroLead, leadStrong: '' });
 }
 
-function uiFor(locale) {
-  if (ui[locale]) return ui[locale];
-  const t = copy[locale];
-  return { ...ui.en, heroTitle: htmlEscape(t.heroTitle), heroLead: t.heroLead };
-}
-
-function pageLinks(locale, u) {
+function pageLinks(locale) {
+  const n = homeFor(locale).nav;
   return [
-    { label: u.navConsole, href: `/${locale}/#timeline` },
-    { label: organismCopyFor(locale).nav, href: `/${locale}/#organism` },
-    { label: u.navSignals, href: `/${locale}/#signals` },
-    { label: u.navReplay, href: `/${locale}/#replay` },
-    { label: u.navPrivacy, href: `/${locale}/#privacy` },
+    { label: n.overview, href: `/${locale}/` },
+    { label: n.organism, href: `/${locale}/#organism` },
+    { label: n.moments, href: `/${locale}/#moments` },
+    { label: n.privacy, href: `/${locale}/#privacy` },
   ];
 }
 
-const signalIcons = {
-  metrics: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg>',
-  logs: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h11M4 14h14M4 18h8"/></svg>',
-  traces: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M7 10h9M10 14h10M7 18h5"/></svg>',
-  alerts: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20h4"/></svg>',
-};
-
-// ---------- signal organism (3D correlation section) ----------
 const signalSnapshot = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'), 'utf8'));
 const organism = correlate(signalSnapshot);
 const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
@@ -577,14 +252,8 @@ function renderOrganism(locale) {
     const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
     return `<button type="button" class="o-chip o-moment" data-organism-focus="event:${i}" aria-pressed="false"><i class="sw stitch"></i>${hhmm}<span>${e.hits.length}</span></button>`;
   }).join('');
-  const finding = organism.events.length >= 2 ? `<article class="organism-finding"><h3>${htmlEscape(t.finding)}</h3><p>${htmlEscape(organismFill(t.findingText, { n: organism.events.length, gap }))}</p></article>` : '';
-  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-labelledby="organism-title">
+  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-label="${htmlEscape(t.nav)}">
           <div class="wrap">
-            <header class="organism-head">
-              <p class="organism-eyebrow">${htmlEscape(t.eyebrow)}</p>
-              <h2 id="organism-title">${t.title}</h2>
-              <p>${htmlEscape(t.lead)}</p>
-            </header>
             <div class="organism-tools"><p class="organism-attention" data-organism-attention aria-live="polite"></p><span class="o-tool-buttons"><button class="o-mode" type="button" data-organism-layout data-label-organ="${htmlEscape(t.layoutOrgan)}" data-label-corr="${htmlEscape(t.layoutCorr)}" aria-pressed="false" hidden>${htmlEscape(t.layoutCorr)}</button><button class="o-mode" type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></span></div>
             <div class="organism-stage" data-organism-stage>
               <canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas>
@@ -608,8 +277,6 @@ function renderOrganism(locale) {
               <li><i class="sw stitch"></i>${htmlEscape(t.legendStitch)}</li>
               <li><i class="sw nerve"></i>${htmlEscape(t.legendNerve)}</li>
             </ul>
-            <p class="organism-metaphor">${htmlEscape(t.metaphor)}</p>
-            ${finding}
             <p class="organism-source">${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
           </div>
           <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
@@ -617,149 +284,72 @@ function renderOrganism(locale) {
 }
 
 function renderPage(locale) {
-  const t = copy[locale];
-  const u = uiFor(locale);
+  const t = homeFor(locale);
+  const o = organismCopyFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = pageLinks(locale, u);
-  const clientCopy = {
-    legendLatency: u.legendLatency, legendErrors: u.legendErrors, alertMark: u.alertMark,
-    replayPlay: u.replayPlay, replayPause: u.replayPause, replayRestart: u.replayRestart,
-    stateLive: u.stateLive, stateStale: u.stateStale, stateDown: u.stateDown, trendEmpty: u.trendEmpty, kinds: u.kinds,
-    scenarios: scenarios[locale] || scenarios.en,
-  };
-  const signal = (key, title, text) => `<li class="signal-card" data-signal="${key}"><span class="signal-icon">${signalIcons[key]}</span><h3>${htmlEscape(title)}</h3><p>${htmlEscape(text)}</p></li>`;
+  const lines = (parts) => parts.map(htmlEscape).join('<br>');
+  const fill = organismFill;
+  const top = organism.pairs[0];
+  const r = top ? `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}` : '';
+  const label = (k) => o.labels[organism.series[k].id];
+  const contact = `mailto:contact@re8ch.com?subject=${encodeURIComponent(product.emailSubject)}`;
+  const moments = organism.events.length >= 2 ? `
+        <section class="chapter" id="moments">
+          <h2>${lines(t.momentsTitle.map((line) => fill(line, { n: organism.events.length, gap: organismGap(locale) })))}</h2>
+          <p class="lede">${htmlEscape(t.momentsLead)}</p>
+          ${top ? `<p class="figure big"><span>r = ${r}</span></p><p class="note">${htmlEscape(fill(t.strongestNote, { a: label(top.a), b: label(top.b) }))}</p>` : ''}
+        </section>` : '';
+  const eyes = organismDashboards.map((d) => `<div><strong>${htmlEscape(o.dashboards[d.id] || d.id)}</strong><p>${htmlEscape(fill(t.watches, { n: d.signals.length }))} · ${htmlEscape(d.signals.map((id) => o.labels[id]).join(', '))}</p></div>`).join('');
   return `<!doctype html>
-<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
+<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${htmlEscape(t.title)}</title>
     <meta name="description" content="${htmlEscape(t.description)}">
-    <meta name="theme-color" content="#f7f9fc">
+    <meta name="theme-color" content="#000000">
     <meta property="og:url" content="${localeUrl(locale)}">
     <meta property="og:site_name" content="${product.name}">
     <link rel="canonical" href="${localeUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/styles.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
     <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    <script>document.documentElement.dataset.theme = localStorage.getItem('re8ch-product-theme') === 'light' || localStorage.getItem('re8ch-product-theme') === 'dark' ? localStorage.getItem('re8ch-product-theme') : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
     ${sharedAssetLoader()}
   </head>
-  <body data-product="${product.id}">
-    <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
-      <main data-live-root data-endpoint="${product.endpoint}">
-        <section class="hero" id="timeline">
-          <div class="hero-grid">
-            <div class="hero-copy">
-              <p class="eyebrow"><img class="product-mark" src="/brand-icon.png" alt="">${htmlEscape(u.eyebrow)}</p>
-              <h1>${u.heroTitle}</h1>
-              <p class="lead">${htmlEscape(u.heroLead)}</p>
-              <div class="hero-actions">
-                <a class="button primary" href="#replay">${htmlEscape(u.ctaReplay)}</a>
-                <a class="button" href="${product.endpoint}">${htmlEscape(u.ctaJson)}</a>
-              </div>
-              <dl class="stat-row">
-                <div><dt>${htmlEscape(u.statSlo)}</dt><dd data-live-percent="quality.sloUptime">--</dd></div>
-                <div><dt>${htmlEscape(u.statAlerts)}</dt><dd data-live-value="summary.alertsFiring">--</dd></div>
-                <div><dt>${htmlEscape(u.statEvents)}</dt><dd data-live-value="summary.eventsLast24h">--</dd></div>
-                <div><dt>${htmlEscape(u.statScore)}</dt><dd data-live-percent="quality.incidentResponseScore">--</dd></div>
-              </dl>
-              <p class="live-state"><i class="state-dot" aria-hidden="true"></i><span data-live-state>--</span></p>
-            </div>
-            <figure class="console" data-console>
-              <header class="console-head">
-                <span class="console-service"><strong>${htmlEscape(u.consoleService)}</strong><span>${htmlEscape(u.consoleWindow)}</span></span>
-                <span class="console-legend"><span data-kind="latency"><i></i>${htmlEscape(u.legendLatency)}</span><span data-kind="errors"><i></i>${htmlEscape(u.legendErrors)}</span></span>
-              </header>
-              <div class="console-chart" data-console-chart tabindex="0" role="slider" aria-label="${htmlEscape(u.consoleHint)}" aria-valuemin="0" aria-valuemax="59" aria-valuenow="40"><span class="pulse-beacon" aria-hidden="true"></span><span class="pulse-label">${htmlEscape(u.pulseDetected)}</span></div>
-              <div class="console-panes">
-                <section class="pane"><h3>${htmlEscape(u.tracesLabel)} <small data-console-trace-id></small></h3><div class="waterfall" data-console-trace></div></section>
-                <section class="pane"><h3>${htmlEscape(u.logsLabel)} <small data-console-time></small></h3><ol class="log-tail" data-console-logs></ol></section>
-              </div>
-              <div class="correlation-result" aria-label="${htmlEscape(u.correlationLabel)}">
-                <small>${htmlEscape(u.correlationLabel)}</small>
-                <ol>
-                  <li><span>${htmlEscape(u.symptomLabel)}</span><strong>${htmlEscape(u.symptomText)}</strong></li>
-                  <li><span>${htmlEscape(u.causeLabel)}</span><strong>${htmlEscape(u.causeText)}</strong></li>
-                  <li><span>${htmlEscape(u.actionLabel)}</span><strong>${htmlEscape(u.actionText)}</strong></li>
-                </ol>
-              </div>
-              <figcaption><span>${htmlEscape(u.consoleHint)}</span><span>${htmlEscape(u.consoleNote)}</span></figcaption>
-            </figure>
-          </div>
-        </section>
-
+  <body class="stage" data-product="${product.id}">
+    <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
+    <main>
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">${htmlEscape(product.name)}</p>
+          <h1>${lines(t.h1)}</h1>
+          <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
+          <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
+        </div>
         ${renderOrganism(locale)}
-
-        <section class="section" id="signals">
-          <div class="wrap">
-            <header class="section-head"><h2>${htmlEscape(u.signalsTitle)}</h2><p>${htmlEscape(u.signalsLead)}</p></header>
-            <ol class="signal-row">
-              ${signal('metrics', u.sigMetrics, u.sigMetricsText)}
-              ${signal('logs', u.sigLogs, u.sigLogsText)}
-              ${signal('traces', u.sigTraces, u.sigTracesText)}
-              ${signal('alerts', u.sigAlerts, u.sigAlertsText)}
-            </ol>
-          </div>
-        </section>
-
-        <section class="section" id="replay">
-          <div class="wrap">
-            <header class="section-head"><h2>${htmlEscape(u.replayTitle)}</h2><p>${htmlEscape(u.replayLead)}</p></header>
-            <article class="panel replay" data-replay>
-              <div class="replay-bar">
-                <div class="scenario-switch" role="tablist" data-scenario-list></div>
-                <button class="button" type="button" data-replay-toggle>${htmlEscape(u.replayPause)}</button>
-              </div>
-              <div class="replay-body">
-                <ol class="incident-steps" data-replay-steps></ol>
-                <dl class="replay-kpis">
-                  <div><dt>${htmlEscape(u.kpiDetect)}</dt><dd data-kpi="detect">--</dd></div>
-                  <div><dt>${htmlEscape(u.kpiResolve)}</dt><dd data-kpi="resolve">--</dd></div>
-                  <div><dt>${htmlEscape(u.kpiSignals)}</dt><dd data-kpi="signals">--</dd></div>
-                </dl>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section class="section" id="privacy">
-          <div class="wrap privacy">
-            <div class="privacy-copy">
-              <header class="section-head"><h2>${htmlEscape(u.privacyTitle)}</h2><p>${htmlEscape(u.privacyLead)}</p></header>
-              <div class="privacy-lists">
-                <div class="panel"><h3><i class="tick ok" aria-hidden="true"></i>${htmlEscape(u.publicTitle)}</h3><ul><li>${htmlEscape(u.public1)}</li><li>${htmlEscape(u.public2)}</li><li>${htmlEscape(u.public3)}</li></ul></div>
-                <div class="panel"><h3><i class="tick no" aria-hidden="true"></i>${htmlEscape(u.privateTitle)}</h3><ul><li>${htmlEscape(u.private1)}</li><li>${htmlEscape(u.private2)}</li><li>${htmlEscape(u.private3)}</li></ul></div>
-              </div>
-            </div>
-            <aside class="panel trend-card">
-              <div class="trend-head"><h3>${htmlEscape(u.trendTitle)}</h3><span data-live-updated></span></div>
-              <div class="trend-chart" data-mini-trend></div>
-              <p class="trend-note" data-proof-note></p>
-            </aside>
-          </div>
-        </section>
-
-        <section class="section" id="live">
-          <div class="wrap">
-            <article class="panel live-cta">
-              <div><h2>${htmlEscape(u.liveTitle)}</h2><p>${htmlEscape(u.liveLead)}</p></div>
-              <a class="button primary" href="${product.endpoint}">${htmlEscape(t.json)}</a>
-            </article>
-          </div>
-        </section>
-      </main>
-      <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    </div>
-    <script type="application/json" id="observable-copy">${JSON.stringify(clientCopy).replaceAll('<', '\\u003c')}</script>
+      </header>
+      ${moments}
+      <section class="chapter">
+        <h2>${htmlEscape(t.eyesTitle)}</h2>
+        <p class="lede">${htmlEscape(t.eyesLead)}</p>
+        <div class="figure trio">${eyes}</div>
+      </section>
+      <section class="chapter paper" id="privacy">
+        <h2>${htmlEscape(t.privacyTitle)}</h2>
+        <p class="lede">${htmlEscape(t.privacyLead)} <b>${htmlEscape(t.privacyStrong)}</b></p>
+        <div class="figure trio">${t.privacy.map(([h, p]) => `<div><strong>${htmlEscape(h)}</strong><p>${htmlEscape(p)}</p></div>`).join('')}</div>
+      </section>
+      <section class="end">
+        <h2>${lines(t.finalTitle)}</h2>
+        <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></div>
+      </section>
+    </main>
+    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}" defer></script>
-    <script src="/live-data.js?v=${assetVersion}" defer></script>
-    <script src="/simulation.js?v=${assetVersion}" defer></script>
     <script src="/organism-3d.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
@@ -767,7 +357,7 @@ function renderPage(locale) {
 
 function renderAccountPage(locale) {
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = [...pageLinks(locale, uiFor(locale)), { label: 'Account', href: accountPath(locale) }];
+  const links = [...pageLinks(locale), { label: 'Account', href: accountPath(locale) }];
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
   <head>
@@ -845,7 +435,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['organism.css', 'organism-3d.js', 'styles.css', 'client.js', 'live-data.js', 'simulation.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

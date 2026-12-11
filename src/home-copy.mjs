@@ -1,0 +1,113 @@
+// Home page copy. "Siren" is swapped for the configured product name in build.mjs.
+// en, zh-TW, zh-CN and ja are written by hand; other locales use their own hero
+// line from build.mjs and English for the rest.
+
+const en = {
+  title: 'Siren | Every signal, one nervous system',
+  description: 'Siren reads your metrics, logs and alerts as one body and shows where they move together. Only sums leave the cluster.',
+  nav: { overview: 'Overview', organism: 'Organism', moments: 'Moments', privacy: 'Privacy' },
+  h1: ['Every signal.', 'One nervous system.'],
+  lead: 'Siren reads your metrics, logs and alerts as one body,',
+  leadStrong: 'and looks where they move together.',
+  contact: 'Talk to us',
+  more: 'See how it works',
+  momentsTitle: ['{n} moments.', 'Every {gap}.'],
+  momentsLead: 'In one real day, restarts, CPU, log volume and network-policy churn rose in the same step, on a steady rhythm. On ten panels that is noise. Read as one body, it is one scheduled job.',
+  strongestNote: '{a} ↔ {b}: the strongest coupling that day.',
+  eyesTitle: 'Every eye is a dashboard.',
+  eyesLead: 'Each eye in the core subscribes to the signals you care about. One signal can feed many eyes, and an eye turns when its signals move together.',
+  watches: '{n} signals',
+  privacyTitle: 'Names stay home.',
+  privacyLead: 'Only sums leave the cluster.',
+  privacyStrong: 'No node, namespace or workload name.',
+  privacy: [
+    ['Sums only.', 'Every signal is summed over all workloads before it is shown.'],
+    ['No names.', 'Hostnames, IPs, namespaces and payloads stay private.'],
+    ['Read-only.', 'Siren reads telemetry. It never writes to your cluster.'],
+  ],
+  finalTitle: ['See your cluster', 'as one body.'],
+  details: 'Read the details on GitHub',
+};
+
+const zhTW = {
+  title: 'Siren | 每一條訊號，同一套神經系統',
+  description: 'Siren 把指標、日誌與告警當成同一個身體來讀，指出它們一起動的那一刻。只有加總值會離開叢集。',
+  nav: { overview: '概覽', organism: '有機體', moments: '時刻', privacy: '隱私' },
+  h1: ['每一條訊號，', '同一套神經系統。'],
+  lead: 'Siren 把指標、日誌與告警當成同一個身體來讀，',
+  leadStrong: '看它們在哪一刻一起動。',
+  contact: '聯絡我們',
+  more: '看看怎麼運作',
+  momentsTitle: ['{n} 個時刻，', '每隔 {gap}。'],
+  momentsLead: '在真實的一天裡，重啟、CPU、日誌量與網路策略變動在同一步一起升高，節奏穩定。放在十個面板上，這只是雜訊；當成一個身體來讀，它就是一個排程任務。',
+  strongestNote: '{a} ↔ {b}：那一天耦合最強的一對。',
+  eyesTitle: '每一隻眼睛，都是一個 Dashboard。',
+  eyesLead: '核心裡的每一隻眼睛，只訂閱你在意的訊號。同一條訊號可以餵給好幾隻眼睛，它的訊號一起動時，眼睛就會轉過去。',
+  watches: '{n} 條訊號',
+  privacyTitle: '名字留在家裡。',
+  privacyLead: '離開叢集的只有加總值。',
+  privacyStrong: '沒有節點、命名空間或工作負載的名字。',
+  privacy: [
+    ['只有加總。', '每條訊號都先對所有工作負載加總，才會被顯示。'],
+    ['沒有名字。', '主機名稱、IP、命名空間與請求內容都留在私有側。'],
+    ['唯讀。', 'Siren 只讀遙測資料，從不寫入你的叢集。'],
+  ],
+  finalTitle: ['把你的叢集', '當成一個身體來看。'],
+  details: '在 GitHub 上看細節',
+};
+
+const zhCN = {
+  title: 'Siren | 每一条信号，同一套神经系统',
+  description: 'Siren 把指标、日志和告警当成同一个身体来读，指出它们一起动的那一刻。只有加总值会离开集群。',
+  nav: { overview: '概览', organism: '有机体', moments: '时刻', privacy: '隐私' },
+  h1: ['每一条信号，', '同一套神经系统。'],
+  lead: 'Siren 把指标、日志和告警当成同一个身体来读，',
+  leadStrong: '看它们在哪一刻一起动。',
+  contact: '联系我们',
+  more: '看看怎么运作',
+  momentsTitle: ['{n} 个时刻，', '每隔 {gap}。'],
+  momentsLead: '在真实的一天里，重启、CPU、日志量和网络策略变动在同一步一起升高，节奏稳定。放在十个面板上，这只是噪声；当成一个身体来读，它就是一个定时任务。',
+  strongestNote: '{a} ↔ {b}：那一天耦合最强的一对。',
+  eyesTitle: '每一只眼睛，都是一个 Dashboard。',
+  eyesLead: '核心里的每一只眼睛，只订阅你在意的信号。同一条信号可以喂给好几只眼睛，它的信号一起动时，眼睛就会转过去。',
+  watches: '{n} 条信号',
+  privacyTitle: '名字留在家里。',
+  privacyLead: '离开集群的只有加总值。',
+  privacyStrong: '没有节点、命名空间或工作负载的名字。',
+  privacy: [
+    ['只有加总。', '每条信号都先对所有工作负载加总，才会被显示。'],
+    ['没有名字。', '主机名、IP、命名空间和请求内容都留在私有侧。'],
+    ['只读。', 'Siren 只读遥测数据，从不写入你的集群。'],
+  ],
+  finalTitle: ['把你的集群', '当成一个身体来看。'],
+  details: '在 GitHub 上看细节',
+};
+
+const ja = {
+  title: 'Siren | すべてのシグナルを、ひとつの神経系に',
+  description: 'Siren はメトリクス、ログ、アラートをひとつの身体として読み、いっしょに動いた瞬間を示します。クラスタの外に出るのは合計値だけです。',
+  nav: { overview: '概要', organism: '有機体', moments: '瞬間', privacy: 'プライバシー' },
+  h1: ['すべてのシグナルを、', 'ひとつの神経系に。'],
+  lead: 'Siren はメトリクス、ログ、アラートをひとつの身体として読み、',
+  leadStrong: 'いっしょに動く瞬間を見つめます。',
+  contact: '相談する',
+  more: '仕組みを見る',
+  momentsTitle: ['{n} つの瞬間。', '{gap}おきに。'],
+  momentsLead: '実際のある一日、再起動、CPU、ログ量、ネットワークポリシーの変化が同じステップで、一定のリズムで立ち上がりました。十枚のパネルではノイズです。ひとつの身体として読めば、ひとつの定期ジョブです。',
+  strongestNote: '{a} ↔ {b}：その日いちばん強く結びついたペア。',
+  eyesTitle: 'ひとつの目が、ひとつのダッシュボード。',
+  eyesLead: 'コアの目は、それぞれ気にかけるシグナルだけを購読します。ひとつのシグナルは複数の目に届き、シグナルがそろって動くと目がそちらを向きます。',
+  watches: '{n} シグナル',
+  privacyTitle: '名前は外に出ません。',
+  privacyLead: 'クラスタの外に出るのは合計値だけ。',
+  privacyStrong: 'ノード、名前空間、ワークロードの名前は出ません。',
+  privacy: [
+    ['合計だけ。', 'すべてのシグナルは全ワークロードで合計してから表示します。'],
+    ['名前なし。', 'ホスト名、IP、名前空間、ペイロードは非公開のままです。'],
+    ['読み取り専用。', 'Siren はテレメトリを読むだけで、クラスタには書き込みません。'],
+  ],
+  finalTitle: ['クラスタを、', 'ひとつの身体として。'],
+  details: 'GitHub で詳しく見る',
+};
+
+export const homeCopy = { en, 'zh-TW': zhTW, 'zh-CN': zhCN, ja };
