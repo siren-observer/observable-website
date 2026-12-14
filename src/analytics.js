@@ -5,7 +5,7 @@
   const properties = {
     site_id: config.siteId,
     brand: config.brand,
-    $current_url: window.location.href,
+    $current_url: window.location.origin + window.location.pathname,
     $host: window.location.host,
     $pathname: window.location.pathname,
   };
@@ -19,6 +19,14 @@
       page_title: document.title,
       site_id: config.siteId,
       brand: config.brand,
+    });
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest?.('a[href]');
+      if (event.defaultPrevented || link?.protocol !== 'mailto:') return;
+      window.gtag('event', 'contact_intent', {
+        site_id: config.siteId,
+        page_locale: document.documentElement.lang,
+      });
     });
     const script = document.createElement('script');
     script.async = true;
