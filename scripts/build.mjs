@@ -308,8 +308,13 @@ function renderPage(locale) {
     <title>${htmlEscape(t.title)}</title>
     <meta name="description" content="${htmlEscape(t.description)}">
     <meta name="theme-color" content="#000000">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="${htmlEscape(t.title)}">
+    <meta property="og:description" content="${htmlEscape(t.description)}">
+    <meta property="og:locale" content="${htmlEscape(locale.replace('-', '_'))}">
     <meta property="og:url" content="${localeUrl(locale)}">
     <meta property="og:site_name" content="${product.name}">
+    <meta name="twitter:card" content="summary">
     <link rel="canonical" href="${localeUrl(locale)}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
@@ -449,7 +454,23 @@ writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, '404.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · ${product.name}</title><h1>Not found</h1><p>The requested ${product.name} page does not exist.</p></html>\n`);
 mkdirSync(join(outputDir, 'api', 'public'), { recursive: true });
 writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringify({ product: product.id, ...signalSnapshot, correlation: { pairs: organism.pairs, events: organism.events } }, null, 1)}\n`);
-writeFileSync(join(outputDir, 'llms.txt'), `# ${product.name}\n\n> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.\n\n- Website: ${siteUrl}/en/\n- Product status: Public product information; operational data remains access-controlled.\n- Correlation snapshot: ${siteUrl}/api/public/organism.json (24 h of real cluster-wide aggregates, no node, namespace or workload names).\n`);
+const sourceRepo = 'https://github.com/siren-observer/observability-gitops';
+writeFileSync(join(outputDir, 'llms.txt'), `# ${product.name}
+
+> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.
+
+- Website: ${siteUrl}/en/ (Simplified Chinese: ${siteUrl}/zh-CN/; all ${languages.length} languages in ${siteUrl}/sitemap.xml)
+- Product status: Public product information; operational data remains access-controlled.
+- Correlation snapshot: ${siteUrl}/api/public/organism.json (24 h of real cluster-wide aggregates, no node, namespace or workload names).
+
+## Source and contracts
+
+- [Organization](https://github.com/siren-observer): product overview and components
+- [Product integration and releases](${sourceRepo}): README in English, README.zh-CN.md in Simplified Chinese
+- [Product boundary](${sourceRepo}/blob/main/docs/siren-product-boundary.md): what Siren and its components own
+- [Native data access](${sourceRepo}/blob/main/docs/native-data-access.md): component CLI, MCP and API interfaces
+- [Customer evidence contract](${sourceRepo}/blob/main/customers/README.md): what the public status badges establish
+`);
 writeFileSync(join(outputDir, 'sitemap.xml'), renderSitemap());
 writeFileSync(join(outputDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 writeFileSync(join(outputDir, `${indexNowKey}.txt`), `${indexNowKey}\n`);
