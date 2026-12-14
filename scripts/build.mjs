@@ -334,6 +334,7 @@ function renderPage(locale) {
           <h1>${lines(t.h1)}</h1>
           <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
           <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
+          ${feedback(locale, contact)}
         </div>
         ${renderOrganism(locale)}
       </header>
@@ -484,3 +485,45 @@ for (const [locale] of languages) {
 }
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);
+
+function feedback(locale, mail) {
+  const labels = {
+    "en": ["Questions & feedback", "Ask publicly", "Report a bug", "Private email"],
+    "zh-CN": ["提问与反馈", "公开提问", "报告问题", "私下发邮件"],
+    "zh-TW": ["提問與回饋", "公開提問", "回報問題", "私下寄信"],
+    "es": ["Preguntas y comentarios", "Pregunta pública", "Informar de un error", "Correo privado"],
+    "ar": ["الأسئلة والملاحظات", "سؤال عام", "الإبلاغ عن خطأ", "بريد خاص"],
+    "hi": ["सवाल और सुझाव", "सार्वजनिक सवाल", "बग की रिपोर्ट करें", "निजी ईमेल"],
+    "pt-BR": ["Dúvidas e sugestões", "Pergunta pública", "Relatar erro", "E-mail privado"],
+    "bn": ["প্রশ্ন ও মতামত", "প্রকাশ্যে প্রশ্ন করুন", "ত্রুটি জানান", "ব্যক্তিগত ইমেল"],
+    "ru": ["Вопросы и отзывы", "Задать вопрос публично", "Сообщить об ошибке", "Личное письмо"],
+    "ja": ["質問・フィードバック", "公開で質問", "不具合を報告", "非公開メール"],
+    "fr": ["Questions et avis", "Question publique", "Signaler un bug", "E-mail privé"],
+    "de": ["Fragen und Feedback", "Öffentlich fragen", "Fehler melden", "Private E-Mail"],
+    "ko": ["질문 및 피드백", "공개 질문", "버그 신고", "비공개 이메일"],
+    "id": ["Pertanyaan dan masukan", "Tanya di publik", "Laporkan bug", "Email pribadi"],
+    "tr": ["Sorular ve geri bildirim", "Herkese açık soru", "Hata bildir", "Özel e-posta"],
+    "vi": ["Câu hỏi và góp ý", "Hỏi công khai", "Báo lỗi", "Email riêng"],
+    "it": ["Domande e feedback", "Domanda pubblica", "Segnala un errore", "Email privata"],
+    "fa": ["پرسش و بازخورد", "پرسش عمومی", "گزارش خطا", "ایمیل خصوصی"],
+    "ur": ["سوالات اور رائے", "عوامی سوال", "خرابی کی اطلاع دیں", "نجی ای میل"],
+    "th": ["คำถามและข้อเสนอแนะ", "ถามแบบสาธารณะ", "รายงานปัญหา", "อีเมลส่วนตัว"],
+    "pl": ["Pytania i opinie", "Pytanie publiczne", "Zgłoś błąd", "Prywatny e-mail"],
+    "nl": ["Vragen en feedback", "Openbare vraag", "Fout melden", "Privé-e-mail"],
+    "sw": ["Maswali na maoni", "Uliza hadharani", "Ripoti hitilafu", "Barua pepe binafsi"],
+    "ms": ["Soalan dan maklum balas", "Tanya secara terbuka", "Laporkan pepijat", "E-mel peribadi"],
+    "fil": ["Mga tanong at puna", "Magtanong sa publiko", "Mag-ulat ng bug", "Pribadong email"],
+    "uk": ["Запитання й відгуки", "Публічне запитання", "Повідомити про помилку", "Приватний лист"],
+    "he": ["שאלות ומשוב", "שאלה פומבית", "דיווח על תקלה", "דוא״ל פרטי"],
+  };
+  const [title, ask, bug, email] = labels[locale] || labels.en;
+  const community = 'https://github.com/siren-observer/observability-gitops';
+  return `<details style="margin:1rem auto;text-align:center;font-size:1rem;line-height:1.5">
+    <summary style="cursor:pointer;padding:.6rem;color:var(--accent)">${title}</summary>
+    <div style="display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;justify-content:center">
+      <a class="more" href="${community}/discussions">${ask} · GitHub ↗</a>
+      <a class="more" href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
+      <a class="more" href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
+    </div>
+  </details>`;
+}
