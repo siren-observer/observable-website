@@ -62,12 +62,6 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/observable/SVG/icon.svg
   `ap-guangzhou`, with EdgeOne expected at `https://cn.observable.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
-Global builds read `GA4_MEASUREMENT_ID` and `POSTHOG_HOST` from organization
-variables, plus `CLOUDFLARE_WEB_ANALYTICS_TOKEN` and `POSTHOG_PROJECT_TOKEN`
-from organization secrets. GA4 and Cloudflare remain independent page-view
-sources. PostHog loads only after explicit consent and disables autocapture,
-replay, heatmaps, surveys, exceptions, and feature flags. China builds ignore
-all third-party analytics values.
 
 ## Product Resource Isolation
 
@@ -79,3 +73,11 @@ From the workspace root, verify all product declarations with:
 ```bash
 node ops/product-platform/verify-product-tenants.mjs
 ```
+
+## Measurement
+
+Global pages use Cloudflare Web Analytics by default. GPC and DNT disable
+this site's analytics scripts. Optional Google Analytics and PostHog events
+require a page-local action. No choice or session ID is persisted. Count
+page views and contact clicks, not returning visitors or confirmed inquiries.
+China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
