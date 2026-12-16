@@ -3,7 +3,7 @@
 Standalone international product capability website for:
 
 ```text
-https://observable.re8ch.com
+https://srn.observer
 https://cn.observable.re8ch.com
 ```
 
