@@ -7,6 +7,8 @@ const ENDPOINTS = new Map([
 const allowedOrigins = new Set([
   'https://re8ch.com',
   'https://www.re8ch.com',
+  'https://stsil.com',
+  'https://srn.observer',
   'https://image.re8ch.com',
   'https://image-website-16t.pages.dev',
   'https://cluster.re8ch.com',
@@ -61,6 +63,12 @@ function jsonResponse(request, body, init = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Preserve API endpoints, preflight and non-navigation requests on the alias.
+    if (url.hostname === 'observable.re8ch.com' && ['GET','HEAD'].includes(request.method)
+        && !url.pathname.startsWith('/api/') && (request.headers.get('Accept') || '').includes('text/html')) {
+      url.hostname = 'srn.observer';
+      return Response.redirect(url.toString(), 308);
+    }
     if (request.method === 'OPTIONS' && ENDPOINTS.has(url.pathname)) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
