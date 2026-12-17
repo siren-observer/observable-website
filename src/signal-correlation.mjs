@@ -120,3 +120,24 @@ export function orderByCorrelation(pairs, n) {
   }
   return chain;
 }
+
+// Replace the raw lagged Pearson pairs with the siren_verify grades from
+// src/data/signal-evidence.json (see scripts/signal_evidence.py). Each pair then
+// carries the tested r and lag, its evidence level L0..L4, BH q and the first
+// check that kept it from a higher level. Only L1+ pairs count as coupled, and
+// the correlation order is built from those alone.
+export function applyEvidence(organism, evidence) {
+  const n = organism.series.length;
+  if (evidence.pairs.length !== (n * (n - 1)) / 2) throw new Error('signal-evidence.json does not cover every pair');
+  const moments = evidence.moments;
+  if (JSON.stringify(moments.pageMoments) !== JSON.stringify(organism.events.map((e) => e.t))) {
+    throw new Error('signal-evidence.json moments differ from the page: rerun scripts/signal_evidence.py');
+  }
+  const pairs = evidence.pairs.map((p) => ({ a: p.a, b: p.b, r: p.r, lag: p.lag, level: p.level, q: p.q, blockedBy: p.blockedBy }));
+  pairs.sort((x, y) => y.level - x.level || Math.abs(y.r) - Math.abs(x.r));
+  return { ...organism, pairs, moments };
+}
+
+export function orderByEvidence(pairs, n) {
+  return orderByCorrelation(pairs.map((p) => (p.level >= 1 ? p : { ...p, r: 0 })), n);
+}

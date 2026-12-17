@@ -26,9 +26,9 @@ const en = {
   hint: 'Drag to orbit · scroll or pinch to zoom after clicking the view · click a strip to follow what it moves with · click a glowing ring to open that moment',
   zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Reset view',
   mode2d: '2D strips', mode3d: '3D organism',
-  summary: '{events} moments in the last 24 hours when three or more strips left their baseline in the same 20-minute step. They repeat every {gap}.',
+  summary: '{events} moments in the last 24 hours when three or more strips left their baseline in the same 20-minute step. They repeat every {gap}. Shuffling each strip\'s spike times gives {null} such moments on average (p = {p}), so the alignment is not chance.',
   summaryNone: 'No moment in this window where three or more strips moved together.',
-  strongest: 'Strongest coupling: {a} ↔ {b}, r = {r}.',
+  strongest: 'Strongest verified coupling: {a} ↔ {b}, r = {r}, {level}.',
   source: 'Real data: 24 hours of cluster-wide aggregates from our own production cluster, 20-minute steps, read-only. Summed over every workload, so no node, namespace or workload name leaves the cluster. Snapshot {date}.',
   now: 'now', hoursAgo: '−{h} h',
   moment: 'Moment', strip: 'Signal',
@@ -40,9 +40,12 @@ const en = {
   query: 'Query', median: '24 h median', peak: 'Peak', events: 'Correlated moments',
   attention: '{name} is looking at: {what}',
   chips: 'Jump to a moment',
-  legendStitch: 'Stitch: same moment across strips', legendNerve: 'Nerve: correlation of a focused strip',
+  legendStitch: 'Stitch: same moment across strips', legendNerve: 'Nerve: a link that passed siren_verify (L1 or higher)',
   finding: 'What the stitches found',
   findingText: 'On its own panel each of these is easy to shrug off: a p99 bump here, a few extra restarts there. Stitched together, the same {n} moments line up exactly {gap} apart, with restarts, CPU, log volume and network-policy churn rising in the same step. That is one scheduled job shaking the whole body, and it only shows up when the strips are read as one.',
+  levels: ["L0 coincidence candidate", "L1 robust correlation", "L2 replicated correlation", "L3 directional prediction", "L4 confirmed by intervention"],
+  blockers: {"low_n_eff": "too few effective samples", "not_significant": "not significant after surrogate test and BH", "spike_driven": "carried by a few spikes", "shared_daily_cycle": "only a shared daily cycle", "not_replicated": "does not repeat in both halves", "common_mode": "explained by a factor the whole panel shares", "collection_artifact": "explained by collection coverage", "no_direction": "cannot tell which one moves first", "direction_conflict": "lag and Granger direction disagree", "no_intervention_evidence": "no change event to test against", "intervention_not_confirmed": "no response after change events"},
+  evidence: "{n} of {m} pairs pass siren_verify (surrogate test matched to autocorrelation, Benjamini-Hochberg, split-half replication, common-factor control). Raw |r| ≥ 0.4 would have drawn {raw}.", notHigher: "why not higher",
 };
 
 const zhTW = {
@@ -69,9 +72,9 @@ const zhTW = {
   hint: '拖曳旋轉 · 點一下畫面後可用滾輪或雙指縮放 · 點一條訊號帶看它跟誰一起動 · 點發光的環打開那一刻',
   zoomIn: '放大', zoomOut: '縮小', reset: '重設視角',
   mode2d: '2D 訊號帶', mode3d: '3D 有機體',
-  summary: '過去 24 小時裡，有 {events} 個時刻，三條以上的訊號帶在同一個 20 分鐘內一起離開基線，而且每隔 {gap} 重複一次。',
+  summary: '過去 24 小時裡，有 {events} 個時刻，三條以上的訊號帶在同一個 20 分鐘內一起離開基線，而且每隔 {gap} 重複一次。把每條帶的尖峰時間隨機環移後，平均只有 {null} 個這樣的時刻（p = {p}），所以這種對齊不是巧合。',
   summaryNone: '這段時間內沒有三條以上訊號帶同時變動的時刻。',
-  strongest: '耦合最強：{a} ↔ {b}，r = {r}。',
+  strongest: '經驗證最強的耦合：{a} ↔ {b}，r = {r}，{level}。',
   source: '真實資料：取自我們自己生產叢集的 24 小時全叢集聚合值，20 分鐘一點，唯讀查詢。全部是所有工作負載的加總，節點、namespace、工作負載名稱都不會離開叢集。快照時間 {date}。',
   now: '現在', hoursAgo: '−{h} 小時',
   moment: '時刻', strip: '訊號',
@@ -83,9 +86,12 @@ const zhTW = {
   query: '查詢', median: '24 小時中位數', peak: '峰值', events: '關聯時刻',
   attention: '{name} 正在看：{what}',
   chips: '跳到某個時刻',
-  legendStitch: '縫線：同一時刻跨訊號帶', legendNerve: '神經：選中訊號帶的關聯',
+  legendStitch: '縫線：同一時刻跨訊號帶', legendNerve: '神經：通過 siren_verify（L1 以上）的關聯',
   finding: '縫線找到了什麼',
   findingText: '放在各自的面板裡，每一條都很容易被忽略：這裡 p99 抖一下，那裡多幾次重啟。縫在一起之後，同樣的 {n} 個時刻剛好每隔 {gap} 對齊一次：重啟、CPU、日誌量、網路策略變動都在同一步升高。那是一個排程任務在搖動整個身體，只有把訊號帶當成一體來讀才看得出來。',
+  levels: ["L0 巧合候選", "L1 穩健關聯", "L2 可複現關聯", "L3 有方向的預測關係", "L4 干預驗證"],
+  blockers: {"low_n_eff": "有效樣本太少", "not_significant": "替代檢驗與 BH 校正後不顯著", "spike_driven": "只靠少數尖峰撐起", "shared_daily_cycle": "只是共有日週期", "not_replicated": "前後兩半沒有各自複現", "common_mode": "可由全體共同因素解釋", "collection_artifact": "可由採集覆蓋變化解釋", "no_direction": "無法判斷誰先動", "direction_conflict": "滯後與 Granger 方向矛盾", "no_intervention_evidence": "沒有可用的變更事件", "intervention_not_confirmed": "變更後沒有響應"},
+  evidence: "{m} 對中有 {n} 對通過 siren_verify（與自相關匹配的替代檢驗、BH 校正、前後兩半複現、控制共同因素）。若用原始 |r| ≥ 0.4 會畫出 {raw} 對。", notHigher: "為何沒有更高",
 };
 
 const zhCN = {
@@ -109,9 +115,9 @@ const zhCN = {
   hint: '拖动旋转 · 点一下画面后可用滚轮或双指缩放 · 点一条信号带看它跟谁一起动 · 点发光的环打开那一刻',
   zoomIn: '放大', zoomOut: '缩小', reset: '重置视角',
   mode2d: '2D 信号带', mode3d: '3D 有机体',
-  summary: '过去 24 小时里，有 {events} 个时刻，三条以上的信号带在同一个 20 分钟内一起离开基线，而且每隔 {gap} 重复一次。',
+  summary: '过去 24 小时里，有 {events} 个时刻，三条以上的信号带在同一个 20 分钟内一起离开基线，而且每隔 {gap} 重复一次。把每条带的尖峰时间随机环移后，平均只有 {null} 个这样的时刻（p = {p}），所以这种对齐不是巧合。',
   summaryNone: '这段时间内没有三条以上信号带同时变动的时刻。',
-  strongest: '耦合最强：{a} ↔ {b}，r = {r}。',
+  strongest: '经验证最强的耦合：{a} ↔ {b}，r = {r}，{level}。',
   source: '真实数据：取自我们自己生产集群的 24 小时全集群聚合值，20 分钟一点，只读查询。全部是所有工作负载的加总，节点、namespace、工作负载名称都不会离开集群。快照时间 {date}。',
   now: '现在', hoursAgo: '−{h} 小时',
   moment: '时刻', strip: '信号',
@@ -123,9 +129,12 @@ const zhCN = {
   query: '查询', median: '24 小时中位数', peak: '峰值', events: '关联时刻',
   attention: '{name} 正在看：{what}',
   chips: '跳到某个时刻',
-  legendStitch: '缝线：同一时刻跨信号带', legendNerve: '神经：选中信号带的关联',
+  legendStitch: '缝线：同一时刻跨信号带', legendNerve: '神经：通过 siren_verify（L1 以上）的关联',
   finding: '缝线找到了什么',
   findingText: '放在各自的面板里，每一条都很容易被忽略：这里 p99 抖一下，那里多几次重启。缝在一起之后，同样的 {n} 个时刻刚好每隔 {gap} 对齐一次：重启、CPU、日志量、网络策略变动都在同一步升高。那是一个定时任务在摇动整个身体，只有把信号带当成一体来读才看得出来。',
+  levels: ["L0 巧合候选", "L1 稳健关联", "L2 可复现关联", "L3 有方向的预测关系", "L4 干预验证"],
+  blockers: {"low_n_eff": "有效样本太少", "not_significant": "替代检验与 BH 校正后不显著", "spike_driven": "只靠少数尖峰撑起", "shared_daily_cycle": "只是共有日周期", "not_replicated": "前后两半没有各自复现", "common_mode": "可由全体共同因素解释", "collection_artifact": "可由采集覆盖变化解释", "no_direction": "无法判断谁先动", "direction_conflict": "滞后与 Granger 方向矛盾", "no_intervention_evidence": "没有可用的变更事件", "intervention_not_confirmed": "变更后没有响应"},
+  evidence: "{m} 对中有 {n} 对通过 siren_verify（与自相关匹配的替代检验、BH 校正、前后两半复现、控制共同因素）。若用原始 |r| ≥ 0.4 会画出 {raw} 对。", notHigher: "为何没有更高",
 };
 
 const ja = {
@@ -148,9 +157,9 @@ const ja = {
   hint: 'ドラッグで回転 · ビューをクリック後、スクロールかピンチでズーム · 帯をクリックすると一緒に動く相手を表示 · 光るリングをクリックするとその瞬間を開く',
   zoomIn: '拡大', zoomOut: '縮小', reset: '視点をリセット',
   mode2d: '2D ストリップ', mode3d: '3D オーガニズム',
-  summary: '直近 24 時間で、3 本以上の帯が同じ 20 分間にそろって基線を外れた瞬間が {events} 回あり、{gap} ごとに繰り返しています。',
+  summary: '直近 24 時間で、3 本以上の帯が同じ 20 分間にそろって基線を外れた瞬間が {events} 回あり、{gap} ごとに繰り返しています。各帯のスパイク時刻をランダムに循環シフトすると平均 {null} 回しか起きず（p = {p}）、偶然ではありません。',
   summaryNone: 'この期間、3 本以上の帯がそろって動いた瞬間はありません。',
-  strongest: '最も強い結びつき：{a} ↔ {b}、r = {r}。',
+  strongest: '検証済みで最も強い結びつき：{a} ↔ {b}、r = {r}、{level}。',
   source: '実データ：自社の本番クラスターから取得した 24 時間分のクラスター全体集計値（20 分刻み、読み取り専用）。全ワークロードの合計なので、ノード名・namespace・ワークロード名はクラスターの外に出ません。スナップショット {date}。',
   now: '現在', hoursAgo: '−{h} 時間',
   moment: '瞬間', strip: 'シグナル',
@@ -162,9 +171,12 @@ const ja = {
   query: 'クエリ', median: '24 時間中央値', peak: 'ピーク', events: '相関した瞬間',
   attention: '{name} が見ているもの：{what}',
   chips: '瞬間へジャンプ',
-  legendStitch: '縫い目：帯をまたぐ同じ瞬間', legendNerve: '神経：選んだ帯の相関',
+  legendStitch: '縫い目：帯をまたぐ同じ瞬間', legendNerve: '神経：siren_verify を通過した関係（L1 以上）',
   finding: '縫い目が見つけたもの',
   findingText: '個別のパネルでは、どれも見過ごしやすい変化です。こちらで p99 が少し跳ね、あちらで再起動が少し増える程度。縫い合わせると、同じ {n} つの瞬間がちょうど {gap} おきにそろい、再起動・CPU・ログ量・ネットワークポリシーの変化が同じステップで立ち上がっています。ひとつの定期ジョブが身体全体を揺らしていて、帯をひとつとして読まない限り見えません。',
+  levels: ["L0 偶然の候補", "L1 頑健な相関", "L2 再現した相関", "L3 方向のある予測関係", "L4 介入で確認"],
+  blockers: {"low_n_eff": "有効サンプルが少なすぎる", "not_significant": "サロゲート検定と BH 補正後に有意でない", "spike_driven": "少数のスパイクだけで成立", "shared_daily_cycle": "共通の日周期だけ", "not_replicated": "前半と後半で再現しない", "common_mode": "全体の共通要因で説明できる", "collection_artifact": "収集範囲の変化で説明できる", "no_direction": "どちらが先に動くか判断できない", "direction_conflict": "ラグと Granger の方向が矛盾", "no_intervention_evidence": "検証に使える変更イベントがない", "intervention_not_confirmed": "変更後に反応がない"},
+  evidence: "{m} 組のうち {n} 組が siren_verify を通過（自己相関に合わせたサロゲート検定、BH 補正、前後半の再現、共通要因の制御）。生の |r| ≥ 0.4 なら {raw} 組を描いていました。", notHigher: "上がらない理由",
 };
 
 export const organismCopy = { en, 'zh-TW': zhTW, 'zh-CN': zhCN, ja };

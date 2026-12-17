@@ -81,7 +81,7 @@
   }));
   const subscribers = (k) => eyes.filter((e) => e.ks.includes(k));
   const circMean = (ks) => { const v = ks.reduce((a, k) => [a[0] + Math.cos(angle[k]), a[1] + Math.sin(angle[k])], [0, 0]); return Math.atan2(v[1], v[0]); };
-  const partners = (k) => pairs.filter((p) => (p.a === k || p.b === k) && Math.abs(p.r) >= 0.4).map((p) => ({ k: p.a === k ? p.b : p.a, r: p.r, lag: p.a === k ? p.lag : -p.lag }));
+  const partners = (k) => pairs.filter((p) => (p.a === k || p.b === k) && p.level >= 1).map((p) => ({ k: p.a === k ? p.b : p.a, r: p.r, lag: p.a === k ? p.lag : -p.lag, level: p.level, blockedBy: p.blockedBy }));
   const evIndex = new Map(events.map((e, i) => [e.t, i]));
 
   // ---------- camera ----------
@@ -658,7 +658,7 @@
       el('p', 'share', t.movesWith),
       ps.length
         ? el('ul', null, ...ps.map((p) => el('li', null, swatch(series[p.k].organ), t.labels[series[p.k].id],
-          el('span', null, `r ${p.r > 0 ? '+' : ''}${p.r.toFixed(2)}${p.r < 0 ? ` · ${t.inverse}` : ''} · ${p.lag ? fill(t.lagged, { m: Math.abs(p.lag * stepSeconds) / 60 }) : t.sameStep}`))))
+          el('span', null, `L${p.level} · r ${p.r > 0 ? '+' : ''}${p.r.toFixed(2)}${p.r < 0 ? ` · ${t.inverse}` : ''} · ${p.lag ? fill(t.lagged, { m: Math.abs(p.lag * stepSeconds) / 60 }) : t.sameStep}`, el('br'), el('small', null, `${t.levels[p.level]}${p.blockedBy ? ` · ${t.notHigher}: ${t.blockers[p.blockedBy] || p.blockedBy}` : ''}`)))))
         : el('p', 'note', t.noPartner),
       el('code', 'q', `${t.query}: ${s.query}`),
     );
@@ -686,7 +686,7 @@
         return el('li', null, swatch(series[k].organ), t.labels[series[k].id], el('span', null, others.length ? `${t.sharedWith}: ${others.join(', ')}` : ''));
       })),
       el('p', 'share', t.inside),
-      inside.length ? el('ul', null, ...inside.map((p) => el('li', null, `${t.labels[series[p.a].id]} ↔ ${t.labels[series[p.b].id]}`, el('span', null, `r ${p.r > 0 ? '+' : ''}${p.r.toFixed(2)}`)))) : el('p', 'note', t.noPartner),
+      inside.length ? el('ul', null, ...inside.map((p) => el('li', null, `${t.labels[series[p.a].id]} ↔ ${t.labels[series[p.b].id]}`, el('span', null, `L${p.level} · r ${p.r > 0 ? '+' : ''}${p.r.toFixed(2)}`)))) : el('p', 'note', t.noPartner),
       el('p', 'share', `${t.woke}: ${woke.length}`),
       woke.length ? el('ul', null, ...woke.map((ev) => el('li', null, el('i', 'sw stitch'), hhmm(at(ev.t)), el('span', null, `${ev.hits.filter((h) => set.has(h.k)).length}/${e.ks.length}`)))) : null,
     );
