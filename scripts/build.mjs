@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
 import { correlate, orderByCorrelation } from '../src/signal-correlation.mjs';
@@ -526,4 +526,12 @@ function feedback(locale, mail) {
       <a class="more" href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
     </div>
   </details>`;
+}
+
+// Ship the same first-party assets in global and China builds.
+cpSync(join(root, 'exhibit'), join(outputDir, 'exhibit'), {recursive:true});
+for (const path of readdirSync(outputDir, {recursive:true})) {
+  if (!path.endsWith('/index.html')) continue;
+  const file = join(outputDir, path);
+  writeFileSync(file, readFileSync(file, 'utf8').replace('</body>', '<script type="module" src="/exhibit/stage.js"></script></body>'));
 }
