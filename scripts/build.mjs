@@ -1,7 +1,8 @@
 import { cpSync, readdirSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
-import { correlate, orderByCorrelation } from '../src/signal-correlation.mjs';
+import { createHash } from 'node:crypto';
+import { correlate, orderByEvidence, applyEvidence } from '../src/signal-correlation.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
 import { homeCopy } from '../src/home-copy.mjs';
 
@@ -148,10 +149,19 @@ function pageLinks(locale) {
   ];
 }
 
-const signalSnapshot = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'), 'utf8'));
-const organism = correlate(signalSnapshot);
+const snapshotBytes = readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'));
+const signalSnapshot = JSON.parse(snapshotBytes.toString('utf8'));
+const signalEvidence = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-evidence.json'), 'utf8'));
+// Every correlation on the page is graded by siren_verify; refuse to build on
+// evidence computed for a different snapshot.
+if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes).digest('hex')) {
+  throw new Error('src/data/signal-evidence.json was computed for another snapshot: run scripts/signal_evidence.py');
+}
+const rawOrganism = correlate(signalSnapshot);
+const rawNerves = rawOrganism.pairs.filter((p) => Math.abs(p.r) >= 0.4).length;
+const organism = applyEvidence(rawOrganism, signalEvidence);
 const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
-const corrOrder = orderByCorrelation(organism.pairs, organism.series.length);
+const corrOrder = orderByEvidence(organism.pairs, organism.series.length);
 const organismOrder = ['heart', 'skin', 'ear'];
 const hourWord = { en: 'h', 'zh-CN': ' 小时', 'zh-TW': ' 小時', ja: ' 時間' };
 
@@ -207,15 +217,15 @@ function organismSvg(o) {
 function organismMatrix(o) {
   const n = corrOrder.length;
   const C = 30; const L = 190; const T = 12;
-  const r = (a, b) => (a === b ? 1 : (organism.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a)) || { r: 0 }).r);
   const cells = [];
   corrOrder.forEach((a, i) => {
     cells.push(`<text class="o-label" x="${L - 8}" y="${T + i * C + C / 2 + 4}" text-anchor="end">${htmlEscape(o.labels[organism.series[a].id])}</text>`);
     corrOrder.forEach((b, j) => {
-      const v = r(a, b);
+      const pr = a === b ? null : organism.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+      const v = a === b ? 1 : pr && pr.level >= 1 ? pr.r : 0;
       const fillc = v >= 0 ? `rgba(255,${Math.round(214 - 120 * v)},${Math.round(140 - 80 * v)},${(Math.abs(v) * 0.9).toFixed(2)})` : `rgba(125,211,252,${(Math.abs(v) * 0.9).toFixed(2)})`;
-      cells.push(`<rect x="${L + j * C}" y="${T + i * C}" width="${C - 2}" height="${C - 2}" rx="3" fill="${fillc}"><title>${htmlEscape(`${o.labels[organism.series[a].id]} ↔ ${o.labels[organism.series[b].id]}: r ${v.toFixed(2)}`)}</title></rect>`);
-      if (i !== j && Math.abs(v) >= 0.4) cells.push(`<text class="o-cell" x="${L + j * C + (C - 2) / 2}" y="${T + i * C + C / 2 + 3}" text-anchor="middle">${v.toFixed(1).replace('0.', '.')}</text>`);
+      cells.push(`<rect x="${L + j * C}" y="${T + i * C}" width="${C - 2}" height="${C - 2}" rx="3" fill="${fillc}"><title>${htmlEscape(`${o.labels[organism.series[a].id]} ↔ ${o.labels[organism.series[b].id]}${pr ? `: r ${pr.r.toFixed(2)} · ${o.levels[pr.level]}${pr.blockedBy ? ` · ${o.notHigher}: ${o.blockers[pr.blockedBy] || pr.blockedBy}` : ''}` : ''}`)}</title></rect>`);
+      if (pr && pr.level >= 1) cells.push(`<text class="o-cell" x="${L + j * C + (C - 2) / 2}" y="${T + i * C + C / 2 + 3}" text-anchor="middle">L${pr.level}</text>`);
     });
   });
   return `<svg class="o-matrix" viewBox="0 0 ${L + n * C + 10} ${T + n * C + 10}" role="img" aria-label="${htmlEscape(o.inside)}">${cells.join('')}</svg>`;
@@ -228,15 +238,17 @@ function renderOrganism(locale) {
   const top = organism.pairs[0];
   const label = (k) => t.labels[organism.series[k].id];
   const date = signalSnapshot.start.slice(0, 10);
-  const summary = organism.events.length ? organismFill(t.summary, { events: organism.events.length, gap }) : t.summaryNone;
-  const strongest = top ? organismFill(t.strongest, { a: label(top.a), b: label(top.b), r: `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}` }) : '';
+  const summary = organism.events.length ? organismFill(t.summary, { events: organism.events.length, gap, null: organism.moments.nullMean.toFixed(1), p: organism.moments.p }) : t.summaryNone;
+  const strongest = top && top.level >= 1 ? organismFill(t.strongest, { a: label(top.a), b: label(top.b), r: `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}`, level: t.levels[top.level] }) : '';
+  const verified = organism.pairs.filter((p) => p.level >= 1).length;
+  const evidenceLine = organismFill(t.evidence, { n: verified, m: organism.pairs.length, raw: rawNerves });
   const clientData = {
     name: product.name,
     start: signalSnapshot.start,
     stepSeconds: signalSnapshot.stepSeconds,
     points: signalSnapshot.points,
     series: organism.series.map(({ id, organ, unit, query, values, median, z, beat }) => ({ id, organ, unit, query, values, median, z, beat })),
-    pairs: organism.pairs.filter((p) => Math.abs(p.r) >= 0.3),
+    pairs: organism.pairs.filter((p) => p.level >= 1),
     events: organism.events,
     dashboards: organismDashboards,
     corrOrder,
@@ -265,7 +277,7 @@ function renderOrganism(locale) {
             </div>
             <figure class="organism-2d">${organismSvg(t)}${organismMatrix(t)}</figure>
             <div class="organism-panel" data-organism-panel>
-              <div class="o-intro"><p class="big">${htmlEscape(summary)}</p><p>${htmlEscape(strongest)}</p></div>
+              <div class="o-intro"><p class="big">${htmlEscape(summary)}</p><p>${htmlEscape(strongest)}</p><p class="o-evidence">${htmlEscape(evidenceLine)}</p></div>
               <p class="o-hint">${htmlEscape(t.hint)}</p>
             </div>
             <div class="organism-chips">
@@ -290,14 +302,14 @@ function renderPage(locale) {
   const lines = (parts) => parts.map(htmlEscape).join('<br>');
   const fill = organismFill;
   const top = organism.pairs[0];
-  const r = top ? `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}` : '';
+  const r = top && top.level >= 1 ? `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)} · L${top.level}` : '';
   const label = (k) => o.labels[organism.series[k].id];
   const contact = `mailto:contact@re8ch.com?subject=${encodeURIComponent(product.emailSubject)}`;
   const moments = organism.events.length >= 2 ? `
         <section class="chapter" id="moments">
           <h2>${lines(t.momentsTitle.map((line) => fill(line, { n: organism.events.length, gap: organismGap(locale) })))}</h2>
           <p class="lede">${htmlEscape(t.momentsLead)}</p>
-          ${top ? `<p class="figure big"><span>r = ${r}</span></p><p class="note">${htmlEscape(fill(t.strongestNote, { a: label(top.a), b: label(top.b) }))}</p>` : ''}
+          ${r ? `<p class="figure big"><span>r = ${r}</span></p><p class="note">${htmlEscape(fill(t.strongestNote, { a: label(top.a), b: label(top.b) }))}</p>` : ''}
         </section>` : '';
   const eyes = organismDashboards.map((d) => `<div><strong>${htmlEscape(o.dashboards[d.id] || d.id)}</strong><p>${htmlEscape(fill(t.watches, { n: d.signals.length }))} · ${htmlEscape(d.signals.map((id) => o.labels[id]).join(', '))}</p></div>`).join('');
   return `<!doctype html>
@@ -454,7 +466,7 @@ writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, '404.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · ${product.name}</title><h1>Not found</h1><p>The requested ${product.name} page does not exist.</p></html>\n`);
 mkdirSync(join(outputDir, 'api', 'public'), { recursive: true });
-writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringify({ product: product.id, ...signalSnapshot, correlation: { pairs: organism.pairs, events: organism.events } }, null, 1)}\n`);
+writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringify({ product: product.id, ...signalSnapshot, correlation: { pairs: organism.pairs, events: organism.events, moments: organism.moments, evidence: { tool: signalEvidence.tool, params: signalEvidence.params, method: signalEvidence.method } } }, null, 1)}\n`);
 const sourceRepo = 'https://github.com/siren-observer/observability-gitops';
 writeFileSync(join(outputDir, 'llms.txt'), `# ${product.name}
 
