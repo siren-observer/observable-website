@@ -8,7 +8,7 @@ metadata:
 spec:
   displayName: RE8CH Observable
   domains:
-    global: https://observable.re8ch.com
+    global: https://srn.observer
     china: https://cn.observable.re8ch.com
     api: https://api.re8ch.com/observable
   sharedAuth:

@@ -12,7 +12,7 @@
     "deploy:china": "npm run build:china && npm run upload:china",
     "deploy": "npm run deploy:pages && npm run deploy:china",
     "verify:i18n": "node scripts/verify-i18n.mjs",
-    "indexnow:submit": "SITE_URL=https://observable.re8ch.com node scripts/submit-indexnow.mjs",
+    "indexnow:submit": "SITE_URL=https://srn.observer node scripts/submit-indexnow.mjs",
     "indexnow:submit:china": "SITE_URL=https://cn.observable.re8ch.com node scripts/submit-indexnow.mjs --sitemap-file=dist-cn/sitemap.xml"
   },
   "devDependencies": {

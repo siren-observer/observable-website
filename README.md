@@ -1,9 +1,9 @@
-# RE8CH Observable Website
+# Siren Website
 
 Standalone international product capability website for:
 
 ```text
-https://observable.re8ch.com
+https://srn.observer
 https://cn.observable.re8ch.com
 ```
 
@@ -62,6 +62,7 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/observable/SVG/icon.svg
   `ap-guangzhou`, with EdgeOne expected at `https://cn.observable.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
+
 ## Product Resource Isolation
 
 `infra/product-resources.yaml` records Observable's independent Pigsty
@@ -72,3 +73,11 @@ From the workspace root, verify all product declarations with:
 ```bash
 node ops/product-platform/verify-product-tenants.mjs
 ```
+
+## Measurement
+
+Global pages use Cloudflare Web Analytics by default. GPC and DNT disable
+this site's analytics scripts. Optional Google Analytics and PostHog events
+require a page-local action. No choice or session ID is persisted. Count
+page views and contact clicks, not returning visitors or confirmed inquiries.
+China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
