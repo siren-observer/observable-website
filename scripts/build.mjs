@@ -145,6 +145,7 @@ function pageLinks(locale) {
     { label: n.overview, href: `/${locale}/` },
     { label: n.organism, href: `/${locale}/#organism` },
     { label: n.moments, href: `/${locale}/#moments` },
+    { label: n.triage || 'Triage', href: `/${locale}/#siren-triage` },
     { label: n.privacy, href: `/${locale}/#privacy` },
   ];
 }
@@ -560,10 +561,5 @@ function feedback(locale, mail) {
   </details>`;
 }
 
-// Ship the same first-party assets in global and China builds.
-cpSync(join(root, 'exhibit'), join(outputDir, 'exhibit'), {recursive:true});
-for (const path of readdirSync(outputDir, {recursive:true})) {
-  if (!path.endsWith('/index.html')) continue;
-  const file = join(outputDir, path);
-  writeFileSync(file, readFileSync(file, 'utf8').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream3"></script></body>'));
-}
+// Siren's hero is its own organism (real signals, eyes = dashboards); the shared
+// decorative exhibit stage is not injected here.
