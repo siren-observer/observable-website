@@ -20,22 +20,12 @@ function start() {
  <section><article></article><button id="up" aria-label="↑">↑</button></section></div>`;
   host.style.setProperty("--accent", color);
   const original = main.querySelector("h1");
-  const dialog = document.createElement("dialog");
-  dialog.className = "exhibit-reader";
-  const close = document.createElement("button");
-  close.type = "button";
-  close.textContent = "×";
-  close.setAttribute("aria-label", "Esc");
-  close.onclick = () => dialog.close();
   const style = document.createElement("style");
   style.textContent = `
  html:has(#product-exhibit),body:has(#product-exhibit){overflow-x:clip}
  body:has(#product-exhibit) re8ch-footer{display:block;max-height:72svh;overflow:auto}
  body:has(#product-exhibit)>footer{max-height:20svh;overflow:auto}
- html:has(.exhibit-reader[open]){overflow:hidden}
- dialog.exhibit-reader{position:fixed;inset:0;width:100%;max-width:none;max-height:none;height:100dvh;background:var(--bg,Canvas);color:inherit;border:0;margin:0;padding:46px 0 20px;overflow:auto;overscroll-behavior:contain}
- .exhibit-reader:not([open]){display:none!important}
- dialog.exhibit-reader>button:first-child{position:fixed;z-index:999;inset:10px 16px auto auto;border:1px solid #8886;border-radius:50%;background:Canvas;color:CanvasText;font:28px/40px Arial;width:42px;padding:0;cursor:pointer}
+ main [id]{scroll-margin-top:72px}
  #product-exhibit{display:block;width:100%;max-width:none;margin:auto;position:relative}
  `;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -43,12 +33,14 @@ function start() {
     model;
   const go = (y) =>
     scrollTo({ top: y, behavior: reduce.matches ? "instant" : "smooth" });
+  // One document: the 3D stage is the first screen and the full page follows it.
   function open() {
-    if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
-    if (topic !== main) topic.scrollIntoView({ block: "start" });
+    (topic === main ? main : topic).scrollIntoView({
+      block: "start",
+      behavior: reduce.matches ? "instant" : "smooth",
+    });
   }
-  $("#open").textContent = words[0] + " ↗";
+  $("#open").textContent = words[0] + " ↓";
   $("#open").onclick = open;
   $("#reset").textContent = words[8];
   $("#down").onclick = () =>
@@ -80,18 +72,11 @@ function start() {
       name + "   /   " + (hash && topic !== main ? hash.toUpperCase() : "01");
     if (model)
       model.build(index, color, topic === main ? 0 : 1 + (hash.length % 4));
-    if (dialog.open) {
-      open();
-      return;
-    }
-    scrollTo(0, 0);
-    if (topic !== main) open();
+    if (topic !== main) topic.scrollIntoView({ block: "start" });
   }
   sheet.onload = () => {
     document.head.append(style);
     sheet.onload = null;
-    main.before(dialog);
-    dialog.append(close, main);
     host.style.removeProperty("display");
     route();
     window.addEventListener("hashchange", route);

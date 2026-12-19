@@ -565,5 +565,5 @@ cpSync(join(root, 'exhibit'), join(outputDir, 'exhibit'), {recursive:true});
 for (const path of readdirSync(outputDir, {recursive:true})) {
   if (!path.endsWith('/index.html')) continue;
   const file = join(outputDir, path);
-  writeFileSync(file, readFileSync(file, 'utf8').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream2"></script></body>'));
+  writeFileSync(file, readFileSync(file, 'utf8').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream3"></script></body>'));
 }
