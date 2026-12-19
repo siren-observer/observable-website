@@ -5,7 +5,7 @@
 const en = {
   title: 'Siren | Every signal, one nervous system',
   description: 'Siren reads your metrics, logs and alerts as one body and shows where they move together. Only sums leave the cluster.',
-  nav: { overview: 'Overview', organism: 'Organism', moments: 'Moments', privacy: 'Privacy' },
+  nav: { overview: 'Overview', organism: 'Organism', moments: 'Moments', triage: 'Triage', privacy: 'Privacy' },
   h1: ['Every signal.', 'One nervous system.'],
   lead: 'Siren reads your metrics, logs and alerts as one body,',
   leadStrong: 'and looks where they move together.',
@@ -32,7 +32,7 @@ const en = {
 const zhTW = {
   title: 'Siren | 每一條訊號，同一套神經系統',
   description: 'Siren 把指標、日誌與告警當成同一個身體來讀，指出它們一起動的那一刻。只有加總值會離開叢集。',
-  nav: { overview: '概覽', organism: '有機體', moments: '時刻', privacy: '隱私' },
+  nav: { overview: '概覽', organism: '有機體', moments: '時刻', triage: '分診', privacy: '隱私' },
   h1: ['每一條訊號，', '同一套神經系統。'],
   lead: 'Siren 把指標、日誌與告警當成同一個身體來讀，',
   leadStrong: '看它們在哪一刻一起動。',
@@ -59,7 +59,7 @@ const zhTW = {
 const zhCN = {
   title: 'Siren | 每一条信号，同一套神经系统',
   description: 'Siren 把指标、日志和告警当成同一个身体来读，指出它们一起动的那一刻。只有加总值会离开集群。',
-  nav: { overview: '概览', organism: '有机体', moments: '时刻', privacy: '隐私' },
+  nav: { overview: '概览', organism: '有机体', moments: '时刻', triage: '分诊', privacy: '隐私' },
   h1: ['每一条信号，', '同一套神经系统。'],
   lead: 'Siren 把指标、日志和告警当成同一个身体来读，',
   leadStrong: '看它们在哪一刻一起动。',
@@ -86,7 +86,7 @@ const zhCN = {
 const ja = {
   title: 'Siren | すべてのシグナルを、ひとつの神経系に',
   description: 'Siren はメトリクス、ログ、アラートをひとつの身体として読み、いっしょに動いた瞬間を示します。クラスタの外に出るのは合計値だけです。',
-  nav: { overview: '概要', organism: '有機体', moments: '瞬間', privacy: 'プライバシー' },
+  nav: { overview: '概要', organism: '有機体', moments: '瞬間', triage: 'トリアージ', privacy: 'プライバシー' },
   h1: ['すべてのシグナルを、', 'ひとつの神経系に。'],
   lead: 'Siren はメトリクス、ログ、アラートをひとつの身体として読み、',
   leadStrong: 'いっしょに動く瞬間を見つめます。',
