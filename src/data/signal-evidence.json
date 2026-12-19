@@ -3,7 +3,7 @@
  "tool": {
   "name": "siren_verify",
   "repo": "siren-observer/observability-gitops",
-  "commit": "946762bb6f9fd910a488c439914f2889cdc0ef3e",
+  "commit": "c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1",
   "path": "analysis/siren_verify"
  },
  "snapshotSha256": "a3aba4b143e5c7628c312b94bfb6ec26b92863992280de0437373a764a7b12aa",
@@ -45,16 +45,6 @@
    "blockedBy": "no_direction"
   },
   {
-   "a": 0,
-   "b": 7,
-   "level": 2,
-   "r": -0.447,
-   "lag": 1,
-   "q": 0.005,
-   "nEff": 47.9,
-   "blockedBy": "no_direction"
-  },
-  {
    "a": 1,
    "b": 9,
    "level": 1,
@@ -82,7 +72,7 @@
    "lag": 0,
    "q": 0.0,
    "nEff": 47.4,
-   "blockedBy": "not_replicated"
+   "blockedBy": "common_mode"
   },
   {
    "a": 1,
@@ -92,7 +82,7 @@
    "lag": 0,
    "q": 0.0034,
    "nEff": 42.5,
-   "blockedBy": "not_replicated"
+   "blockedBy": "common_mode"
   },
   {
    "a": 5,
@@ -132,7 +122,7 @@
    "lag": 1,
    "q": 0.005,
    "nEff": 53.1,
-   "blockedBy": "not_replicated"
+   "blockedBy": "common_mode"
   },
   {
    "a": 2,
@@ -143,6 +133,16 @@
    "q": 0.005,
    "nEff": 46.5,
    "blockedBy": "not_replicated"
+  },
+  {
+   "a": 0,
+   "b": 7,
+   "level": 1,
+   "r": -0.447,
+   "lag": 1,
+   "q": 0.005,
+   "nEff": 47.9,
+   "blockedBy": "common_mode"
   },
   {
    "a": 2,
@@ -162,7 +162,7 @@
    "lag": 1,
    "q": 0.005,
    "nEff": 49.2,
-   "blockedBy": "not_replicated"
+   "blockedBy": "common_mode"
   },
   {
    "a": 1,
@@ -172,7 +172,7 @@
    "lag": 1,
    "q": 0.0332,
    "nEff": 52.5,
-   "blockedBy": "not_replicated"
+   "blockedBy": "common_mode"
   },
   {
    "a": 4,
