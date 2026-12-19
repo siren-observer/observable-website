@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: siren-observer/observability-gitops
-          ref: 946762bb6f9fd910a488c439914f2889cdc0ef3e
+          ref: c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1
           path: .siren-verify
           sparse-checkout: analysis/siren_verify
           persist-credentials: false
@@ -38,7 +38,7 @@ jobs:
         run: python3 -m pip install --user --break-system-packages numpy==2.5.3 scipy==1.18.1
 
       - name: Pinned commit matches the script
-        run: grep -q 'SIREN_VERIFY_COMMIT = "946762bb6f9fd910a488c439914f2889cdc0ef3e"' scripts/signal_evidence.py
+        run: grep -q 'SIREN_VERIFY_COMMIT = "c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1"' scripts/signal_evidence.py
 
       - name: Recompute and compare
         env:

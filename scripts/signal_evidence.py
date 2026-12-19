@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 SIREN_VERIFY_REPO = "siren-observer/observability-gitops"
-SIREN_VERIFY_COMMIT = "946762bb6f9fd910a488c439914f2889cdc0ef3e"
+SIREN_VERIFY_COMMIT = "c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1"
 ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT = ROOT / "src" / "data" / "signal-snapshot.json"
 OUT = ROOT / "src" / "data" / "signal-evidence.json"
