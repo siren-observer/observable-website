@@ -85,7 +85,7 @@ function start() {
       return;
     }
     scrollTo(0, 0);
-    if (topic !== main && !topic.matches("section,header,article")) open();
+    if (topic !== main) open();
   }
   sheet.onload = () => {
     document.head.append(style);
