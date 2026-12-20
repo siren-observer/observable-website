@@ -353,6 +353,7 @@ function renderPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
+    <link rel="stylesheet" href="/health.css?v=101">
     <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
     <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
@@ -362,6 +363,11 @@ function renderPage(locale) {
   <body class="stage" data-product="${product.id}">
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
     <main>
+      <section id="health" aria-label="Siren">
+        <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
+      </section>
+      <script id="health-data" type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
+      <script defer src="/health.js?v=101"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>
@@ -379,7 +385,7 @@ function renderPage(locale) {
         <p id="pair-summary" aria-live="polite"></p>
         <svg viewBox="0 0 840 254" width="100%" role="img" aria-labelledby="pair-summary" id="pair-chart"></svg>
         <div class="ctas">
-          <a class="pill" href="https://siren.service.re8ch.com/">${locale.startsWith('zh') ? '登录查看实时图表' : 'Sign in for live charts'} →</a>
+          <a class="pill" href="https://grafana.service.re8ch.com/grafana/">${locale.startsWith('zh') ? '登录查看实时图表' : 'Sign in for live charts'} →</a>
           <a class="more" href="https://siren.service.re8ch.com/openapi.json">OpenAPI 3.1</a>
         </div>
       </section>
@@ -487,7 +493,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'health.css', 'health.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
