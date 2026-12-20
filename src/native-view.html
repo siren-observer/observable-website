@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siren · Grafana</title>
+<style>
+body{background:#111217;color:#e5e7eb;margin:auto;max-width:1600px;font:15px/1.5 system-ui}
+header,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #34363d;padding:18px 3%}
+a{color:#8abfff;text-decoration:none}h1{font-size:22px;margin:0}button,select{font:inherit;color:inherit;padding:7px 12px;border:1px solid #535660;background:#24262c;border-radius:5px}button{cursor:pointer;background:#2058b1;border-color:#477ad0}button:disabled{opacity:.6}p{color:#afb5c0;padding:0 3%}img{width:100%;height:auto}
+</style>
+<header><nav><a href="/#health">Siren /</a><h1>Grafana</h1></nav><nav>
+<select aria-label="Time range"><option>1h</option><option selected>6h</option><option>12h</option><option>24h</option><option>7d</option></select>
+<button>Load with BiziOps</button><a id="open" target="_blank" rel="noopener noreferrer">Open Grafana ↗</a></nav></header>
+<p role="status">Load a native snapshot with your current organization. Open Grafana for live refresh and interaction.</p>
+<img hidden alt="Grafana"><script src="/native-view.js"></script></html>
