@@ -353,7 +353,7 @@ function renderPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/health.css?v=101">
+    <link rel="stylesheet" href="/health.css?v=103">
     <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
     <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
@@ -367,7 +367,9 @@ function renderPage(locale) {
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
       </section>
       <script id="health-data" type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
-      <script defer src="/health.js?v=101"></script>
+      <script defer src="/lightweight-charts-5.3.js"></script>
+      <script defer src="/workspace.js?v=103"></script>
+      <script defer src="/health.js?v=103"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>
@@ -493,10 +495,13 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'health.css', 'health.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
+const chartPackage = join(root, 'node_modules/lightweight-charts');
+copyFileSync(join(chartPackage,'dist/lightweight-charts.standalone.production.js'),join(outputDir,'lightweight-charts-5.3.js'));
+copyFileSync(join(chartPackage,'LICENSE'),join(outputDir,'lightweight-charts-license.txt'));
 const analyticsSource = isChina
   ? ''
   : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')

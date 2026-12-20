@@ -67,49 +67,10 @@
     }
     el(plot,'small',t('各项独立采样，明细与总数可能存在时间差。','Queries were sampled separately. Totals may differ.'));
   }
-  function trend(id = 'restarts') {
-    plot.replaceChildren();
-    const history = JSON.parse(document.querySelector('[data-organism-data]').textContent);
-    const series = history.series.find(s => s.id === id);
-    const head = el(plot,'div','','row');
-    el(head,'h3',t('历史回放','Historical replay'));
-    const picker = el(head,'select');
-    picker.setAttribute('aria-label',t('历史指标','Metric'));
-    for (const s of history.series) {
-      const option = el(picker,'option',history.t.labels[s.id] || s.id);
-      option.value=s.id;
-      option.selected=s.id===id;
-    }
-    picker.onchange=()=>{
-      trend(picker.value);
-      plot.querySelector('select').focus();
-    };
-    const values = series.values;
-    el(plot,'small',time(history.start)+' UTC · '+t('独立历史窗口，每 20 分钟一个样本','Separate window, 20 min samples'));
-    const max = Math.max(...values);
-    const x = i => 8+584*i/(values.length-1);
-    const y = v => 144-130*v/(max||1);
-    const points = values.map((v,i)=>x(i)+','+y(v)).join(' ');
-    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox','0 0 600 155');
-    svg.setAttribute('aria-hidden','true');
-    svg.innerHTML = `<path d="M8 14H592 M8 79H592 M8 144H592" stroke="#33404a"/><polygon fill="#6ee7cc18" points="8,144 ${points} 592,144"/><polyline points="${points}" fill="none" stroke="#6ee7cc" stroke-width="2.5"/><circle r="6" fill="#ffbd84"/>`;
-    plot.append(svg);
-    const slider = el(plot,'input');
-    slider.type='range'; slider.min=0; slider.max=values.length-1; slider.value=values.indexOf(max);
-    slider.setAttribute('aria-label',t('历史采样点','Historical sample'));
-    const output = el(plot,'output');
-    slider.oninput=()=>{
-      const i=Number(slider.value);
-      svg.lastChild.setAttribute('cx',x(i)); svg.lastChild.setAttribute('cy',y(values[i]));
-      output.textContent=time(Date.parse(history.start)+i*history.stepSeconds*1000)+' UTC · '+values[i]+' '+series.unit;
-    };
-    slider.oninput();
-  }
   function show(i) {
     Array.from(cards.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
     if (rows) { plot.replaceChildren(); ranking(metrics[i],i); }
-    else if (i===2) trend('restarts');
+
     detail.replaceChildren();
     const k = !rows && i===3 ? 4 : i;
     el(detail,'h3',metrics[i][0]+' · '+t('排查','Investigate'));
@@ -127,7 +88,13 @@
     el(b,'strong',value); el(b,'small',caption);
     b.onclick=()=>show(i);
   });
-  if (!rows) trend();
+  if (!rows) {
+    root.classList.add('workspace');
+    plot.remove();
+    panes.before(detail);
+    panes.remove();
+    if (window.LightweightCharts) mountWorkspace(root, cards, el, t);
+  }
   show(0);
   const bottom=el(root,'div','','row');
   if (rows) {
