@@ -93,51 +93,80 @@
     plot.remove();
     panes.before(detail);
     panes.remove();
-    const catalog = JSON.parse(document.querySelector('#grafana-data').textContent);
+    const origin = 'https://grafana.service.re8ch.com';
     const nav = el(root,'nav','','native');
     cards.before(nav);
     const head = el(nav,'div','','row');
-    el(head,'h3',t('实时仪表盘','Live dashboards'));
-    el(head,'small','VictoriaMetrics · Grafana · '+t('用 BiziOps 登录，平台面板需另行授权','Sign in with BiziOps. Platform panels require separate access.'));
-    const tabs = el(nav,'div','','tabs');
-    const names = {
-      'siren-re8ch-health':['租户工作负载','Tenant workloads'],
-      fleet:['节点与服务','Fleet'], network:['网络','Network'], storage:['存储','Storage'],
-      events:['事件','Events'], stateful:['有状态负载','Stateful'], stateless:['无状态服务','Stateless'],
-      costs:['成本','Costs'], 'toolchain-sentry':['工具链与 Sentry','Toolchain & Sentry']
+    el(head,'h3',t('我的 Grafana 看板','My Grafana dashboards'));
+    const browse = el(head,'a',t('用 BiziOps 打开 Grafana ↗','Open Grafana with BiziOps ↗'));
+    browse.href = origin + '/grafana/dashboards';
+    browse.rel = 'noopener noreferrer';
+    browse.target = '_blank';
+    const tools = el(nav,'div','','row');
+    const load = el(tools,'button',t('加载授权看板','Load my dashboards'),'primary');
+    const search = el(tools,'input');
+    search.type = 'search';
+    search.placeholder = t('搜索看板或文件夹','Search dashboards or folders');
+    search.setAttribute('aria-label',search.placeholder);
+    search.disabled = true;
+    const notice = el(nav,'small');
+    notice.setAttribute('role','status');
+    const hint = t('仅显示当前 Grafana 组织可访问的看板。切换组织后请重新加载。','Shows dashboards in your active Grafana organization. Reload after switching organizations.');
+    const results = el(nav,'div','','library');
+    let popup, timer, expiry, boards = [], org;
+    function reset() {
+      clearTimeout(timer);
+      clearTimeout(expiry);
+      popup = null;
+      boards = [];
+      search.value = '';
+      search.disabled = true;
+      results.replaceChildren();
+      notice.textContent = hint;
+    }
+    reset();
+    window.addEventListener('pagehide',reset);
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      results.replaceChildren();
+      const filtered = boards.filter(d=>(d.folder+' '+d.title+' '+d.uid).toLowerCase().includes(q));
+      for (const d of filtered) {
+        const a = el(results,'a');
+        a.href = origin + '/grafana/d/' + d.uid + '/_?orgId=' + org;
+        a.rel = 'noopener noreferrer';
+        a.target = '_blank';
+        el(a,'small',d.folder || 'Grafana');
+        el(a,'strong',d.title+' ↗');
+      }
+      notice.textContent = t('当前组织','Current organization')+' · '+filtered.length+' / '+boards.length+' · '+t('切换组织后请重新加载','Reload after switching organizations');
+    }
+    search.oninput = render;
+    load.onclick = ()=>{
+      reset();
+      popup = window.open(origin+'/grafana/public/siren/index.html','_blank','popup,width=580,height=540');
+      if (!popup) {
+        notice.textContent = t('请允许弹窗，或直接打开 Grafana。','Allow the popup or open Grafana directly.');
+        return;
+      }
+      notice.textContent = t('正在连接 Grafana，请在弹窗中完成登录。','Connecting to Grafana. Sign in in the popup if prompted.');
+      timer = setTimeout(()=>{notice.textContent = t('若未加载，请先打开 Grafana 登录，再重试。','Open Grafana to sign in, then retry.');},20000);
     };
-    const controls = el(nav,'div','','row');
-    const panel = el(controls,'select');
-    panel.setAttribute('aria-label',t('选择面板','Select panel'));
-    const period = el(controls,'select');
-    period.setAttribute('aria-label',t('时间范围','Time range'));
-    for (const span of ['1h','6h','24h','7d']) el(period,'option',t('最近 ','Last ')+span).value=span;
-    const open = el(controls,'a','','primary');
-    open.target='_blank';
-    open.rel='noopener noreferrer';
-    let current;
-    function link() {
-      const url = new URL(current.path,'https://grafana.service.re8ch.com');
-      url.searchParams.set('from','now-'+period.value);
-      url.searchParams.set('to','now');
-      if (panel.value) url.searchParams.set('viewPanel',panel.value);
-      open.href=url.href;
-      open.textContent=panel.value?t('打开原生面板 ↗','Open panel ↗'):t('打开完整仪表盘 ↗','Open dashboard ↗');
-    }
-    panel.onchange=period.onchange=link;
-    for (const [id,labels] of Object.entries(names)) {
-      const d=catalog.find(item=>item.uid===(id.startsWith('siren-')?id:'re8ch-'+id));
-      const button=el(tabs,'button',t(...labels)+' · '+d.panels.length);
-      button.onclick=()=>{
-        current=d;
-        for (const item of tabs.children) item.setAttribute('aria-pressed',String(item===button));
-        panel.replaceChildren();
-        el(panel,'option',t('全部面板','All panels')+' · '+d.title).value='';
-        for(const [num,title,type] of d.panels) el(panel,'option',title+' · '+type).value=num;
-        link();
-      };
-    }
-    tabs.firstChild.click();
+    window.addEventListener('message',event=>{
+      if (!popup || event.origin !== origin || event.source !== popup) return;
+      if (event.data === 'siren.ready.v1') {
+        popup.postMessage('siren.list.v1',origin);
+        return;
+      }
+      const data = event.data;
+      if (data?.type !== 'siren.boards.v1' || !Number.isSafeInteger(data.org) || data.org < 1 || !Array.isArray(data.boards)) return;
+      reset();
+      org = data.org;
+      boards = data.boards.filter(d=>typeof d?.uid==='string' && /^[-_a-zA-Z0-9]+$/.test(d.uid) && typeof d.title==='string' && typeof d.folder==='string');
+      search.disabled = !boards.length;
+      load.textContent = t('刷新授权看板','Refresh dashboards');
+      render();
+      expiry = setTimeout(reset, 300000);
+    });
     const replay=el(root,'small',t('历史回放 · 公开快照','Replay · Public snapshot'));
     cards.before(replay);
     if (window.LightweightCharts) mountWorkspace(root, cards, el, t);
