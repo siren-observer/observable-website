@@ -172,7 +172,9 @@ window.addEventListener('message',async e=>{
       clearTimeout(timeout);waiting=false;
       status('正在通过 RE8CH User Hub 恢复 Grafana 会话…');
       const sso=new URL('/grafana/login/generic_oauth',origin);
-      sso.searchParams.set('redirectTo','/grafana/public/siren/index.html?view=live-v1');
+      // Grafana adds its configured /grafana subpath after generic OAuth.
+      sso.searchParams.set('redirectTo','/public/siren/index.html?view=live-v1');
+      timeout=setTimeout(()=>status('登录尚未返回。请检查授权窗口，或点击连接 Grafana 重试。'),90000);
       popup.location.replace(sso.href);
       return;
     }
