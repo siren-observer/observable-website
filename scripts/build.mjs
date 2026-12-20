@@ -144,6 +144,7 @@ function pageLinks(locale) {
   return [
     { label: n.overview, href: `/${locale}/` },
     { label: n.organism, href: `/${locale}/#organism` },
+    { label: locale.startsWith('zh') ? '相关性' : 'Correlation', href: `/${locale}/#correlation` },
     { label: n.moments, href: `/${locale}/#moments` },
     { label: n.triage || 'Triage', href: `/${locale}/#siren-triage` },
     { label: n.privacy, href: `/${locale}/#privacy` },
@@ -371,6 +372,17 @@ function renderPage(locale) {
         </div>
         ${renderOrganism(locale)}
       </header>
+      <section class="chapter" id="correlation">
+        <h2>${locale.startsWith('zh') ? '信号相关性' : 'Signal correlation'}</h2>
+        <p class="note">${htmlEscape(signalSnapshot.start.slice(0, 10))} UTC · ${locale.startsWith('zh') ? '公开快照 · 标准化趋势。相关性不代表因果关系。' : 'Public snapshot · Standardized trends. Correlation does not establish causation.'}</p>
+        <select id="signal-pair" aria-label="${locale.startsWith('zh') ? '选择信号对' : 'Signal pair'}" style="color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:12px;max-width:100%;font:inherit"></select>
+        <p id="pair-summary" aria-live="polite"></p>
+        <svg viewBox="0 0 840 254" width="100%" role="img" aria-labelledby="pair-summary" id="pair-chart"></svg>
+        <div class="ctas">
+          <a class="pill" href="https://siren.service.re8ch.com/">${locale.startsWith('zh') ? '登录查看实时图表' : 'Sign in for live charts'} →</a>
+          <a class="more" href="https://siren.service.re8ch.com/openapi.json">OpenAPI 3.1</a>
+        </div>
+      </section>
       ${moments}${triage}
       <section class="chapter">
         <h2>${htmlEscape(t.eyesTitle)}</h2>
@@ -389,6 +401,7 @@ function renderPage(locale) {
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}" defer></script>
+    <script type="module" src="/siren-explorer.mjs?v=${assetVersion}"></script>
     <script src="/organism-3d.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
@@ -474,7 +487,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stage.css', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

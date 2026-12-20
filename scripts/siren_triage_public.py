@@ -44,7 +44,7 @@ def main():
             "targets_down": share(c["targets_down"], c["targets"]),
             "always_on": share(c["always_on"], c["firing_rules"]),
         },
-        "fullVersion": "https://ops-lens.tools.re8ch.com/siren",
+        "fullVersion": "https://siren.service.re8ch.com/siren",
     }
     json.dump(out, sys.stdout, ensure_ascii=False, indent=2)
     print()
