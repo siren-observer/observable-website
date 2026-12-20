@@ -1,0 +1,27 @@
+#health{--mint:#6ee7cc;--muted:#a7b6bd;--line:#27343b;color:#eff6f7;font:15px/1.55 system-ui,sans-serif;width:min(1160px,92%);margin:auto;padding:clamp(40px,6vw,88px) 0 44px;font-variant-numeric:tabular-nums}
+#health *{box-sizing:border-box}
+#health .row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#health small,#health time{color:var(--muted);font:12px/1.6 ui-monospace,monospace}
+#health .brand{color:var(--mint);letter-spacing:3px;font:bold 13px monospace}
+#health h2{font:650 clamp(28px,4vw,46px)/1.15 system-ui;margin:12px 0 24px;letter-spacing:-.035em}
+#health h3{font:600 20px/1.4 system-ui;margin:0 0 8px}
+#health .cards,#health .panes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#health button,#health article,#health aside{background:#0d1419;border:1px solid var(--line);border-radius:16px;padding:20px;text-align:start;color:inherit;font:inherit;min-width:0}
+#health button{cursor:pointer;transition:background .15s}
+#health button:hover,#health button[aria-pressed=true]{background:#112725;border-color:var(--mint)}
+#health button:focus-visible,#health a:focus-visible{outline:3px solid #ffd28a}
+#health strong{display:block;font-size:clamp(22px,2.6vw,36px);line-height:1.25;letter-spacing:-.04em;margin:8px 0;color:#ffbd84}
+#health .panes{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);margin:12px 0}
+#health article,#health aside{padding:clamp(16px,2.4vw,30px)}
+#health p{font:inherit;color:var(--muted);margin:6px 0 18px}
+#health .track{background:#223039;border-radius:4px;height:7px;margin:6px 0 13px}
+#health .track i{display:block;background:var(--mint);border-radius:4px;height:100%}
+#health svg{display:block;width:100%;height:auto;margin:15px 0}
+#health code{display:block;font:13px/1.55 monospace;background:#050b0d;color:#b6d0d3;overflow-wrap:anywhere;padding:12px;border-radius:8px;margin:12px 0 20px}
+#health a{display:inline-block;color:var(--mint);text-decoration:none;font-weight:600}
+#health a.primary{background:var(--mint);color:#052322;padding:10px 15px;border-radius:10px}
+#health .rank{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+#health .rank b{white-space:nowrap}
+#health input{width:100%;accent-color:var(--mint)}
+@media(max-width:760px){#health .cards{grid-template-columns:1fr 1fr;gap:8px}#health .panes{grid-template-columns:1fr}#health button{padding:12px}#health{font-size:14px}}
+#health select{color:#d7f4ef;background:#141f25;border:1px solid #394e56;border-radius:8px;font:inherit;padding:6px;max-width:100%;margin-bottom:8px}
