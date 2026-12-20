@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const instance = 'https://ops-lens.tools.re8ch.com';
+const instance = 'https://siren.service.re8ch.com';
 
 async function check(url, status, expectedType) {
   const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
