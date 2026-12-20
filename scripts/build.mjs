@@ -495,7 +495,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

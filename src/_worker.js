@@ -69,6 +69,16 @@ export default {
       url.hostname = 'srn.observer';
       return Response.redirect(url.toString(), 308);
     }
+    if (url.hostname === 'srn.observer' && ['GET','HEAD'].includes(request.method) &&
+        /^\/grafana\/d\/[-_a-zA-Z0-9]{1,80}\/[-_a-zA-Z0-9]+\/?$/.test(url.pathname)) {
+      const view = await env.ASSETS.fetch(new Request(new URL('/native-view',url),{method:request.method}));
+      const headers = new Headers(view.headers);
+      headers.set('Cache-Control','private, no-store');
+      headers.set('Referrer-Policy','no-referrer');
+      headers.set('X-Frame-Options','DENY');
+      headers.set('Content-Security-Policy', "default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+      return new Response(view.body,{status:view.status,headers});
+    }
     if (request.method === 'OPTIONS' && ENDPOINTS.has(url.pathname)) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
