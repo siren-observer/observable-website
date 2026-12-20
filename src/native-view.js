@@ -45,7 +45,7 @@
   }
   button.onclick = () => {
     clear();
-    popup = window.open(origin+'/grafana/public/siren/index.html','_blank','popup,width=580,height=540');
+    popup = window.open(origin+'/grafana/public/siren/index.html?view=render-v1','_blank','popup,width=580,height=540');
     if (!popup) return fail();
     button.disabled = true;
     status.textContent = zh?'正在请求 Grafana 渲染…':'Rendering in Grafana…';
