@@ -98,9 +98,10 @@
     cards.before(nav);
     const head = el(nav,'div','','row');
     el(head,'h3',t('实时仪表盘','Live dashboards'));
-    el(head,'small','VictoriaMetrics · Grafana · '+t('需登录 Re8ch','Re8ch sign-in required'));
+    el(head,'small','VictoriaMetrics · Grafana · '+t('用 BiziOps 登录，平台面板需另行授权','Sign in with BiziOps. Platform panels require separate access.'));
     const tabs = el(nav,'div','','tabs');
     const names = {
+      'siren-re8ch-health':['租户工作负载','Tenant workloads'],
       fleet:['节点与服务','Fleet'], network:['网络','Network'], storage:['存储','Storage'],
       events:['事件','Events'], stateful:['有状态负载','Stateful'], stateless:['无状态服务','Stateless'],
       costs:['成本','Costs'], 'toolchain-sentry':['工具链与 Sentry','Toolchain & Sentry']
@@ -125,7 +126,7 @@
     }
     panel.onchange=period.onchange=link;
     for (const [id,labels] of Object.entries(names)) {
-      const d=catalog.find(item=>item.uid==='re8ch-'+id);
+      const d=catalog.find(item=>item.uid===(id.startsWith('siren-')?id:'re8ch-'+id));
       const button=el(tabs,'button',t(...labels)+' · '+d.panels.length);
       button.onclick=()=>{
         current=d;
