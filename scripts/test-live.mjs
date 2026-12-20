@@ -13,8 +13,9 @@ assert.match((await req('/auth/callback?code=123&state=invalid',{headers})).head
 assert.equal((await req('/auth/session')).status,401);
 assert.equal((await req('/auth/logout',{method:'POST',headers:{Origin:'https://other.test'}})).status,405);
 globalThis.fetch=async (url,opts)=>{
+  assert.equal(opts.redirect,'manual');
   if(url.endsWith('/token')){
-    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(opts.body.get('code_verifier')));
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URLSearchParams(opts.body).get('code_verifier')));
     assert.equal(Buffer.from(bytes).toString('base64url'),target.searchParams.get('code_challenge'));
     return Response.json({access_token:'opaque',expires_in:300});
   }
