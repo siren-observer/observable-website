@@ -85,7 +85,7 @@ function authStartUrl() {
 }
 
 function accountAuthScript() {
-  return `(async()=>{const status=document.querySelector('[data-auth-status]'),login=document.querySelector('[data-auth-login]'),logout=document.querySelector('[data-auth-logout]');status.textContent='Sign in to Siren with RE8CH';login.classList.remove('hidden');logout.classList.add('hidden');if(location.origin!=='https://srn.observer')return;const r=await fetch('/auth/session');if(!r.ok)return;const u=await r.json();status.textContent='Siren · '+u.name;document.querySelector('[data-auth-subject]').textContent=u.id.slice(0,12);login.textContent='Open Siren';login.href='/?view=charts';logout.classList.remove('hidden');logout.onclick=async e=>{e.preventDefault();await fetch('/auth/logout',{method:'POST'});location.reload()}})()`;
+  return `(async()=>{const status=document.querySelector('[data-auth-status]'),login=document.querySelector('[data-auth-login]'),logout=document.querySelector('[data-auth-logout]');status.textContent='Sign in to Siren with RE8CH';login.classList.remove('hidden');logout.classList.add('hidden');if(location.origin!=='https://srn.observer')return;const r=await fetch('/auth/session');if(!r.ok)return;const u=await r.json();status.textContent='Siren · '+u.name;for(const [k,v] of Object.entries({subject:u.id.slice(0,12),email:u.email,name:u.name,provider:'RE8CH User Hub'}))document.querySelector('[data-auth-'+k+']').textContent=v;login.textContent='Open Siren';login.href='/?view=charts';logout.classList.remove('hidden');logout.onclick=async e=>{e.preventDefault();await fetch('/auth/logout',{method:'POST'});location.reload()}})()`;
 }
 
 function alternateLinks(path = '') {
@@ -370,7 +370,7 @@ function renderPage(locale) {
       <script id="health-data"  type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
       <script defer src="/lightweight-charts-5.3.js"></script>
       <script defer src="/workspace.js?v=105"></script>
-      <script defer src="/health.js?v=109"></script>
+      <script defer src="/health.js?v=115"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>

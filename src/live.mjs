@@ -38,12 +38,16 @@ function signedOut(){
   status(params().has('error')?'登录未完成，请重新授权。':'请先登录 Siren。');
 }
 function nav(){
-  $('login').href='/auth/login?view='+view();
+  const board=params().get('board');
+  $('login').href='/auth/login?view='+view()+(board?'&board='+encodeURIComponent(board):'');
   for(const a of links) a.toggleAttribute('aria-current',new URL(a.href).searchParams.get('view')===view());
 }
 for(const a of links) a.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey)return;
-  e.preventDefault();history.pushState(null,'',a.href);nav();draw();
+  e.preventDefault();
+  const next=new URL(a.href);
+  if(uid||params().get('board'))next.searchParams.set('board',uid||params().get('board'));
+  history.pushState(null,'',next);nav();draw();
 };
 window.onpopstate=()=>{nav();draw();};
 function pin(parent,s){

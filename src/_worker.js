@@ -29,12 +29,13 @@ async function auth(request,url) {
   if (url.pathname==='/auth/login') {
     const verifier=random(),state=random();
     const view=views.includes(q.get('view'))?q.get('view'):'charts';
-    set('flow',[state,verifier,view].join('.'),600);
+    const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
+    set('flow',[state,verifier,view,board].join('.'),600);
     return go(issuer+'/oauth/authorize?'+new URLSearchParams({client_id:client,redirect_uri:callback,
       response_type:'code',scope:'openid profile email',state,code_challenge_method:'S256',code_challenge:await digest(verifier)}));
   }
   if (url.pathname==='/auth/callback') {
-    const [state,verifier,view]=(get('flow')||'').split('.');
+    const [state,verifier,view,board]=(get('flow')||'').split('.');
     set('flow','',0);
     if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
       return go('/?view=charts&error=authorization');
@@ -45,7 +46,7 @@ async function auth(request,url) {
     const {access_token,expires_in}=await token.json();
     if (!await profile(access_token)) return go('/?view='+view+'&error=profile');
     set('session',access_token,Math.min(3600,Number(expires_in)||900));
-    return go('/?view='+view);
+    return go('/?view='+view+(board?'&board='+encodeURIComponent(board):''));
   }
   if (url.pathname==='/auth/session') {
     const user=await profile(get('session'));

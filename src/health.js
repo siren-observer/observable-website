@@ -132,7 +132,7 @@
       const filtered = boards.filter(d=>(d.folder+' '+d.title+' '+d.uid).toLowerCase().includes(q));
       for (const d of filtered) {
         const a = el(results,'a');
-        a.href = (location.origin === 'https://srn.observer' ? '' : origin) + '/grafana/d/' + d.uid + '/_?orgId=' + org;
+        a.href = location.origin === 'https://srn.observer' ? '/?view=charts&board='+encodeURIComponent(d.uid) : origin+'/grafana/d/'+d.uid+'/_?orgId='+org;
         a.rel = 'noopener noreferrer';
         a.target = '_blank';
         el(a,'small',d.folder || 'Grafana');
