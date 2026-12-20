@@ -1,3 +1,59 @@
+const site='https://srn.observer';
+const issuer='https://db-rw.re8ch.com/auth/v1';
+const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
+const callback=site+'/auth/callback';
+const views=['charts','heat','corr','monster','relay'];
+const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const digest=text=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(encode);
+const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
+const cookie=(key,value,ttl)=>'__Host-srn-'+key+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+ttl;
+const secure={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'};
+async function profile(token) {
+  if (!token) return null;
+  const res=await fetch(issuer+'/oauth/userinfo',{headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store'});
+  if (!res.ok) return null;
+  const u=await res.json();
+  if (!u.sub || !u.email || u.email_verified===false) return null;
+  return {id:await digest('siren:'+issuer+':'+u.sub),email:u.email,name:u.name||u.email};
+}
+async function auth(request,url) {
+  const headers=new Headers(secure);
+  const get=key=>request.headers.get('Cookie')?.split(/;\s*/).find(v=>v.startsWith('__Host-srn-'+key+'='))?.split('=')[1];
+  const set=(key,value,ttl)=>headers.append('Set-Cookie',cookie(key,value,ttl));
+  const go=to=>{headers.set('Location',to);return new Response(null,{status:303,headers});};
+  if (url.pathname==='/auth/logout' && request.method==='POST' && request.headers.get('Origin')===site) {
+    set('session','',0);set('flow','',0);return new Response(null,{status:204,headers});
+  }
+  if (request.method!=='GET') return new Response(null,{status:405,headers});
+  const q=url.searchParams;
+  if (url.pathname==='/auth/login') {
+    const verifier=random(),state=random();
+    const view=views.includes(q.get('view'))?q.get('view'):'charts';
+    const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
+    set('flow',[state,verifier,view,board].join('.'),600);
+    return go(issuer+'/oauth/authorize?'+new URLSearchParams({client_id:client,redirect_uri:callback,
+      response_type:'code',scope:'openid profile email',state,code_challenge_method:'S256',code_challenge:await digest(verifier)}));
+  }
+  if (url.pathname==='/auth/callback') {
+    const [state,verifier,view,board]=(get('flow')||'').split('.');
+    set('flow','',0);
+    if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
+      return go('/?view=charts&error=authorization');
+    const token=await fetch(issuer+'/oauth/token',{method:'POST',redirect:'error',
+      body:new URLSearchParams({grant_type:'authorization_code',client_id:client,code_verifier:verifier,
+        redirect_uri:callback,code:q.get('code')})});
+    if (!token.ok) return go('/?view='+view+'&error=exchange');
+    const {access_token,expires_in}=await token.json();
+    if (!await profile(access_token)) return go('/?view='+view+'&error=profile');
+    set('session',access_token,Math.min(3600,Number(expires_in)||900));
+    return go('/?view='+view+(board?'&board='+encodeURIComponent(board):''));
+  }
+  if (url.pathname==='/auth/session') {
+    const user=await profile(get('session'));
+    return Response.json(user||{},{status:user?200:401,headers});
+  }
+  return new Response(null,{status:404,headers});
+}
 const PRODUCT = 'observable';
 const ENDPOINTS = new Map([
   ['/api/public/observable.json', 'observable.json'],
@@ -63,6 +119,15 @@ function jsonResponse(request, body, init = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.origin===site && url.pathname.startsWith('/auth/')) {
+      try {return await auth(request,url);}
+      catch {return new Response('Identity provider unavailable. Retry from srn.observer.',{status:503,headers:secure});}
+    }
+    if (url.origin===site && (url.pathname==='/live' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
+      const asset=await env.ASSETS.fetch(new Request(site+'/live'));
+      return new Response(asset.body,{status:asset.status,headers:{...secure,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+    }
     // Preserve API endpoints, preflight and non-navigation requests on the alias.
     if (url.hostname === 'observable.re8ch.com' && ['GET','HEAD'].includes(request.method)
         && !url.pathname.startsWith('/api/') && (request.headers.get('Accept') || '').includes('text/html')) {
