@@ -151,11 +151,31 @@ function selectBoard(){
   $('native').hidden=false;
   load();
 }
-window.addEventListener('message',e=>{
-  if(!user||!popup||e.source!==popup||e.origin!==origin)return;
+let attemptedSSO=false;
+window.addEventListener('message',async e=>{
+  if(!popup||e.source!==popup||e.origin!==origin)return;
   const d=e.data;
-  if(d==='siren.ready.v1'){waiting=false;clearTimeout(timeout);load();return;}
+  if(d==='siren.ready.v1'){
+    const source=popup;
+    try{
+      const u=await session();
+      if(source!==popup)return;
+      signedIn(u);
+      waiting=false;clearTimeout(timeout);load();
+    }catch{if(source===popup)signedOut();}
+    return;
+  }
+  if(!user)return;
   if(d?.type==='siren.live.error'){
+    if(d.reason==='access'&&!attemptedSSO&&!org){
+      attemptedSSO=true;
+      clearTimeout(timeout);waiting=false;
+      status('正在通过 RE8CH User Hub 恢复 Grafana 会话…');
+      const sso=new URL('/grafana/login/generic_oauth',origin);
+      sso.searchParams.set('redirectTo','/grafana/public/siren/index.html?view=live-v1');
+      popup.location.replace(sso.href);
+      return;
+    }
     purge();uid='';$('board').hidden=true;
     status(d.reason==='profile'?'两个登录账号或组织不匹配，请核对后重新连接。':'请在授权窗口中登录 RE8CH，或检查 Grafana 看板读取权限。');
     return;
@@ -186,10 +206,18 @@ window.addEventListener('message',e=>{
   status('组织 '+org+' · '+$('board').length+' 份授权看板 · '+d.panels.length+' 个面板 · '+new Set(samples.map(s=>s.panel)).size+' 个面板有数值 · '+(samples.length?'最新样本 '+new Date(latest*1000).toLocaleTimeString():'没有样本')+' · 30 秒刷新'+(d.failed.length?' · 部分查询失败':''));
   draw();
 });
-$('connect').onclick=()=>{
-  stop();
-  popup=window.open(origin+'/grafana/public/siren/index.html?view=live-v1','_blank','popup,width=510,height=390');
-  status(popup?'请保留授权窗口，可将它最小化。':'请允许本站打开授权窗口。');
+function connect(){
+  stop();attemptedSSO=false;
+  const target=new URL($('login').href);
+  target.searchParams.set('continue','bridge');
+  popup=window.open(target.href,'_blank','popup,width=650,height=720');
+  if(!popup){location.assign($('login').href);return;}
+  status('请在授权窗口完成 RE8CH 登录。连接后可最小化该窗口。');
+}
+$('connect').onclick=connect;
+$('login').onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+  e.preventDefault();connect();
 };
 $('logout').onclick=async()=>{
   stop();
@@ -211,10 +239,14 @@ setInterval(async()=>{
   if(uid&&popup)await load();
   else try{await session();}catch{signedOut();}
 },30000);
-nav();
-try{
-  user=await session();
+function signedIn(u){
+  user=u;
+  $('login').hidden=true;
   $('identity').textContent=user.name+' · Siren '+user.id.slice(0,8);
   $('logout').hidden=$('connect').hidden=false;
+}
+nav();
+try{
+  signedIn(await session());
   status('已通过 RE8CH 登录 Siren。连接 Grafana 后按当前组织读取数据。');
 }catch{signedOut();}
