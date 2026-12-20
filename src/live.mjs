@@ -143,7 +143,11 @@ function selectBoard(){
   purge();uid=$('board').value;
   try{pins=JSON.parse(localStorage.getItem(key())||'[]');if(!Array.isArray(pins))pins=[];}catch{pins=[];}
   $('filter').value='';
-  $('native').href=origin+'/grafana/d/'+uid+'/_?orgId='+org+'&from=now-'+$('hours').value+'h&to=now';
+  const hours=Number($('hours').value);
+  if(!/^[-_a-zA-Z0-9]{1,80}$/.test(uid)||![1,6,12,24].includes(hours)||!Number.isSafeInteger(org))return stop();
+  const target=new URL('/grafana/d/'+encodeURIComponent(uid)+'/_',origin);
+  target.search=new URLSearchParams({orgId:String(org),from:'now-'+hours+'h',to:'now'});
+  $('native').href=target.href;
   $('native').hidden=false;
   load();
 }
