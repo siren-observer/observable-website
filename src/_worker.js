@@ -10,7 +10,7 @@ const cookie=(key,value,ttl)=>'__Host-srn-'+key+'='+value+'; Path=/; Secure; Htt
 const secure={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'};
 async function profile(token) {
   if (!token) return null;
-  const res=await fetch(issuer+'/oauth/userinfo',{headers:{Authorization:'Bearer '+token},redirect:'error',cache:'no-store'});
+  const res=await fetch(issuer+'/oauth/userinfo',{headers:{Authorization:'Bearer '+token,'Cache-Control':'no-store'},redirect:'manual'});
   if (!res.ok) return null;
   const u=await res.json();
   if (!u.sub || !u.email || u.email_verified===false) return null;
@@ -39,9 +39,9 @@ async function auth(request,url) {
     set('flow','',0);
     if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
       return go('/?view=charts&error=authorization');
-    const token=await fetch(issuer+'/oauth/token',{method:'POST',redirect:'error',
+    const token=await fetch(issuer+'/oauth/token',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({grant_type:'authorization_code',client_id:client,code_verifier:verifier,
-        redirect_uri:callback,code:q.get('code')})});
+        redirect_uri:callback,code:q.get('code')}).toString()});
     if (!token.ok) return go('/?view='+view+'&error=exchange');
     const {access_token,expires_in}=await token.json();
     if (!await profile(access_token)) return go('/?view='+view+'&error=profile');
