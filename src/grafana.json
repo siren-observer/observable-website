@@ -1,0 +1,408 @@
+[
+  {
+    "uid": "re8ch-costs",
+    "path": "/grafana/d/re8ch-costs/re8ch-cost3a-book-and-dynamic-fair-value",
+    "title": "RE8CH Cost: book and dynamic fair value",
+    "panels": [
+      [
+        1,
+        "Dynamic valuation feed",
+        "stat"
+      ],
+      [
+        2,
+        "Usable fair values",
+        "stat"
+      ],
+      [
+        3,
+        "Unknown fair values",
+        "stat"
+      ],
+      [
+        4,
+        "Independent sources (minimum)",
+        "stat"
+      ],
+      [
+        5,
+        "Book vs fair monthly value",
+        "timeseries"
+      ],
+      [
+        6,
+        "Fair/book variance ratio",
+        "timeseries"
+      ],
+      [
+        7,
+        "Current node reconciliation",
+        "table"
+      ],
+      [
+        8,
+        "Unknown reason",
+        "table"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-events",
+    "path": "/grafana/d/re8ch-events/re8ch-event-stream",
+    "title": "RE8CH Event Stream",
+    "panels": [
+      [
+        1,
+        "Warning events / 5m",
+        "stat"
+      ],
+      [
+        2,
+        "Failed scheduling",
+        "stat"
+      ],
+      [
+        3,
+        "Storage warnings",
+        "stat"
+      ],
+      [
+        4,
+        "Probe failures",
+        "stat"
+      ],
+      [
+        5,
+        "Events by namespace",
+        "timeseries"
+      ],
+      [
+        6,
+        "Events by reason",
+        "timeseries"
+      ],
+      [
+        7,
+        "Recent warning event stream",
+        "logs"
+      ],
+      [
+        8,
+        "Top affected objects",
+        "table"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-fleet",
+    "path": "/grafana/d/re8ch-fleet/re8ch-fleet3a-nodes-and-services",
+    "title": "RE8CH Fleet: nodes and services",
+    "panels": [
+      [
+        1,
+        "Ready nodes",
+        "stat"
+      ],
+      [
+        2,
+        "Formal services with metrics",
+        "stat"
+      ],
+      [
+        3,
+        "Missing observability contracts",
+        "stat"
+      ],
+      [
+        4,
+        "Unavailable workloads",
+        "stat"
+      ],
+      [
+        5,
+        "Node → Pod CPU cores",
+        "table"
+      ],
+      [
+        6,
+        "Node → Pod working set",
+        "table"
+      ],
+      [
+        7,
+        "Service inventory",
+        "table"
+      ],
+      [
+        8,
+        "Workload desired vs ready",
+        "timeseries"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-network",
+    "path": "/grafana/d/re8ch-network/re8ch-network",
+    "title": "RE8CH Network",
+    "panels": [
+      [
+        1,
+        "Hubble drops / sec",
+        "stat"
+      ],
+      [
+        2,
+        "Advanced Fabric DNS failure ratio",
+        "stat"
+      ],
+      [
+        3,
+        "Cilium agents reporting",
+        "stat"
+      ],
+      [
+        4,
+        "Node interface errors / sec",
+        "stat"
+      ],
+      [
+        5,
+        "Drops by reason and namespaces",
+        "timeseries"
+      ],
+      [
+        6,
+        "Node throughput",
+        "timeseries"
+      ],
+      [
+        7,
+        "DNS request rate and readiness",
+        "timeseries"
+      ],
+      [
+        8,
+        "TCP retransmits by node",
+        "timeseries"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-stateful",
+    "path": "/grafana/d/re8ch-stateful/re8ch-stateful-workloads",
+    "title": "RE8CH Stateful workloads",
+    "panels": [
+      [
+        1,
+        "PostgreSQL instances up",
+        "stat"
+      ],
+      [
+        2,
+        "Patroni running primaries",
+        "stat"
+      ],
+      [
+        3,
+        "Unavailable StatefulSet replicas",
+        "stat"
+      ],
+      [
+        4,
+        "Stateful PVCs over 85%",
+        "stat"
+      ],
+      [
+        5,
+        "PostgreSQL transactions",
+        "timeseries"
+      ],
+      [
+        6,
+        "Database connections",
+        "timeseries"
+      ],
+      [
+        7,
+        "Replication lag by instance",
+        "timeseries"
+      ],
+      [
+        8,
+        "Stateful workload placement and readiness",
+        "table"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-stateless",
+    "path": "/grafana/d/re8ch-stateless/re8ch-stateless-services-and-functions",
+    "title": "RE8CH Stateless services and functions",
+    "panels": [
+      [
+        1,
+        "Targets up",
+        "stat"
+      ],
+      [
+        2,
+        "Request rate",
+        "stat"
+      ],
+      [
+        3,
+        "5xx ratio",
+        "stat"
+      ],
+      [
+        4,
+        "p95 latency",
+        "stat"
+      ],
+      [
+        5,
+        "RED signals by service",
+        "timeseries"
+      ],
+      [
+        6,
+        "Latency and saturation",
+        "timeseries"
+      ],
+      [
+        7,
+        "Function cold starts and concurrency",
+        "timeseries"
+      ],
+      [
+        8,
+        "Queue, retries and DLQ",
+        "timeseries"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-storage",
+    "path": "/grafana/d/re8ch-storage/re8ch-storage",
+    "title": "RE8CH Storage",
+    "panels": [
+      [
+        1,
+        "Ceph health status",
+        "stat"
+      ],
+      [
+        2,
+        "OSDs up / in",
+        "stat"
+      ],
+      [
+        3,
+        "Cluster used bytes",
+        "stat"
+      ],
+      [
+        4,
+        "Pending PVCs",
+        "stat"
+      ],
+      [
+        5,
+        "Pool utilization",
+        "timeseries"
+      ],
+      [
+        6,
+        "PVC used ratio by node/workload",
+        "table"
+      ],
+      [
+        7,
+        "Ceph client IO",
+        "timeseries"
+      ],
+      [
+        8,
+        "OSD apply/commit latency",
+        "timeseries"
+      ],
+      [
+        9,
+        "Ready node root filesystem available %",
+        "timeseries"
+      ],
+      [
+        10,
+        "Ready node root filesystem available GiB",
+        "table"
+      ],
+      [
+        11,
+        "Ready node filesystem telemetry missing",
+        "stat"
+      ],
+      [
+        12,
+        "Ready nodes below 15% root filesystem available",
+        "stat"
+      ]
+    ]
+  },
+  {
+    "uid": "re8ch-toolchain-sentry",
+    "path": "/grafana/d/re8ch-toolchain-sentry/re8ch-toolchain-c2b7-metrics-and-sentry",
+    "title": "RE8CH Toolchain · Metrics and Sentry",
+    "panels": [
+      [
+        1,
+        "Scope and correlation",
+        "text"
+      ],
+      [
+        2,
+        "HTTP requests / second",
+        "stat"
+      ],
+      [
+        3,
+        "HTTP errors / second",
+        "stat"
+      ],
+      [
+        4,
+        "Scrape availability",
+        "table"
+      ],
+      [
+        5,
+        "HTTP rate by phase and status",
+        "timeseries"
+      ],
+      [
+        6,
+        "HTTP p95 by phase",
+        "timeseries"
+      ],
+      [
+        7,
+        "Tool call rate and result",
+        "timeseries"
+      ],
+      [
+        8,
+        "Tool call p95",
+        "timeseries"
+      ],
+      [
+        9,
+        "Selected deployment identity",
+        "table"
+      ],
+      [
+        10,
+        "Correlated completion logs",
+        "logs"
+      ]
+    ]
+  }
+]

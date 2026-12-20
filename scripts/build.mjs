@@ -162,6 +162,10 @@ if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes)
 const rawOrganism = correlate(signalSnapshot);
 const rawNerves = rawOrganism.pairs.filter((p) => Math.abs(p.r) >= 0.4).length;
 const organism = applyEvidence(rawOrganism, signalEvidence);
+const dashboards = JSON.parse(readFileSync(join(sourceDir,'grafana.json'),'utf8'));
+for (const d of dashboards) {
+  if (!d.path.startsWith('/grafana/d/'+d.uid+'/') || !/^[-a-z0-9/]+$/.test(d.path)) throw Error('Invalid Grafana path');
+}
 const sirenTriage = JSON.parse(readFileSync(join(sourceDir, 'data', 'siren-triage-public.json'), 'utf8'));
 const sirenTriageCopy = {
   en: { title: 'Siren triage, one day late', lede: 'Every finding is graded by the same evidence levels before anyone is paged. Public figures are ranges for {day}, at least 24 hours old, with no names.', restarts: 'container restarts in 24 h', looping: 'workloads restarting more than 20 times', targets: 'scrape targets down', alwaysOn: 'of firing alert rules were on all day, so they are demoted to the board instead of paging', nodes: 'nodes with under 80% Ready time over 7 days', full: 'Full triage with owners and evidence (Re8ch sign-in)' },
@@ -353,7 +357,7 @@ function renderPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/health.css?v=103">
+    <link rel="stylesheet" href="/health.css?v=105">
     <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
     <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
@@ -366,10 +370,11 @@ function renderPage(locale) {
       <section id="health" aria-label="Siren">
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
       </section>
-      <script id="health-data" type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
+      <script id="grafana-data" type="application/json">${JSON.stringify(dashboards).replaceAll('<','\\u003c')}</script>
+      <script id="health-data"  type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
       <script defer src="/lightweight-charts-5.3.js"></script>
-      <script defer src="/workspace.js?v=103"></script>
-      <script defer src="/health.js?v=103"></script>
+      <script defer src="/workspace.js?v=105"></script>
+      <script defer src="/health.js?v=105"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>
