@@ -93,6 +93,52 @@
     plot.remove();
     panes.before(detail);
     panes.remove();
+    const catalog = JSON.parse(document.querySelector('#grafana-data').textContent);
+    const nav = el(root,'nav','','native');
+    cards.before(nav);
+    const head = el(nav,'div','','row');
+    el(head,'h3',t('实时仪表盘','Live dashboards'));
+    el(head,'small','VictoriaMetrics · Grafana · '+t('需登录 Re8ch','Re8ch sign-in required'));
+    const tabs = el(nav,'div','','tabs');
+    const names = {
+      fleet:['节点与服务','Fleet'], network:['网络','Network'], storage:['存储','Storage'],
+      events:['事件','Events'], stateful:['有状态负载','Stateful'], stateless:['无状态服务','Stateless'],
+      costs:['成本','Costs'], 'toolchain-sentry':['工具链与 Sentry','Toolchain & Sentry']
+    };
+    const controls = el(nav,'div','','row');
+    const panel = el(controls,'select');
+    panel.setAttribute('aria-label',t('选择面板','Select panel'));
+    const period = el(controls,'select');
+    period.setAttribute('aria-label',t('时间范围','Time range'));
+    for (const span of ['1h','6h','24h','7d']) el(period,'option',t('最近 ','Last ')+span).value=span;
+    const open = el(controls,'a','','primary');
+    open.target='_blank';
+    open.rel='noopener noreferrer';
+    let current;
+    function link() {
+      const url = new URL(current.path,'https://grafana.service.re8ch.com');
+      url.searchParams.set('from','now-'+period.value);
+      url.searchParams.set('to','now');
+      if (panel.value) url.searchParams.set('viewPanel',panel.value);
+      open.href=url.href;
+      open.textContent=panel.value?t('打开原生面板 ↗','Open panel ↗'):t('打开完整仪表盘 ↗','Open dashboard ↗');
+    }
+    panel.onchange=period.onchange=link;
+    for (const [id,labels] of Object.entries(names)) {
+      const d=catalog.find(item=>item.uid==='re8ch-'+id);
+      const button=el(tabs,'button',t(...labels)+' · '+d.panels.length);
+      button.onclick=()=>{
+        current=d;
+        for (const item of tabs.children) item.setAttribute('aria-pressed',String(item===button));
+        panel.replaceChildren();
+        el(panel,'option',t('全部面板','All panels')+' · '+d.title).value='';
+        for(const [num,title,type] of d.panels) el(panel,'option',title+' · '+type).value=num;
+        link();
+      };
+    }
+    tabs.firstChild.click();
+    const replay=el(root,'small',t('历史回放 · 公开快照','Replay · Public snapshot'));
+    cards.before(replay);
     if (window.LightweightCharts) mountWorkspace(root, cards, el, t);
   }
   show(0);

@@ -19,7 +19,7 @@ function mountWorkspace(root, cards, el, t) {
   } catch {}
   const board = el(root,'div','','board');
   cards.before(board);
-  cards.before(root.querySelector("time"));
+  cards.before(root.querySelector(".brand").parentElement.querySelector("time"));
   const bar = el(board,'div','','row toolbar');
   const stamp = el(bar,'time');
   const buttons = el(bar,'div','','tools');
