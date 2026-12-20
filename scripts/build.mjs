@@ -81,11 +81,11 @@ function accountUrl(locale) {
 }
 
 function authStartUrl() {
-  return 'https://auth.re8ch.com/#home';
+  return 'https://srn.observer/auth/login';
 }
 
 function accountAuthScript() {
-  return `(function(){var status=document.querySelector('[data-auth-status]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');if(status)status.textContent='Account and sign-in are managed by pg-identity in RE8CH User Hub';if(login){login.href='https://auth.re8ch.com/#home';login.classList.remove('hidden')}if(logout)logout.classList.add('hidden')})();`;
+  return `(async()=>{const status=document.querySelector('[data-auth-status]'),login=document.querySelector('[data-auth-login]'),logout=document.querySelector('[data-auth-logout]');status.textContent='Sign in to Siren with RE8CH';login.classList.remove('hidden');logout.classList.add('hidden');if(location.origin!=='https://srn.observer')return;const r=await fetch('/auth/session');if(!r.ok)return;const u=await r.json();status.textContent='Siren · '+u.name;document.querySelector('[data-auth-subject]').textContent=u.id.slice(0,12);login.textContent='Open Siren';login.href='/?view=charts';logout.classList.remove('hidden');logout.onclick=async e=>{e.preventDefault();await fetch('/auth/logout',{method:'POST'});location.reload()}})()`;
 }
 
 function alternateLinks(path = '') {
@@ -363,6 +363,7 @@ function renderPage(locale) {
   <body class="stage" data-product="${product.id}">
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
     <main>
+      <a style="display:block;padding:14px 5%;color:#8bd8ff;background:#101823" href="https://srn.observer/?view=charts">Siren Live ↗ · ${locale.startsWith('zh')?'实时看板 · 热力图 · 相关性 · 怪兽 · 传达':'Charts · Heatmap · Correlation · Organism · Relay'}</a>
       <section id="health" aria-label="Siren">
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
       </section>
@@ -495,7 +496,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['live.html','live.css','live.mjs','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
