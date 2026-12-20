@@ -374,7 +374,7 @@ function renderPage(locale) {
       <script id="health-data"  type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
       <script defer src="/lightweight-charts-5.3.js"></script>
       <script defer src="/workspace.js?v=105"></script>
-      <script defer src="/health.js?v=105"></script>
+      <script defer src="/health.js?v=107"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>
@@ -392,7 +392,7 @@ function renderPage(locale) {
         <p id="pair-summary" aria-live="polite"></p>
         <svg viewBox="0 0 840 254" width="100%" role="img" aria-labelledby="pair-summary" id="pair-chart"></svg>
         <div class="ctas">
-          <a class="pill" href="https://grafana.service.re8ch.com/grafana/">${locale.startsWith('zh') ? '登录查看实时图表' : 'Sign in for live charts'} →</a>
+          <a class="pill" href="https://grafana.service.re8ch.com/grafana/d/siren-re8ch-health/siren-re8ch-workload-health">${locale.startsWith('zh') ? '用 BiziOps 登录查看租户图表' : 'View tenant charts with BiziOps'} →</a>
           <a class="more" href="https://siren.service.re8ch.com/openapi.json">OpenAPI 3.1</a>
         </div>
       </section>

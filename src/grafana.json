@@ -1,5 +1,52 @@
 [
   {
+    "uid": "siren-re8ch-health",
+    "path": "/grafana/d/siren-re8ch-health/siren-re8ch-workload-health",
+    "title": "Siren · Re8ch workload health",
+    "panels": [
+      [
+        1,
+        "Ready pods",
+        "timeseries"
+      ],
+      [
+        2,
+        "Container restarts · 1h",
+        "timeseries"
+      ],
+      [
+        3,
+        "Pod phase",
+        "timeseries"
+      ],
+      [
+        4,
+        "Deployment replicas",
+        "timeseries"
+      ],
+      [
+        5,
+        "CPU requests · cores",
+        "timeseries"
+      ],
+      [
+        6,
+        "Memory requests",
+        "timeseries"
+      ],
+      [
+        7,
+        "Unavailable replicas",
+        "timeseries"
+      ],
+      [
+        8,
+        "Scrape targets",
+        "timeseries"
+      ]
+    ]
+  },
+  {
     "uid": "re8ch-costs",
     "path": "/grafana/d/re8ch-costs/re8ch-cost3a-book-and-dynamic-fair-value",
     "title": "RE8CH Cost: book and dynamic fair value",
