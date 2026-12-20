@@ -2,6 +2,8 @@ const site='https://srn.observer';
 const issuer='https://db-rw.re8ch.com/auth/v1';
 const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
 const callback=site+'/auth/callback';
+const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
+const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
 const views=['charts','heat','corr','monster','relay'];
 const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const digest=text=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(encode);
@@ -30,12 +32,14 @@ async function auth(request,url) {
     const verifier=random(),state=random();
     const view=views.includes(q.get('view'))?q.get('view'):'charts';
     const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
-    set('flow',[state,verifier,view,board].join('.'),600);
+    const mode=q.get('continue')==='bridge'?'bridge':'site';
+    if(await profile(get('session')))return go(destination(view,board,mode));
+    set('flow',[state,verifier,view,board,mode].join('.'),600);
     return go(issuer+'/oauth/authorize?'+new URLSearchParams({client_id:client,redirect_uri:callback,
       response_type:'code',scope:'openid profile email',state,code_challenge_method:'S256',code_challenge:await digest(verifier)}));
   }
   if (url.pathname==='/auth/callback') {
-    const [state,verifier,view,board]=(get('flow')||'').split('.');
+    const [state,verifier,view,board,mode]=(get('flow')||'').split('.');
     set('flow','',0);
     if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
       return go('/?view=charts&error=authorization');
@@ -46,7 +50,7 @@ async function auth(request,url) {
     const {access_token,expires_in}=await token.json();
     if (!await profile(access_token)) return go('/?view='+view+'&error=profile');
     set('session',access_token,Math.min(3600,Number(expires_in)||900));
-    return go('/?view='+view+(board?'&board='+encodeURIComponent(board):''));
+    return go(destination(view,board,mode));
   }
   if (url.pathname==='/auth/session') {
     const user=await profile(get('session'));

@@ -58,6 +58,7 @@ function sharedAssetLoader() {
   return [
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
     `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
+    `<script src="/siren-account.js?v=119" defer></script>`,
     `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
   ].join('');
 }
@@ -364,6 +365,7 @@ function renderPage(locale) {
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
     <main>
       <a style="display:block;padding:14px 5%;color:#8bd8ff;background:#101823" href="https://srn.observer/?view=charts">Siren Live ↗ · ${locale.startsWith('zh')?'实时看板 · 热力图 · 相关性 · 怪兽 · 传达':'Charts · Heatmap · Correlation · Organism · Relay'}</a>
+      <a data-siren-account style="display:inline-block;margin:8px 5%;color:#8bd8ff" href="https://srn.observer/auth/login">Sign in to Siren</a>
       <section id="health" aria-label="Siren">
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
       </section>
@@ -496,7 +498,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['live.html','live.css','live.mjs','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['siren-account.js','live.html','live.css','live.mjs','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
