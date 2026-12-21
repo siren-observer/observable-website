@@ -42,3 +42,30 @@ globalThis.fetch=(url,opts)=>url.endsWith('/token')?Response.json({access_token:
 const bridged=await req('/auth/callback?code=test&state='+state,{headers:{Cookie:start.headers.get('set-cookie').split(';')[0]}});
 assert.equal(bridged.headers.get('location'),bridge);
 assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-session')));
+// Siren views proxy: anonymous requests go without credentials and may be
+// cached; signed-in requests carry the session and are never shared.
+{
+  const seen=[];
+  globalThis.fetch=async (url,opts)=>{
+    seen.push([url,opts]);
+    const signed=!!opts.headers.Authorization;
+    return new Response(JSON.stringify({evidenceClass:signed?'authenticated':'live-anonymized',series:[]}),
+      {headers:{'Content-Type':'application/json','X-Siren-Mode':signed?'private':'public'}});
+  };
+  const anon=await req('/api/siren/views/triage?range=24h');
+  assert.equal(anon.status,200);
+  assert.equal(anon.headers.get('x-siren-mode'),'public');
+  assert.match(anon.headers.get('cache-control'),/public/);
+  assert.equal(seen[0][0],'https://siren.service.re8ch.com/v1/views/triage?range=24h');
+  assert.equal(seen[0][1].headers.Authorization,undefined);
+  const mine=await req('/api/siren/views/nodes?range=6h',{headers:{Cookie:'__Host-srn-session=opaque'}});
+  assert.equal(mine.headers.get('x-siren-mode'),'private');
+  assert.match(mine.headers.get('cache-control'),/private, no-store/);
+  assert.equal(seen[1][1].headers.Authorization,'Bearer opaque');
+  assert.equal(seen[1][1].cf,undefined);
+  assert.equal((await req('/api/siren/views/up?range=6h')).status,400);
+  assert.equal((await req('/api/siren/views/triage?range=30d')).status,400);
+  globalThis.fetch=async ()=>new Response('<html>',{status:502,headers:{'Content-Type':'text/html'}});
+  assert.equal((await req('/api/siren/views/triage')).status,503);
+}
+console.log('worker tests passed');

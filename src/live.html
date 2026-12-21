@@ -1,14 +1,13 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Siren Live · 实时观测</title><link rel="stylesheet" href="/live.css"></head>
-<body><header><a href="/zh-CN/" class="logo">◉ SIREN <b>LIVE</b></a><span id="identity">正在检查本站会话…</span><a id="login" hidden>用 RE8CH 登录</a><button id="logout" hidden>退出 Siren</button></header>
+<body><header><a href="/zh-CN/" class="logo">◉ SIREN <b>LIVE</b></a><span id="identity">正在检查本站会话…</span><a id="login" hidden>用 RE8CH 登录看真实名称</a><button id="logout" hidden>退出 Siren</button></header>
 <main>
 <nav><a href="?view=charts">指标看板</a><a href="?view=heat">热力图</a><a href="?view=corr">相关性</a><a href="?view=monster">怪兽</a><a href="?view=relay">事件传达</a></nav>
-<section class="bar"><button id="connect" hidden>连接 Grafana</button><select id="board" aria-label="看板" hidden></select>
-<select id="hours" aria-label="时间范围"><option value="1">最近 1 小时</option><option selected value="6">最近 6 小时</option><option value="12">最近 12 小时</option><option value="24">最近 24 小时</option></select>
-<button id="refresh" disabled>刷新</button><a id="native" hidden target="_blank" rel="noopener noreferrer">原生看板 ↗</a></section>
+<section class="bar"><select id="source" aria-label="数据源"><option value="signals">全集群信号</option><option value="nodes">节点</option><option value="workloads">工作负载</option></select>
+<select id="hours" aria-label="时间范围"><option value="1h">最近 1 小时</option><option selected value="6h">最近 6 小时</option><option value="24h">最近 24 小时</option><option value="7d">最近 7 天</option></select>
+<button id="refresh" disabled>刷新</button><a id="native" href="https://grafana.service.re8ch.com/grafana/dashboards" target="_blank" rel="noopener noreferrer">在 Grafana 打开 ↗</a></section>
 <div id="status" role="status"></div>
-<div id="intro"><small>SIREN OBSERVER / RE8CH</small><h1>把关注的指标放在一起</h1><p>使用 RE8CH User Hub 登录 Siren，连接当前组织的 Grafana。实时视图每 30 秒读取一次，切换分析页时保留当前看板。</p></div>
-<section id="options" hidden><input id="filter" type="search" placeholder="筛选指标或标签" aria-label="筛选指标或标签"><select id="limit" aria-label="图表数量"><option>4</option><option selected>8</option><option>12</option></select><span id="count"></span></section>
-<div id="view"></div><footer>数据由当前 Grafana 组织授权 · <a href="https://www.tradingview.com/" rel="noreferrer">TradingView Lightweight Charts™ © TradingView, Inc.</a></footer>
-</main><script src="/lightweight-charts-5.3.js"></script><script type="module" src="/live.mjs?v=121"></script></body></html>
+<section id="options"><input id="filter" type="search" placeholder="筛选指标或名称" aria-label="筛选指标或名称"><select id="limit" aria-label="图表数量"><option>4</option><option selected>8</option><option>12</option></select><span id="count"></span></section>
+<div id="view"></div><footer>线上实时数据 · 未登录时节点、命名空间、工作负载与 Pod 名称按月轮换哈希 · <a href="https://www.tradingview.com/" rel="noreferrer">TradingView Lightweight Charts™ © TradingView, Inc.</a></footer>
+</main><script src="/lightweight-charts-5.3.js"></script><script type="module" src="/live.mjs?v=123"></script></body></html>

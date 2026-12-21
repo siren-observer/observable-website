@@ -1,9 +1,24 @@
-(() => {
+(async () => {
   const root = document.querySelector('#health');
+  if (!root) return;
   const zh = document.documentElement.lang.startsWith('zh');
   const t = (cn, en) => zh ? cn : en;
-  const data = JSON.parse(document.querySelector('#health-data').textContent);
+  // The private offline renderer (scripts/private-health.mjs) embeds rows; the
+  // site itself reads the live triage view.
+  const embedded = document.querySelector('#health-data');
+  const data = embedded ? JSON.parse(embedded.textContent) : {};
   const rows = data.rows;
+  let live = null, lf = {}, lib = null;
+  if (!rows) {
+    try {
+      lib = await import('/siren-data.mjs');
+      live = await lib.fetchView('triage', '24h');
+      lf = lib.facts(live);
+    } catch { live = null; }
+  }
+  const sum = id => lib ? lib.total(lf[id]) : NaN;
+  const fmtN = v => Number.isFinite(v) ? Math.round(v).toLocaleString() : '—';
+  const pct = (a, b) => b > 0 ? Math.round(a * 100 / b) + '%' : '—';
   const val = id => rows?.find(r => r.indicator === id)?.value ?? '—';
   const time = utc => new Date(utc).toISOString().slice(0,16).replace('T',' ');
   const el = (parent, tag, text = '', cls = '') => {
@@ -16,7 +31,7 @@
   const top = el(root,'div','','row');
   el(top,'span','SIREN  /  OBSERVER','brand');
   el(top,'time',rows ? data.tenant+' · '+time(rows[0].utc)+' – '+time(rows.at(-1).utc).slice(11)+' UTC · '+t('私有快照','Private snapshot')
-    : data.day+' UTC · '+t('公开区间 · 延迟至少 24 小时','Public ranges · Delayed ≥24h'));
+    : live ? lib.modeLine(live) : t('实时数据暂不可用','Live data unavailable'));
   el(root,'h2',t('集群健康概览','Cluster health'));
   const cards = el(root,'div','','cards');
   const panes = el(root,'div','','panes');
@@ -43,10 +58,10 @@
     [t('容器重启','Restarts'),val('restarts_1h'),t('近 1h · 重启次数','Restarts in 1h'),'restarts_fixed'],
     [t('不可用副本','Unavailable replicas'),val('failed_deployments'),t('按部署 · 副本数','Replicas by deployment'),'unavailable_fixed']
   ] : [
-    [t('采集失败占比','Failed scrapes'),data.shares.targets_down,t('失败目标','Down')+' '+data.bands.targets_down],
-    [t('低就绪节点','Low availability'),data.bands.flappy_nodes,t('7 天就绪率低于 80%','Below 80% ready over 7d')],
-    [t('容器重启','Restarts'),data.bands.restarts,t('24 小时累计','24h total')],
-    [t('全天触发的告警占比','Persistent alerts'),data.shares.always_on,t('按触发规则数','Share of firing rules')]
+    [t('采集失败占比','Failed scrapes'),pct(sum('targets_total')-sum('targets_up'),sum('targets_total')),t('失败目标','Down')+' '+fmtN(sum('targets_total')-sum('targets_up'))+' / '+fmtN(sum('targets_total'))],
+    [t('低就绪节点','Low availability'),fmtN((lf.node_ready_7d||[]).filter(r=>r.value<0.8).length),t('7 天就绪率低于 80%','Below 80% ready over 7d')],
+    [t('容器重启','Restarts'),fmtN(sum('restarts_total_24h')),t('24 小时累计','24h total')],
+    [t('在响告警规则','Firing alert rules'),fmtN((lf.alerts_firing||[]).length),t('此刻在响','Firing now')]
   ];
   function ranking(metric, i) {
     const list = rows.filter(r => r.indicator === metric[3]).sort((a,b)=>b.value-a.value);
@@ -97,79 +112,16 @@
     const nav = el(root,'nav','','native');
     cards.before(nav);
     const head = el(nav,'div','','row');
-    el(head,'h3',t('我的 Grafana 看板','My Grafana dashboards'));
+    el(head,'h3',t('原生 Grafana 看板','Native Grafana dashboards'));
     const browse = el(head,'a',t('用 BiziOps 打开 Grafana ↗','Open Grafana with BiziOps ↗'));
     browse.href = origin + '/grafana/dashboards';
     browse.rel = 'noopener noreferrer';
     browse.target = '_blank';
-    const tools = el(nav,'div','','row');
-    const load = el(tools,'button',t('加载授权看板','Load my dashboards'),'primary');
-    const search = el(tools,'input');
-    search.type = 'search';
-    search.placeholder = t('搜索看板或文件夹','Search dashboards or folders');
-    search.setAttribute('aria-label',search.placeholder);
-    search.disabled = true;
-    const notice = el(nav,'small');
-    notice.setAttribute('role','status');
-    const hint = t('仅显示当前 Grafana 组织可访问的看板。切换组织后请重新加载。','Shows dashboards in your active Grafana organization. Reload after switching organizations.');
-    const results = el(nav,'div','','library');
-    let popup, timer, expiry, boards = [], org;
-    function reset() {
-      clearTimeout(timer);
-      clearTimeout(expiry);
-      popup = null;
-      boards = [];
-      search.value = '';
-      search.disabled = true;
-      results.replaceChildren();
-      notice.textContent = hint;
-    }
-    reset();
-    window.addEventListener('pagehide',reset);
-    function render() {
-      const q = search.value.trim().toLowerCase();
-      results.replaceChildren();
-      const filtered = boards.filter(d=>(d.folder+' '+d.title+' '+d.uid).toLowerCase().includes(q));
-      for (const d of filtered) {
-        const a = el(results,'a');
-        a.href = location.origin === 'https://srn.observer' ? '/?view=charts&board='+encodeURIComponent(d.uid) : origin+'/grafana/d/'+d.uid+'/_?orgId='+org;
-        a.rel = 'noopener noreferrer';
-        a.target = '_blank';
-        el(a,'small',d.folder || 'Grafana');
-        el(a,'strong',d.title+' ↗');
-      }
-      notice.textContent = t('当前组织','Current organization')+' · '+filtered.length+' / '+boards.length+' · '+t('切换组织后请重新加载','Reload after switching organizations');
-    }
-    search.oninput = render;
-    load.onclick = ()=>{
-      reset();
-      popup = window.open(origin+'/grafana/public/siren/index.html','_blank','popup,width=580,height=540');
-      if (!popup) {
-        notice.textContent = t('请允许弹窗，或直接打开 Grafana。','Allow the popup or open Grafana directly.');
-        return;
-      }
-      notice.textContent = t('正在连接 Grafana，请在弹窗中完成登录。','Connecting to Grafana. Sign in in the popup if prompted.');
-      timer = setTimeout(()=>{notice.textContent = t('若未加载，请先打开 Grafana 登录，再重试。','Open Grafana to sign in, then retry.');},20000);
-    };
-    window.addEventListener('message',event=>{
-      if (!popup || event.origin !== origin || event.source !== popup) return;
-      if (event.data === 'siren.ready.v1') {
-        popup.postMessage('siren.list.v1',origin);
-        return;
-      }
-      const data = event.data;
-      if (data?.type !== 'siren.boards.v1' || !Number.isSafeInteger(data.org) || data.org < 1 || !Array.isArray(data.boards)) return;
-      reset();
-      org = data.org;
-      boards = data.boards.filter(d=>typeof d?.uid==='string' && /^[-_a-zA-Z0-9]+$/.test(d.uid) && typeof d.title==='string' && typeof d.folder==='string');
-      search.disabled = !boards.length;
-      load.textContent = t('刷新授权看板','Refresh dashboards');
-      render();
-      expiry = setTimeout(reset, 300000);
-    });
-    const replay=el(root,'small',t('历史回放 · 公开快照','Replay · Public snapshot'));
+    const replay=el(root,'small',t('实时回放 · 最近 24 小时','Live replay · Last 24 hours'));
     cards.before(replay);
-    if (window.LightweightCharts) mountWorkspace(root, cards, el, t);
+    if (window.LightweightCharts && lib) {
+      try { mountWorkspace(root, cards, el, t, lib.toSamples(await lib.fetchView('signals', '24h')).map(s => ({...s, title: lib.metricName(s.metric)}))); } catch {}
+    }
   }
   show(0);
   const bottom=el(root,'div','','row');

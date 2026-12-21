@@ -163,10 +163,12 @@ if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes)
 const rawOrganism = correlate(signalSnapshot);
 const rawNerves = rawOrganism.pairs.filter((p) => Math.abs(p.r) >= 0.4).length;
 const organism = applyEvidence(rawOrganism, signalEvidence);
-const sirenTriage = JSON.parse(readFileSync(join(sourceDir, 'data', 'siren-triage-public.json'), 'utf8'));
+// The triage chapter is filled in the browser from the live triage view
+// (src/siren-home.mjs); the build ships only the labels.
+const sirenFull = 'https://srn.observer/?view=relay';
 const sirenTriageCopy = {
-  en: { title: 'Siren triage, one day late', lede: 'Every finding is graded by the same evidence levels before anyone is paged. Public figures are ranges for {day}, at least 24 hours old, with no names.', restarts: 'container restarts in 24 h', looping: 'workloads restarting more than 20 times', targets: 'scrape targets down', alwaysOn: 'of firing alert rules were on all day, so they are demoted to the board instead of paging', nodes: 'nodes with under 80% Ready time over 7 days', full: 'Full triage with owners and evidence (Re8ch sign-in)' },
-  'zh-CN': { title: 'Siren 值班分诊，晚一天公开', lede: '每条结论在叫人之前都按同一套证据等级分级。这里是 {day} 的区间数字，至少延迟 24 小时，不含任何名称。', restarts: '24 小时容器重启', looping: '个工作负载重启超过 20 次', targets: '采集目标掉线', alwaysOn: '的在响告警规则全天常亮，降级为看板，不叫人', nodes: '个节点 7 天 Ready 时间低于 80%', full: '完整分诊：owner 与证据（需 Re8ch 登录）' },
+  en: { title: 'Siren triage, live', lede: 'Every finding is graded by the same evidence levels before anyone is paged. Figures are live from our production cluster. Signed out, node, namespace and workload names are replaced by hashes that rotate monthly.', restarts: 'container restarts in 24 h', looping: 'workloads restarting more than 20 times', targets: 'scrape targets down', alwaysOn: 'alert rules firing now', nodes: 'nodes with under 80% Ready time over 7 days', full: 'Open live triage' },
+  'zh-CN': { title: 'Siren 值班分诊，实时', lede: '每条结论在叫人之前都按同一套证据等级分级。数字直接取自我们的生产集群，实时更新；未登录时，节点、命名空间和工作负载名称换成按月轮换的哈希。', restarts: '24 小时容器重启', looping: '个工作负载重启超过 20 次', targets: '采集目标掉线', alwaysOn: '条告警规则此刻在响', nodes: '个节点 7 天 Ready 时间低于 80%', full: '打开实时分诊' },
 };
 const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
 const corrOrder = orderByEvidence(organism.pairs, organism.series.length);
@@ -321,19 +323,20 @@ function renderPage(locale) {
         </section>` : '';
   const eyes = organismDashboards.map((d) => `<div><strong>${htmlEscape(o.dashboards[d.id] || d.id)}</strong><p>${htmlEscape(fill(t.watches, { n: d.signals.length }))} · ${htmlEscape(d.signals.map((id) => o.labels[id]).join(', '))}</p></div>`).join('');
   const st = sirenTriageCopy[locale] || sirenTriageCopy.en;
-  const sb = sirenTriage.bands;
   const triage = `
-        <section class="chapter" id="siren-triage">
+        <section class="chapter" id="siren-triage" data-siren-triage>
           <h2>${htmlEscape(st.title)}</h2>
-          <p class="lede">${htmlEscape(fill(st.lede, { day: sirenTriage.day }))}</p>
+          <p class="lede">${htmlEscape(st.lede)}</p>
+          <p class="note" data-siren-mode aria-live="polite"></p>
           <div class="figure trio">
-            <div><strong>${htmlEscape(sb.restarts)}</strong><p>${htmlEscape(st.restarts)}</p></div>
-            <div><strong>${htmlEscape(sb.looping)}</strong><p>${htmlEscape(st.looping)}</p></div>
-            <div><strong>${htmlEscape(sirenTriage.shares.targets_down)}</strong><p>${htmlEscape(st.targets)}</p></div>
-            <div><strong>${htmlEscape(sirenTriage.shares.always_on)}</strong><p>${htmlEscape(st.alwaysOn)}</p></div>
-            <div><strong>${htmlEscape(sb.flappy_nodes)}</strong><p>${htmlEscape(st.nodes)}</p></div>
+            <div><strong data-siren-fact="restarts">—</strong><p>${htmlEscape(st.restarts)}</p></div>
+            <div><strong data-siren-fact="looping">—</strong><p>${htmlEscape(st.looping)}</p></div>
+            <div><strong data-siren-fact="targets">—</strong><p>${htmlEscape(st.targets)}</p></div>
+            <div><strong data-siren-fact="firing">—</strong><p>${htmlEscape(st.alwaysOn)}</p></div>
+            <div><strong data-siren-fact="nodes">—</strong><p>${htmlEscape(st.nodes)}</p></div>
           </div>
-          <p class="note"><a href="${htmlEscape(sirenTriage.fullVersion)}" rel="nofollow">${htmlEscape(st.full)} →</a></p>
+          <ol class="siren-top" data-siren-top></ol>
+          <p class="note"><a href="${htmlEscape(sirenFull)}">${htmlEscape(st.full)} →</a></p>
         </section>`;
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
@@ -369,10 +372,10 @@ function renderPage(locale) {
       <section id="health" aria-label="Siren">
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
       </section>
-      <script id="health-data"  type="application/json">${JSON.stringify(sirenTriage).replaceAll('<', '\\u003c')}</script>
       <script defer src="/lightweight-charts-5.3.js"></script>
-      <script defer src="/workspace.js?v=105"></script>
-      <script defer src="/health.js?v=115"></script>
+      <script defer src="/workspace.js?v=123"></script>
+      <script defer src="/health.js?v=123"></script>
+      <script type="module" src="/siren-home.mjs?v=123"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>
@@ -498,7 +501,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['siren-account.js','live.html','live.css','live.mjs','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['siren-account.js', 'siren-data.mjs', 'siren-home.mjs','live.html','live.css','live.mjs','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }

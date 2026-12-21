@@ -1,6 +1,21 @@
-function mountWorkspace(root, cards, el, t) {
+// samples: live cluster signals from siren-data.mjs toSamples(signals view).
+function mountWorkspace(root, cards, el, t, samples) {
   const lib = window.LightweightCharts;
-  const data = JSON.parse(document.querySelector('[data-organism-data]').textContent);
+  const cluster = samples.filter(s => s.values.length > 1);
+  if (!cluster.length) return;
+  const times = cluster[0].values.map(v => v[0]);
+  const at = cluster.map(s => new Map(s.values));
+  const data = {
+    start: new Date(times[0] * 1000).toISOString(),
+    stepSeconds: times.length > 1 ? times[1] - times[0] : 1200,
+    points: times.length,
+    t: {labels: Object.fromEntries(cluster.map(s => [s.metric, s.title]))},
+    // Gaps carry the previous sample forward so every panel shares one index.
+    series: cluster.map((s, k) => {
+      let prev = s.values[0][1];
+      return {id: s.metric, unit: s.unit, values: times.map(x => (prev = at[k].has(x) ? at[k].get(x) : prev))};
+    }),
+  };
   const start = Date.parse(data.start) / 1000;
   const step = data.stepSeconds;
   const last = data.points - 1;
@@ -25,7 +40,7 @@ function mountWorkspace(root, cards, el, t) {
   const buttons = el(bar,'div','','tools');
   const deck = el(board,'div','','deck');
   const footer = el(board,'div','','row');
-  el(footer,'small',t('历史回放 · 20 分钟采样 · 拖动平移，滚轮缩放','Replay · 20 min samples · Drag to pan, scroll to zoom'));
+  el(footer,'small',t('实时回放 · 20 分钟采样 · 拖动平移，滚轮缩放','Live replay · 20 min samples · Drag to pan, scroll to zoom'));
   el(footer,'a','TradingView Lightweight Charts™ © TradingView, Inc.').href='https://www.tradingview.com/';
   const panels = [];
   let range = {from:0,to:last};

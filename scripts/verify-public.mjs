@@ -14,14 +14,22 @@ async function verify(surface) {
     for (const locale of ['en', 'zh-CN']) {
       const page = await check(`https://srn.observer/${locale}/`, 200, 'text/html');
       const html = await page.text();
-      assert.ok(html.includes('siren-triage') && html.includes(instance + '/siren'));
+      assert.ok(html.includes('data-siren-triage') && html.includes('/siren-home.mjs'));
     }
+    // The anonymous live view must be hashed: no IPv4 address anywhere.
+    const view = await check('https://srn.observer/api/siren/views/triage?range=24h', 200, 'application/json');
+    assert.equal(view.headers.get('x-siren-mode'), 'public');
+    const body = await view.json();
+    assert.equal(body.evidenceClass, 'live-anonymized');
+    assert.ok(!/(?:[0-9]{1,3}\.){3}[0-9]{1,3}/.test(JSON.stringify(body)));
     return;
   }
   assert.equal(surface, 'triage');
   const page = await check(instance + '/siren', 200, 'text/html');
   assert.ok((await page.text()).includes('siren-verify.js'));
   await check(instance + '/api/get_panel?id=targets', 401);
+  const live = await check(instance + '/v1/views/signals?range=6h', 200, 'application/json');
+  assert.equal((await live.json()).evidenceClass, 'live-anonymized');
   const login = await check(instance + '/login?next=/siren', 302);
   const location = new URL(login.headers.get('location'));
   assert.equal(location.origin + location.pathname, 'https://db-rw.re8ch.com/auth/v1/oauth/authorize');
