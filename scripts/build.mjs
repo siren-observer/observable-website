@@ -381,7 +381,7 @@ function renderPage(locale) {
           <p class="eyebrow">${htmlEscape(product.name)}</p>
           <h1>${lines(t.h1)}</h1>
           <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-          <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
+          <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
           ${feedback(locale, contact)}
         </div>
         ${renderOrganism(locale)}
@@ -410,7 +410,7 @@ function renderPage(locale) {
       </section>
       <section class="end">
         <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></div>
+        <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></div>
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
@@ -521,7 +521,7 @@ writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringi
 const sourceRepo = 'https://github.com/siren-observer/observability-gitops';
 writeFileSync(join(outputDir, 'llms.txt'), `# ${product.name}
 
-> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.
+Product inquiries and demos: https://re8ch.com/inquire?site=srn.observer&page=/llms.txt\n\n> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.
 
 - Website: ${siteUrl}/en/ (Simplified Chinese: ${siteUrl}/zh-CN/; all ${languages.length} languages in ${siteUrl}/sitemap.xml)
 - Product status: Public product information; operational data remains access-controlled.
