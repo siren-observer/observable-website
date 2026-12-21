@@ -32,7 +32,9 @@
       const tag = document.createElement('script');
       tag.async = true;
       tag.referrerPolicy = 'no-referrer';
-      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.ga4MeasurementId);
+      tag.src = location.hostname === 'srn.observer' && config.ga4MeasurementId === 'G-C567NVK2ZQ'
+        ? '/ga4/'
+        : 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.ga4MeasurementId);
       document.head.append(tag);
     }
 
