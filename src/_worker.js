@@ -5,6 +5,33 @@ const callback=site+'/auth/callback';
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
 const views=['charts','heat','corr','monster','relay'];
+// Every Siren page reads /api/siren/views/<view>; the worker forwards to ops-lens
+// with the visitor's session when there is one. Anonymous answers carry HMAC
+// handles only and are cached at the edge for 30 seconds.
+const sirenApi='https://siren.service.re8ch.com';
+const sirenViews=['signals','triage','nodes','workloads','alerts'];
+const sirenRanges=['1h','6h','24h','7d'];
+async function sirenView(request,url){
+  const view=url.pathname.slice('/api/siren/views/'.length);
+  const range=url.searchParams.get('range')||'6h';
+  if(request.method!=='GET'||!sirenViews.includes(view)||!sirenRanges.includes(range))
+    return Response.json({error:'unknown view'},{status:400,headers:secure});
+  const token=request.headers.get('Cookie')?.split(/;\s*/).find(v=>v.startsWith('__Host-srn-session='))?.split('=')[1];
+  const target=sirenApi+'/v1/views/'+view+'?range='+range;
+  let upstream;
+  try{
+    upstream=token
+      ?await fetch(target,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},redirect:'manual'})
+      :await fetch(target,{headers:{Accept:'application/json'},redirect:'manual',cf:{cacheTtl:30,cacheEverything:true}});
+  }catch{return Response.json({error:'view unavailable'},{status:503,headers:secure});}
+  const mode=upstream.headers.get('X-Siren-Mode')||'public';
+  if(!upstream.ok||!(upstream.headers.get('Content-Type')||'').startsWith('application/json'))
+    return Response.json({error:'view unavailable'},{status:upstream.status===400?400:503,headers:secure});
+  // A cached anonymous answer must never be mistaken for a signed-in one.
+  const shared=mode==='public'&&!token;
+  return new Response(upstream.body,{status:200,headers:{'Content-Type':'application/json; charset=utf-8','X-Siren-Mode':mode,
+    'Cache-Control':shared?'public, max-age=30':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+}
 const encode=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const digest=text=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(encode);
 const random=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
@@ -127,6 +154,7 @@ export default {
       try {return await auth(request,url);}
       catch {return new Response('Identity provider unavailable. Retry from srn.observer.',{status:503,headers:secure});}
     }
+    if (url.origin===site && url.pathname.startsWith('/api/siren/views/')) return sirenView(request,url);
     if (url.origin===site && (url.pathname==='/live' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
       const asset=await env.ASSETS.fetch(new Request(site+'/live'));
       return new Response(asset.body,{status:asset.status,headers:{...secure,'Content-Type':'text/html; charset=utf-8',
