@@ -193,5 +193,5 @@ async function load(){const d=await SOURCE.load();cache.clear();for(const k in O
 window.SIREN={plain,attrs,O,S,K,M,T,SEV,f,tm,dur,sgn,med,nm,mn,un,esc,st,title,sc,evs,evList,spark,side,go,all,lanes,colors,load};
 // the page is as tall as the window below the shared site header
 const bar=document.querySelector('re8ch-navigator');if(bar)new ResizeObserver(()=>document.documentElement.style.setProperty('--nav',bar.offsetHeight+'px')).observe(bar);
-MONSTER.badge($('logo'));SV.boot();
+LEGEND.badge($('logo'));SV.boot();
 }
