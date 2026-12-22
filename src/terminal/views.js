@@ -147,8 +147,8 @@ function frame(v,push){cur=v;LIVE.close();if(v!=='multi'&&Q.c.length){for(const 
  if(push&&route()!==v){const u=new URL(location.href);u.search='?view='+v;u.hash='';history.pushState(null,'',u)}}
 const layout=v=>{document.body.dataset.view=$('app').dataset.view=v==='heat'||v==='screen'?'explore':v};
 // every view except the live one needs the week of data first
-async function wait(v,push,fresh){frame(v,push);layout('def');$('asof').textContent='';$('v').innerHTML='<div class="wait" role="status"><canvas></canvas><p>正在读取最近 7 天的数据，大约需要 10 到 30 秒…</p></div>';MONSTER.badge($('v').querySelector('canvas'));
- try{if(fresh||!reading)reading=Z.load();await reading;ready()}catch(e){reading=null;if(cur===v&&!Z.D)$('v').innerHTML='<div class="wait" role="alert"><canvas></canvas><p>实时接口现在读不到，所以这个视图没有数据可画。</p><p><button data-reload>重试</button> <button data-nav="live">看直播页的历史回放</button></p></div>',MONSTER.badge($('v').querySelector('canvas'));return}
+async function wait(v,push,fresh){frame(v,push);layout('def');$('asof').textContent='';$('v').innerHTML='<div class="wait" role="status"><canvas></canvas><p>正在读取最近 7 天的数据，大约需要 10 到 30 秒…</p></div>';LEGEND.badge($('v').querySelector('canvas'));
+ try{if(fresh||!reading)reading=Z.load();await reading;ready()}catch(e){reading=null;if(cur===v&&!Z.D)$('v').innerHTML='<div class="wait" role="alert"><canvas></canvas><p>实时接口现在读不到，所以这个视图没有数据可画。</p><p><button data-reload>重试</button> <button data-nav="live">看直播页的历史回放</button></p></div>',LEGEND.badge($('v').querySelector('canvas'));return}
  if(cur===v)show(v,false)}
 function ready(){memo.clear();EV={};for(const e of Z.D.events)(EV[e.obj+e.type]||=[]).push(e);DAY=Math.round(86400/Z.D.step);X.i=Z.D.n-1;const mine=Z.D.mode==='private';
  Z.snap=`${mine?'已登录，显示真名':'匿名，名称是每月更换的哈希'} · 截至 ${Z.tm(Z.D0+(Z.D.n-1)*Z.D.step,1)}${Z.D.failed.length?' · '+Z.D.failed.length+' 项没有读到':''} <button data-reload>刷新</button> ${mine?'<button data-logout>退出</button>':`<a href="/auth/login?view=${cur}">登录看真名</a>`}`}
