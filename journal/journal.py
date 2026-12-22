@@ -169,7 +169,7 @@ time,code{font: .92rem monospace;direction:ltr;display:inline-block;margin-inlin
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{brand} · {title}</title><meta name="description" content="{description}">
 <link rel="canonical" href="{url}">{alternatives}
-<link rel="stylesheet" href="/updates/journal.css"><script defer src="/updates/filter.js"></script>{CHROME}</head>
+<link rel="stylesheet" href="/updates/journal.css"><script defer src="/updates/filter.js"></script>{CHROME}<script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js"></script></head>
 <body>{nav}<div class="reading"><header><a href="{home}">{brand}</a> · <a dir="ltr" href="{github}">{repo} ↗</a>
 <h1>{title}</h1><p>{sales_link(f"/updates/{lang}/")}</p><nav dir="ltr">{menu}</nav></header>
 <main><p>{summary}</p><ul>{highlights}</ul><input type="search" aria-label="{search}" placeholder="{search}"> <output aria-live="polite"></output>
