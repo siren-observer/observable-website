@@ -15,7 +15,7 @@ const sharedShellRelease = '20261219-ea8c88d';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261223-terminal-1';
+const assetVersion = '20261223-terminal-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,

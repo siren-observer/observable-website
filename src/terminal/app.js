@@ -2,6 +2,8 @@
 // Single-metric chart, event lanes, detail panel and tables. Shares its helpers with views.js and live.js.
 {
 const $=i=>document.getElementById(i), LWC=window.LightweightCharts;
+// Values read back from the page (attributes, menus) are ids; markup characters never belong in them.
+const plain=s=>String(s??'').replace(/[&<>"'`]/g,''),attrs=b=>Object.fromEntries(Object.entries(b.dataset).map(([k,v])=>[k,plain(v)]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const M={api_rps:['控制面请求','次/秒'],api_p99:['控制面 p99 延迟','ms'],cpu:['容器 CPU','核'],mem:['工作集内存','GiB'],net_rx:['网络流入','MB/s'],net_tx:['网络流出','MB/s'],disk_w:['磁盘写入','MB/s'],logs:['日志写入','行/秒'],restarts:['容器重启','次/20 分钟'],netpol:['网络策略事件','次/秒'],alerts:['在响告警','条'],node_cpu:['节点 CPU 使用率','%'],ready:['节点就绪','（1 就绪，0 未就绪）'],pod_restarts:['Pod 重启','次/小时'],pressure:['Siren 压力','（1 为警告线）']};
 const K={cluster:'全集群',node:'节点',namespace:'命名空间',workload:'工作负载',pod:'Pod',exporter:'采集端点'};
@@ -156,7 +158,7 @@ function body(){
  $('body').innerHTML=h;if($('cn'))$('cn').textContent=n}
 function all(keepRange){head();draw(keepRange===true);head();watch();side();if(['points','screen','events'].includes(S.tab)){tools();body()}}
 // ---- events
-document.addEventListener('click',e=>{const b=e.target.closest('[data-range],[data-tab],[data-kind],[data-type],[data-tog],[data-fam],[data-sort],[data-more],[data-rm],[data-close],[data-norule],[data-pair],[data-rule],[data-at],[data-ev],[data-go],[data-hit]');if(!e.target.closest('#find'))$('hits').hidden=true;if(!b||e.target.closest('details,a'))return;const d=b.dataset;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-range],[data-tab],[data-kind],[data-type],[data-tog],[data-fam],[data-sort],[data-more],[data-rm],[data-close],[data-norule],[data-pair],[data-rule],[data-at],[data-ev],[data-go],[data-hit]');if(!e.target.closest('#find'))$('hits').hidden=true;if(!b||e.target.closest('details,a'))return;const d=attrs(b);
  if(d.range){S.range=d.range;head();draw();head();if(S.tab==='points')body()}
  else if(d.tab){S.tab=d.tab;S.text='';S.page=150;dock();$('body').scrollTop=0}
  else if(d.kind){S.kind=d.kind;S.num=['','>',''];S.sort.screen=[COL[d.kind][0],-1];tools();body()}
@@ -173,8 +175,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-range],[da
  else if(d.at){const i=+d.at;chart.timeScale().setVisibleLogicalRange({from:Math.max(-1,i-24),to:Math.min(G.n+1,i+24)});const v=scale(vals([S.o,S.m],G),G)[i];if(v!=null)chart.setCrosshairPosition(v,G.t0+i*G.step,main)}
  else if(d.ev)pick(+d.ev);
  else if(d.go){const[o,m]=d.go.split('|');$('hits').hidden=true;$('q').value='';go(o,m)}});
-document.addEventListener('input',e=>{const i=e.target.id;if(i==='ft'){S.text=e.target.value;body()}if(i==='nc'||i==='no'||i==='nv'){S.num=[$('nc').value,$('no').value,$('nv').value];body()}if(i==='q')hits()});
-$('cmp').onchange=e=>{const[o,m]=e.target.value.split('|');if(m)compare(o,m)};$('mode').onchange=e=>{S.mode=e.target.value;head();draw(true)};
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='ft'){S.text=e.target.value;body()}if(i==='nc'||i==='no'||i==='nv'){S.num=[plain($('nc').value),$('no').value,plain($('nv').value)];body()}if(i==='q')hits()});
+$('cmp').onchange=e=>{const[o,m]=plain(e.target.value).split('|');if(m)compare(o,m)};$('mode').onchange=e=>{S.mode=plain(e.target.value);head();draw(true)};
 for(const k of['band','prev','dev'])$('i-'+k).onclick=()=>{S[k]=!S[k];head();draw(true)};
 $('back').onclick=()=>{const h=hist.pop();if(h){Object.assign(S,h,{ev:null});all()}};
 $('tabs').addEventListener('click',e=>{if(e.target.id==='max'){$('app').classList.toggle('max');dock();requestAnimationFrame(lanes)}if(e.target.id==='csv'){const c=cols.filter(x=>x.k),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',s=[c.map(x=>q(x.t)).join(','),...rows.map(r=>c.map(x=>q(x.k==='t'?new Date(r.t*1000).toISOString():r[x.k])).join(','))].join('\n');navigator.clipboard.writeText(s).then(()=>e.target.textContent='已复制 '+rows.length+' 行',()=>e.target.textContent='浏览器不允许复制')}});
@@ -188,7 +190,7 @@ const ro=new ResizeObserver(()=>lanes());ro.observe($('lanes'));
 async function load(){const d=await SOURCE.load();cache.clear();for(const k in O)delete O[k];D=d;RL=d.objects;for(const o of RL)O[o.id]=o;
  if(!O[S.o]||!O[S.o].series[S.m]){S.o='cluster';S.m='api_p99'}S.ev=null;S.cmp=S.cmp.filter(p=>O[p[0]]?.series[p[1]]);hist.length=0;
  Object.assign(window.SIREN,{D,RL,D0:D.t0});dock();all();setTimeout(()=>{SOURCE.associate(d);if(D===d){side();if(S.tab==='corr')body()}},400)}
-window.SIREN={O,S,K,M,T,SEV,f,tm,dur,sgn,med,nm,mn,un,esc,st,title,sc,evs,evList,spark,side,go,all,lanes,colors,load};
+window.SIREN={plain,attrs,O,S,K,M,T,SEV,f,tm,dur,sgn,med,nm,mn,un,esc,st,title,sc,evs,evList,spark,side,go,all,lanes,colors,load};
 // the page is as tall as the window below the shared site header
 const bar=document.querySelector('re8ch-navigator');if(bar)new ResizeObserver(()=>document.documentElement.style.setProperty('--nav',bar.offsetHeight+'px')).observe(bar);
 MONSTER.badge($('logo'));SV.boot();
