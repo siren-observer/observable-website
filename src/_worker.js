@@ -4,7 +4,7 @@ const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
 const callback=site+'/auth/callback';
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
-const views=['charts','heat','corr','monster','relay'];
+const views=['desk','charts','heat','corr','monster','relay'];
 // Every Siren page reads /api/siren/views/<view>; the worker forwards to ops-lens
 // with the visitor's session when there is one. Anonymous answers carry HMAC
 // handles only and are cached at the edge for 30 seconds.

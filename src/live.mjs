@@ -1,3 +1,4 @@
+import {desk,disposeDesk,resetDesk} from './desk.mjs';
 import {mountMonster} from './monster.mjs';
 import {correlate,robustZ} from './signal-correlation.mjs';
 import {fetchView,toSamples,facts,modeLine} from './siren-data.mjs';
@@ -17,6 +18,7 @@ let user=null,eye,charts=[],samples=[],alerts=null,pins=[],doc=null,request=0;
 const status=text=>$('status').textContent=text;
 const key=()=>['srn',user?.id||'anon',source()].join(':');
 function destroy(){
+  disposeDesk();
   eye?.destroy();eye=null;charts.forEach(c=>c.remove());charts=[];
   $('view').replaceChildren();$('view').className='';
 }
@@ -84,7 +86,7 @@ function corr(root,rows){
 }
 function draw(){
   const root=$('view'),mode=view();
-  if(!samples.length&&!doc)return;
+  if(!samples.length&&!doc&&mode!=='desk'){destroy();return;}
   const q=$('filter').value.trim().toLowerCase();
   const all=samples.filter(s=>s.label.toLowerCase().includes(q)).sort((a,b)=>(pins.indexOf(a.id)+1||1e5)-(pins.indexOf(b.id)+1||1e5));
   const rows=all.slice(0,Number($('limit').value));
@@ -92,6 +94,10 @@ function draw(){
   $('count').textContent=rows.length+' / '+all.length+' · ★ 优先显示 · 时间轴 UTC';
   if(mode==='monster'&&eye){eye.update(rows);return;}
   destroy();
+  if(mode==='desk'){
+    $('count').textContent=all.length+' 条信号 · UTC';
+    return desk(root,all,{add,fmt,pin,user,charts});
+  }
   if(mode==='relay')return relay(root);
   if(!rows.length)return add(root,'p','没有可用数值。可调整筛选或换一个数据源。');
   if(mode==='monster'){eye=mountMonster(root,{locale:'zh-CN'});eye.update(rows);return;}
@@ -125,11 +131,15 @@ async function load(){
     alerts=fired&&fired.map(a=>({name:a.labels.alertname+' × '+a.value,state:a.labels.severity||'firing',since:triage.generatedAt}));
     try{pins=JSON.parse(localStorage.getItem(key())||'[]');if(!Array.isArray(pins))pins=[];}catch{pins=[];}
     const latest=samples.length?Math.max(...samples.map(s=>s.values.at(-1)[0])):0;
-    status(modeLine(main,'zh-CN')+' · '+samples.length+' 条序列'+(latest?' · 最新样本 '+new Date(latest*1000).toLocaleTimeString():'')+' · 30 秒刷新'+(main.failed?.length?' · 部分查询失败':''));
+    status(modeLine(main,'zh-CN')+' · '+samples.length+' 条序列'+(latest?' · 最新样本 '+new Date(latest*1000).toLocaleTimeString():'')+(view()==='desk'?' · 手动刷新':' · 30 秒刷新')+(main.failed?.length?' · 部分查询失败':''));
     $('refresh').disabled=false;
     draw();
   }catch{
-    if(id===request)status('实时数据暂不可用，稍后自动重试。');
+    if(id===request&&view()==='desk')draw();
+    if(id===request){
+      $('refresh').disabled=false;
+      status(view()==='desk'?'实时接口暂不可用。可重试、连接 Grafana 或载入本地事件。':'实时数据暂不可用，稍后自动重试。');
+    }
   }
 }
 async function session(){
@@ -142,6 +152,7 @@ async function session(){
 async function identify(){
   const next=await session();
   const changed=(next?.id||null)!==(user?.id||null);
+  if(changed){request++;destroy();samples=[];doc=null;pins=[];resetDesk();}
   user=next;
   $('identity').textContent=user?user.name+' · 已登录，显示真实名称':'未登录 · 名称已哈希';
   $('login').hidden=!!user;$('logout').hidden=!user;
@@ -157,7 +168,7 @@ $('refresh').onclick=load;
 $('filter').oninput=draw;
 $('limit').onchange=draw;
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&await identify())load();});
-setInterval(()=>{if(!document.hidden)load();},30000);
+setInterval(()=>{if(!document.hidden && view()!=='desk')load();},30000);
 nav();
 await identify();
 load();
