@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+globalThis.window={};
+const {aligned}=await import('../src/desk.mjs');
+const points=[1,2,3,4,7,8].map(t=>[t,t]);
+assert.deepEqual(aligned(points,points).map(x=>x[0]),[1,2,3,4]);
+assert.deepEqual(aligned(points,[]),[]);
+const x=Array.from({length:96},(_,i)=>i===49?1:0);
+const signals=window.sirenVerify;
+const [ev]=signals.verifyBatch([x,x],['a','b']);
+assert.ok(ev.level<2);
+assert.ok(ev.blocked_by);
+assert.deepEqual(signals.changeBatch([{name:'constant',x:x.map(()=>0),t:x}]),[]);

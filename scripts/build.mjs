@@ -369,6 +369,7 @@ function renderPage(locale) {
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
     <main>
       <a style="display:block;padding:14px 5%;color:#8bd8ff;background:#101823" href="https://srn.observer/?view=charts">Siren Live ↗ · ${locale.startsWith('zh')?'实时看板 · 热力图 · 相关性 · 怪兽 · 传达':'Charts · Heatmap · Correlation · Organism · Relay'}</a>
+      <a style="margin:8px 5%;color:#8bd8ff" href="https://srn.observer/?view=desk">${locale.startsWith('zh')?'研究台 · 指标比较与事件回放':'Research desk · Compare signals and replay incidents'} ↗</a>
       <a data-siren-account style="display:inline-block;margin:8px 5%;color:#8bd8ff" href="https://srn.observer/auth/login">Sign in to Siren</a>
       <section id="health" aria-label="Siren">
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
@@ -502,7 +503,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['siren-account.js', 'siren-data.mjs', 'siren-home.mjs','live.html','live.css','live.mjs','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['siren-account.js', 'siren-data.mjs', 'siren-home.mjs','live.html','live.css','live.mjs','desk.mjs','siren-verify.js','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
