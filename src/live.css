@@ -22,3 +22,6 @@ article,.row{border:1px solid var(--edge);background:#121923;padding:14px;min-wi
 .desk .library{padding-top:14px;border-top:1px solid var(--edge)}
 .desk .row{gap:6px}.desk select{max-width:min(100%,230px)}.desk small,.desk .muted{color:#99aac1}
 @media(max-width:1000px){.desk{grid-template-columns:1fr}.desk .watch{max-height:160px}.desk>section{border:1px solid var(--edge)}}
+.orbit{background:radial-gradient(ellipse at center,#102d42,#080f1d 70%);padding:18px;border:1px solid var(--edge);border-radius:16px;margin:16px 0}
+.orbit canvas{display:block;width:100%;height:clamp(320px,48vw,530px);touch-action:none;cursor:grab}
+.orbit select{max-width:55%}.orbit output,time{color:var(--accent);font:13px monospace;overflow-wrap:anywhere}.orbit p{color:#96a8be}

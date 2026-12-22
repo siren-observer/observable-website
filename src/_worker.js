@@ -158,7 +158,7 @@ export default {
     if (url.origin===site && (url.pathname==='/live' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
       const asset=await env.ASSETS.fetch(new Request(site+'/live'));
       return new Response(asset.body,{status:asset.status,headers:{...secure,'Content-Type':'text/html; charset=utf-8',
-        'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+        'Content-Security-Policy':"default-src 'none'; script-src 'self' https://brand-assets.re8ch.com; style-src 'self' https://brand-assets.re8ch.com 'unsafe-inline'; img-src 'self' https://brand-assets.re8ch.com data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
     }
     // Preserve API endpoints, preflight and non-navigation requests on the alias.
     if (url.hostname === 'observable.re8ch.com' && ['GET','HEAD'].includes(request.method)
