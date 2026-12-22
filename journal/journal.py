@@ -103,7 +103,15 @@ def render(root, refresh):
         if sha not in commits or not all(row[4].get(sha) for row in languages.values()):
             raise ValueError('Incomplete milestone translations or missing evidence')
     path.mkdir(exist_ok=True)
-    (path / 'filter.js').write_text("""const input = document.querySelector('input');
+    (path / 'filter.js').write_text("""
+if (location.hostname === 'observable.re8ch.com') {
+  for (const link of document.querySelectorAll('a[href^="https://re8ch.com/inquire?site=srn.observer&"]')) {
+    const target = new URL(link.href);
+    target.searchParams.set('site', location.hostname);
+    link.href = target.href;
+  }
+}
+const input = document.querySelector('input');
 const rows = [...document.querySelectorAll('li')];
 input.addEventListener('input', () => {
   const query = input.value.trim().toLowerCase();
@@ -171,7 +179,7 @@ time,code{font: .92rem monospace;direction:ltr;display:inline-block;margin-inlin
         (locale/'index.html').write_text(page)
         if lang == 'en':
             recovery(root, nav, footer, home)
-            (path/'index.html').write_text(page)
+            (path/'index.html').write_text(page.replace(sales_link('/updates/en/'), sales_link('/updates/')))
         link = f'<p style="text-align:center;padding:1rem"><a style="color:inherit;text-decoration:underline" href="/updates/{lang}/">{title} · GitHub ↗</a></p>'
         if f'href="/updates/{lang}/"' not in html:
             if '</main>' not in html:
