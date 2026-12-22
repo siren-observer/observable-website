@@ -68,4 +68,15 @@ assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-sessio
   globalThis.fetch=async ()=>new Response('<html>',{status:502,headers:{'Content-Type':'text/html'}});
   assert.equal((await req('/api/siren/views/triage')).status,503);
 }
+// Old view links open the terminal; Grafana boards have a page of their own.
+{
+  const env={ASSETS:{fetch:r=>new Response(new URL(r.url).pathname)}};
+  const page=async path=>(await worker.fetch(new Request(base+path),env)).text();
+  for(const v of ['live','over','heat','screen','chart','multi','cal','def','charts','corr','relay','desk','monster'])
+    assert.equal(await page('/?view='+v),'/live',v);
+  assert.equal(await page('/?view=boards'),'/boards');
+  assert.equal(await page('/?view=charts&board=abc'),'/boards');
+  globalThis.fetch=authFetch;
+  assert.equal((await req('/auth/login?view=unknown',existing)).headers.get('location'),'/?view=live');
+}
 console.log('worker tests passed');

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 
 const instance = 'https://siren.service.re8ch.com';
 
+// The step under test, named in the log when it fails.
+let step = 'start';
+
 async function check(url, status, expectedType) {
+  step = new URL(url).pathname + ' ' + new URL(url).search;
   const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
   assert.equal(response.status, status);
   if (expectedType) assert.ok(response.headers.get('content-type')?.startsWith(expectedType));
@@ -14,8 +18,10 @@ async function verify(surface) {
     for (const locale of ['en', 'zh-CN']) {
       const page = await check(`https://srn.observer/${locale}/`, 200, 'text/html');
       const html = await page.text();
-      assert.ok(html.includes('data-siren-triage') && html.includes('/siren-home.mjs'));
+      assert.ok(html.includes('/?view=live'));
     }
+    const live = await check('https://srn.observer/?view=live', 200, 'text/html');
+    assert.ok((await live.text()).includes('/terminal/app.js'));
     // The anonymous live view must be hashed: no IPv4 address anywhere.
     const view = await check('https://srn.observer/api/siren/views/triage?range=24h', 200, 'application/json');
     assert.equal(view.headers.get('x-siren-mode'), 'public');
@@ -42,8 +48,8 @@ const surface = process.argv[2];
 try {
   await verify(surface);
   console.log('Public contract passed');
-} catch {
+} catch (error) {
   // Never emit response bodies, cookies or OAuth state in public Actions logs.
-  console.error('Public contract failed');
+  console.error(`Public contract failed at ${step} (${error.name})`);
   process.exitCode = 1;
 }

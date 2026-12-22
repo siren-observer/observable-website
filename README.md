@@ -19,6 +19,26 @@ npm run build
 python3 -m http.server 4182 --directory dist
 ```
 
+## Siren terminal
+
+`/?view=live` (source in `src/terminal/`) is the one place for live signals:
+live, overview, heat map, screener, single metric, multi chart, alert calendar
+and definitions. Older `view=` links open the closest of these. Its only live
+source is `/api/siren/views/*`: hashed names without a session, real names with
+one. When that API cannot be read, the live view replays the public snapshot
+`/api/public/organism.json` and says so; the other views offer a retry.
+
+`/?view=boards` (`src/boards.*`) shows the visitor's own Grafana boards through
+the signed-in bridge window.
+
+`src/terminal/qingke.woff2` is a subset of ZCOOL QingKe HuangYou under the SIL
+Open Font License (`qingke-OFL.txt`).
+
+```bash
+for t in terminal live live-bridge stream native-view; do node scripts/test-$t.mjs; done
+npm run verify:i18n
+```
+
 ## Deployment
 
 ```bash
