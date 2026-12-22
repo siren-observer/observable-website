@@ -58,7 +58,6 @@ function sharedAssetLoader() {
   return [
     `<script src="${brandAssetsBaseUrl}/UI/re8ch-product-system/v1/re8ch-product-system.js" defer></script>`,
     `<script src="${sharedShellAsset('navigator', 're8ch-navigator.js')}" defer></script>`,
-    `<script src="/siren-account.js?v=119" defer></script>`,
     `<script src="${sharedShellAsset('footer', 're8ch-footer.js')}" defer></script>`,
   ].join('');
 }
@@ -71,22 +70,6 @@ function faviconLinks() {
 
 function localeUrl(locale, path = '') {
   return `${siteUrl}/${locale}/${path}`.replace(/\/+$/, '/');
-}
-
-function accountPath(locale) {
-  return `/${locale}/account/`;
-}
-
-function accountUrl(locale) {
-  return `${siteUrl}${accountPath(locale)}`;
-}
-
-function authStartUrl() {
-  return 'https://srn.observer/auth/login';
-}
-
-function accountAuthScript() {
-  return `(async()=>{const status=document.querySelector('[data-auth-status]'),login=document.querySelector('[data-auth-login]'),logout=document.querySelector('[data-auth-logout]');status.textContent='Sign in to Siren with RE8CH';login.classList.remove('hidden');logout.classList.add('hidden');if(location.origin!=='https://srn.observer')return;const r=await fetch('/auth/session');if(!r.ok)return;const u=await r.json();status.textContent='Siren · '+u.name;for(const [k,v] of Object.entries({subject:u.id.slice(0,12),email:u.email,name:u.name,provider:'RE8CH User Hub'}))document.querySelector('[data-auth-'+k+']').textContent=v;login.textContent='Open Siren';login.href='/?view=charts';logout.classList.remove('hidden');logout.onclick=async e=>{e.preventDefault();await fetch('/auth/logout',{method:'POST'});location.reload()}})()`;
 }
 
 function alternateLinks(path = '') {
@@ -366,11 +349,10 @@ function renderPage(locale) {
   <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js"></script>
 </head>
   <body class="stage" data-product="${product.id}">
-    <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
+    <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>
     <main>
       <a style="display:block;padding:14px 5%;color:#8bd8ff;background:#101823" href="https://srn.observer/?view=charts">Siren Live ↗ · ${locale.startsWith('zh')?'实时看板 · 热力图 · 相关性 · 怪兽 · 传达':'Charts · Heatmap · Correlation · Organism · Relay'}</a>
       <a style="margin:8px 5%;color:#8bd8ff" href="https://srn.observer/?view=desk">${locale.startsWith('zh')?'研究台 · 指标比较与事件回放':'Research desk · Compare signals and replay incidents'} ↗</a>
-      <a data-siren-account style="display:inline-block;margin:8px 5%;color:#8bd8ff" href="https://srn.observer/auth/login">Sign in to Siren</a>
       <section id="health" aria-label="Siren">
         <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
       </section>
@@ -423,73 +405,13 @@ function renderPage(locale) {
 </html>`;
 }
 
-function renderAccountPage(locale) {
-  const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = [...pageLinks(locale), { label: 'Account', href: accountPath(locale) }];
-  return `<!doctype html>
-<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Account | ${product.name}</title>
-    <meta name="description" content="Shared RE8CH login and service link status for ${product.name}.">
-    <meta name="theme-color" content="#f7f9fc">
-    <link rel="canonical" href="${accountUrl(locale)}">
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
-    ${alternateLinks('account/')}
-    ${faviconLinks()}
-    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
-    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    ${sharedAssetLoader()}
-    <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:#d50c14}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
-  </head>
-  <body>
-    <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
-      <main class="account">
-        <p class="eyebrow">RE8CH Account</p>
-        <h1>${product.name} account</h1>
-        <p class="lead">Use one RE8CH login across product sites. ${product.name} uses this identity for observability access and support-scoped permissions.</p>
-        <div class="grid">
-          <section class="card">
-            <h2>Identity</h2>
-            <div class="kv">
-              <div><span>Status</span><strong data-auth-status>Checking session</strong></div>
-              <div><span>Email</span><strong data-auth-email>--</strong></div>
-              <div><span>Name</span><strong data-auth-name>--</strong></div>
-              <div><span>Provider</span><strong data-auth-provider>--</strong></div>
-              <div><span>Subject</span><strong data-auth-subject>--</strong></div>
-            </div>
-            <div class="actions">
-              <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in with RE8CH</a>
-              <button class="button hidden" data-auth-logout type="button">Sign out</button>
-            </div>
-          </section>
-          <aside class="card">
-            <h2>Service Link</h2>
-            <div class="kv">
-              <div><span>Service</span><strong>${product.id}</strong></div>
-              <div><span>Data Plane</span><strong>Public observable snapshots stay anonymous</strong></div>
-              <div><span>Access Scope</span><strong>Operational identity, support, and future service requests</strong></div>
-            </div>
-            <p class="status">This account is shared at the identity layer. Product data remains service-local.</p>
-          </aside>
-        </div>
-      </main>
-      <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    </div>
-    <script>${accountAuthScript()}</script>
-  </body>
-</html>`;
-}
-
 function renderIndex() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/en/"><title>${product.name}</title><link rel="canonical" href="${localeUrl('en')}"><link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">${alternateLinks()}${faviconLinks()}</head><body><p><a href="/en/">${product.name}</a></p></body></html>`;
 }
 
 function renderSitemap() {
   const urls = [];
-  for (const path of ['', 'account/']) {
+  for (const path of ['']) {
     const alternates = [
       ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
@@ -503,10 +425,16 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['siren-account.js', 'siren-data.mjs', 'siren-home.mjs','live.html','live.css','live.mjs','desk.mjs','siren-verify.js','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs','orbit.mjs', 'siren-data.mjs', 'siren-home.mjs','live.css','live.mjs','desk.mjs','siren-verify.js','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
+const live = readFileSync(join(sourceDir,'live.html'),'utf8')
+  .replace('<!--shell-->', ['navigator','footer'].map(name =>
+    `<link rel="stylesheet" href="${sharedShellAsset(name,'re8ch-'+name+'.css')}"><script defer src="${sharedShellAsset(name,'re8ch-'+name+'.js')}"></script>`).join(''))
+  .replace('<!--navigator-->', `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>`)
+  .replace('<!--footer-->', `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>`);
+writeFileSync(join(outputDir,'live.html'),live);
 const chartPackage = join(root, 'node_modules/lightweight-charts');
 copyFileSync(join(chartPackage,'dist/lightweight-charts.standalone.production.js'),join(outputDir,'lightweight-charts-5.3.js'));
 copyFileSync(join(chartPackage,'LICENSE'),join(outputDir,'lightweight-charts-license.txt'));
@@ -546,7 +474,7 @@ for (const [locale] of languages) {
   writeFileSync(join(localeDir, 'index.html'), renderPage(locale));
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
-  writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
+  writeFileSync(join(accountDir, 'index.html'), '<meta http-equiv="refresh" content="0;url=https://auth.re8ch.com/#home">');
 }
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);

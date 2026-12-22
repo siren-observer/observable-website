@@ -1,9 +1,9 @@
+import {stream} from './stream.mjs';
+import {orbit} from './orbit.mjs';
 import {desk,disposeDesk,resetDesk} from './desk.mjs';
 import {mountMonster} from './monster.mjs';
 import {correlate,robustZ} from './signal-correlation.mjs';
 import {fetchView,toSamples,facts,modeLine} from './siren-data.mjs';
-// Every view reads /api/siren/views/<source>. Signed in: real names. Anonymous:
-// the same live data with hashed names. No Grafana popup, no second login.
 const $=id=>document.getElementById(id);
 const add=(parent,tag,text='',cls='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
@@ -19,13 +19,21 @@ const status=text=>$('status').textContent=text;
 const origin='https://grafana.service.re8ch.com';
 let popup=null,org=null,uid='',waiting=false,timeout;
 const key=()=>popup?['srn',user?.id,org,uid].join(':'):['srn',user?.id||'anon',source()].join(':');
+let gridKey,feeds=[],following=true;
+function follow(value){
+  following=value;
+  $('follow').textContent=value?'Ⅱ 暂停跟随':'▶ 回到最新';
+  feeds.forEach(f=>f.follow(value));
+}
+$('follow').onclick=()=>follow(!following);
+follow(true);
 function destroy(){
+  gridKey=null;feeds=[];
   disposeDesk();
   eye?.destroy();eye=null;charts.forEach(c=>c.remove());charts=[];
   $('view').replaceChildren();$('view').className='';
 }
 function nav(){
-  $('login').href='/auth/login?view='+view();
   $('source').value=source();
   for(const a of links){
     const u=new URL(a.href);
@@ -50,14 +58,18 @@ function pin(parent,s){
 function plot(parent,items){
   const host=add(parent,'div','','plot'),lib=window.LightweightCharts;
   const chart=lib.createChart(host,{autoSize:true,layout:{background:{color:'#121923'},textColor:'#96a8be'},
-    grid:{vertLines:{color:'#202b39'},horzLines:{color:'#202b39'}},timeScale:{timeVisible:true,secondsVisible:false}});
+    grid:{vertLines:{color:'#202b39'},horzLines:{color:'#202b39'}},timeScale:{timeVisible:true,secondsVisible:true,rightOffset:4}});
   charts.push(chart);
   items.forEach((s,i)=>{
     const line=chart.addSeries(lib.LineSeries,{color:i?'#f8ac62':'#65dfca',lineWidth:2,priceLineVisible:false,
       priceFormat:{type:'custom',formatter:fmt,minMove:0.000001}});
+    if(items.length===1&&view()==='charts'){
+      feeds.push(stream(chart,line,parent,s,fmt,following,()=>follow(false)));
+      return;
+    }
     line.setData(s.values.map(([time,value])=>({time,value})));
   });
-  chart.timeScale().fitContent();
+  if(view()!=='charts')chart.timeScale().fitContent();
 }
 function relay(root){
   add(root,'h2','当前告警');
@@ -94,6 +106,12 @@ function draw(){
   const rows=all.slice(0,Number($('limit').value));
   $('options').hidden=mode==='relay';
   $('count').textContent=rows.length+' / '+all.length+' · ★ 优先显示 · 时间轴 UTC';
+  $('follow').hidden=mode!=='charts';
+  const key=JSON.stringify([source(),uid,$('hours').value,rows.map(r=>[r.id,r.label,pins.includes(r.id)])]);
+  if(mode==='charts'&&gridKey===key&&feeds.length===rows.length&&rows.length){
+    feeds.forEach((feed,i)=>feed.update(rows[i]));
+    return;
+  }
   if(mode==='monster'&&eye){eye.update(rows);return;}
   destroy();
   if(mode==='desk'){
@@ -102,10 +120,12 @@ function draw(){
   }
   if(mode==='relay')return relay(root);
   if(!rows.length)return add(root,'p','没有可用数值。可调整筛选或换一个数据源。');
-  if(mode==='monster'){eye=mountMonster(root,{locale:'zh-CN'});eye.update(rows);return;}
+  if(mode==='monster'){const globe=orbit(root),iris=mountMonster(root,{locale:'zh-CN'});
+    eye={update(data){globe.update(data);iris.update(data);},destroy(){globe.destroy();iris.destroy();}};
+    eye.update(rows);return;}
   if(mode==='corr')return corr(root,rows);
   if(mode==='heat')add(root,'p','最近 48 个采样 · 按各指标自身的中位数和 MAD 标准化，蓝色偏低，橙色偏高。','muted');
-  else root.className='grid';
+  else {root.className='grid';gridKey=key;}
   for(const s of rows){
     const box=add(root,mode==='heat'?'div':'article','',mode==='heat'?'row':'');
     const bar=mode==='heat'?box:add(box,'div','','bar');pin(bar,s);
@@ -159,8 +179,7 @@ async function identify(){
   const changed=(next?.id||null)!==(user?.id||null);
   if(changed){stop();resetDesk();}
   user=next;
-  $('identity').textContent=user?user.name+' · 已登录，显示真实名称':'未登录 · 名称已哈希';
-  $('login').hidden=!!user;$('logout').hidden=!user;
+  $('logout').hidden=!user;
   return changed;
 }
 function purge(){
@@ -181,14 +200,12 @@ async function checkedSession(){
   return u;
 }
 function signedOut(){
-  stop();resetDesk();user=null;
-  $('identity').textContent='登录已过期';$('login').hidden=false;$('logout').hidden=true;
+  stop();resetDesk();user=null;$('logout').hidden=true;
   status('请重新登录 UserHub。');
 }
 function signedIn(u){
   user=u;
-  $('identity').textContent=u.name+' · 已登录';
-  $('login').hidden=true;$('logout').hidden=false;
+  $('logout').hidden=false;
 }
 async function readBoard(){
   if(!user||waiting||!popup)return;
@@ -275,18 +292,13 @@ function connect(){
   stop();attemptedSSO=false;$('disconnect').hidden=false;
   if($('hours').value==='7d')$('hours').value='24h';
   $('hours').querySelector('[value="7d"]').disabled=true;
-  const target=new URL($('login').href,location.href);
+  const target=new URL('/auth/login?view='+view(),location.href);
   target.searchParams.set('continue','bridge');
   popup=window.open(target.href,'_blank','popup,width=650,height=720');
   if(!popup){stop();status('浏览器阻止了登录窗口，请允许本站弹窗后重新连接。');return;}
   status('请在授权窗口完成 RE8CH 登录。连接后可最小化该窗口。');
 }
 $('connect').onclick=connect;
-$('login').onclick=e=>{
-  if(e.ctrlKey||e.metaKey||e.shiftKey)return;
-  e.preventDefault();connect();
-};
-
 $('board').onchange=selectBoard;
 $('disconnect').onclick=()=>{stop();load();};
 window.addEventListener('pagehide',()=>{stop();resetDesk();});
