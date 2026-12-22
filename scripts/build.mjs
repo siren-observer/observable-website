@@ -147,8 +147,6 @@ if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes)
 const rawOrganism = correlate(signalSnapshot);
 const rawNerves = rawOrganism.pairs.filter((p) => Math.abs(p.r) >= 0.4).length;
 const organism = applyEvidence(rawOrganism, signalEvidence);
-// The triage chapter is filled in the browser from the live triage view
-// (src/siren-home.mjs); the build ships only the labels.
 const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
 const corrOrder = orderByEvidence(organism.pairs, organism.series.length);
 const organismOrder = ['heart', 'skin', 'ear'];
