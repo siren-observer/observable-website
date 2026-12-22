@@ -15,7 +15,7 @@ const sharedShellRelease = '20261219-ea8c88d';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261205-organism-1';
+const assetVersion = '20261223-terminal-2';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -123,14 +123,15 @@ function homeFor(locale) {
   return brandName({ ...homeCopy.en, title: `Siren | ${shortTitle}`, description: heroLead, h1: [heroTitle], lead: heroLead, leadStrong: '' });
 }
 
+// The China site is static files only, so it opens the page by its file name.
+const liveHref = isChina ? '/live.html' : '/?view=live';
 function pageLinks(locale) {
   const n = homeFor(locale).nav;
   return [
     { label: n.overview, href: `/${locale}/` },
     { label: n.organism, href: `/${locale}/#organism` },
-    { label: locale.startsWith('zh') ? '相关性' : 'Correlation', href: `/${locale}/#correlation` },
+    { label: 'Live', href: liveHref },
     { label: n.moments, href: `/${locale}/#moments` },
-    { label: n.triage || 'Triage', href: `/${locale}/#siren-triage` },
     { label: n.privacy, href: `/${locale}/#privacy` },
   ];
 }
@@ -146,13 +147,6 @@ if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes)
 const rawOrganism = correlate(signalSnapshot);
 const rawNerves = rawOrganism.pairs.filter((p) => Math.abs(p.r) >= 0.4).length;
 const organism = applyEvidence(rawOrganism, signalEvidence);
-// The triage chapter is filled in the browser from the live triage view
-// (src/siren-home.mjs); the build ships only the labels.
-const sirenFull = 'https://srn.observer/?view=relay';
-const sirenTriageCopy = {
-  en: { title: 'Siren triage, live', lede: 'Every finding is graded by the same evidence levels before anyone is paged. Figures are live from our production cluster. Signed out, node, namespace and workload names are replaced by hashes that rotate monthly.', restarts: 'container restarts in 24 h', looping: 'workloads restarting more than 20 times', targets: 'scrape targets down', alwaysOn: 'alert rules firing now', nodes: 'nodes with under 80% Ready time over 7 days', full: 'Open live triage' },
-  'zh-CN': { title: 'Siren 值班分诊，实时', lede: '每条结论在叫人之前都按同一套证据等级分级。数字直接取自我们的生产集群，实时更新；未登录时，节点、命名空间和工作负载名称换成按月轮换的哈希。', restarts: '24 小时容器重启', looping: '个工作负载重启超过 20 次', targets: '采集目标掉线', alwaysOn: '条告警规则此刻在响', nodes: '个节点 7 天 Ready 时间低于 80%', full: '打开实时分诊' },
-};
 const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
 const corrOrder = orderByEvidence(organism.pairs, organism.series.length);
 const organismOrder = ['heart', 'skin', 'ear'];
@@ -305,22 +299,6 @@ function renderPage(locale) {
           ${r ? `<p class="figure big"><span>r = ${r}</span></p><p class="note">${htmlEscape(fill(t.strongestNote, { a: label(top.a), b: label(top.b) }))}</p>` : ''}
         </section>` : '';
   const eyes = organismDashboards.map((d) => `<div><strong>${htmlEscape(o.dashboards[d.id] || d.id)}</strong><p>${htmlEscape(fill(t.watches, { n: d.signals.length }))} · ${htmlEscape(d.signals.map((id) => o.labels[id]).join(', '))}</p></div>`).join('');
-  const st = sirenTriageCopy[locale] || sirenTriageCopy.en;
-  const triage = `
-        <section class="chapter" id="siren-triage" data-siren-triage>
-          <h2>${htmlEscape(st.title)}</h2>
-          <p class="lede">${htmlEscape(st.lede)}</p>
-          <p class="note" data-siren-mode aria-live="polite"></p>
-          <div class="figure trio">
-            <div><strong data-siren-fact="restarts">—</strong><p>${htmlEscape(st.restarts)}</p></div>
-            <div><strong data-siren-fact="looping">—</strong><p>${htmlEscape(st.looping)}</p></div>
-            <div><strong data-siren-fact="targets">—</strong><p>${htmlEscape(st.targets)}</p></div>
-            <div><strong data-siren-fact="firing">—</strong><p>${htmlEscape(st.alwaysOn)}</p></div>
-            <div><strong data-siren-fact="nodes">—</strong><p>${htmlEscape(st.nodes)}</p></div>
-          </div>
-          <ol class="siren-top" data-siren-top></ol>
-          <p class="note"><a href="${htmlEscape(sirenFull)}">${htmlEscape(st.full)} →</a></p>
-        </section>`;
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
@@ -340,7 +318,6 @@ function renderPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/health.css?v=109">
     <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
     <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
@@ -351,41 +328,22 @@ function renderPage(locale) {
   <body class="stage" data-product="${product.id}">
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>
     <main>
-      <a style="display:block;padding:14px 5%;color:#8bd8ff;background:#101823" href="https://srn.observer/?view=charts">Siren Live ↗ · ${locale.startsWith('zh')?'实时看板 · 热力图 · 相关性 · 怪兽 · 传达':'Charts · Heatmap · Correlation · Organism · Relay'}</a>
-      <a style="margin:8px 5%;color:#8bd8ff" href="https://srn.observer/?view=desk">${locale.startsWith('zh')?'研究台 · 指标比较与事件回放':'Research desk · Compare signals and replay incidents'} ↗</a>
-      <section id="health" aria-label="Siren">
-        <noscript><a href="#siren-triage">Siren · ${htmlEscape(st.title)}</a></noscript>
-      </section>
-      <script defer src="/lightweight-charts-5.3.js"></script>
-      <script defer src="/workspace.js?v=123"></script>
-      <script defer src="/health.js?v=123"></script>
-      <script type="module" src="/siren-home.mjs?v=123"></script>
       <header class="hero">
         <div class="hero-copy">
           <p class="eyebrow">${htmlEscape(product.name)}</p>
           <h1>${lines(t.h1)}</h1>
           <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-          <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
+          <div class="ctas"><a class="pill" href="${liveHref}">Siren Live</a><a class="more" href="https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
           ${feedback(locale, contact)}
         </div>
         ${renderOrganism(locale)}
       </header>
-      <section class="chapter" id="correlation">
-        <h2>${locale.startsWith('zh') ? '信号相关性' : 'Signal correlation'}</h2>
-        <p class="note">${htmlEscape(signalSnapshot.start.slice(0, 10))} UTC · ${locale.startsWith('zh') ? '公开快照 · 标准化趋势。相关性不代表因果关系。' : 'Public snapshot · Standardized trends. Correlation does not establish causation.'}</p>
-        <select id="signal-pair" aria-label="${locale.startsWith('zh') ? '选择信号对' : 'Signal pair'}" style="color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:12px;max-width:100%;font:inherit"></select>
-        <p id="pair-summary" aria-live="polite"></p>
-        <svg viewBox="0 0 840 254" width="100%" role="img" aria-labelledby="pair-summary" id="pair-chart"></svg>
-        <div class="ctas">
-          <a class="pill" href="https://grafana.service.re8ch.com/grafana/dashboards">${locale.startsWith('zh') ? '用 BiziOps 查看已授权看板' : 'View my dashboards with BiziOps'} →</a>
-          <a class="more" href="https://siren.service.re8ch.com/openapi.json">OpenAPI 3.1</a>
-        </div>
-      </section>
-      ${moments}${triage}
+      ${moments}
       <section class="chapter">
         <h2>${htmlEscape(t.eyesTitle)}</h2>
         <p class="lede">${htmlEscape(t.eyesLead)}</p>
         <div class="figure trio">${eyes}</div>
+        <div class="ctas"><a class="more" href="https://srn.observer/?view=boards">Grafana</a></div>
       </section>
       <section class="chapter paper" id="privacy">
         <h2>${htmlEscape(t.privacyTitle)}</h2>
@@ -399,7 +357,6 @@ function renderPage(locale) {
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}" defer></script>
-    <script type="module" src="/siren-explorer.mjs?v=${assetVersion}"></script>
     <script src="/organism-3d.js?v=${assetVersion}" defer></script>
   </body>
 </html>`;
@@ -425,16 +382,24 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stream.mjs','orbit.mjs', 'siren-data.mjs', 'siren-home.mjs','live.css','live.mjs','desk.mjs','siren-verify.js','monster.mjs','signal-correlation.mjs','native-view.html', 'native-view.js', 'stage.css', 'health.css', 'health.js', 'workspace.js', 'siren-explorer.mjs', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'stage.css', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
-const live = readFileSync(join(sourceDir,'live.html'),'utf8')
-  .replace('<!--shell-->', ['navigator','footer'].map(name =>
-    `<link rel="stylesheet" href="${sharedShellAsset(name,'re8ch-'+name+'.css')}"><script defer src="${sharedShellAsset(name,'re8ch-'+name+'.js')}"></script>`).join(''))
-  .replace('<!--navigator-->', `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>`)
-  .replace('<!--footer-->', `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>`);
-writeFileSync(join(outputDir,'live.html'),live);
+mkdirSync(join(outputDir, 'terminal'));
+for (const file of ['app.css', 'app.js', 'views.js', 'live.js', 'monster.js', 'data.mjs', 'qingke.woff2', 'qingke-OFL.txt']) {
+  copyFileSync(join(sourceDir, 'terminal', file), join(outputDir, 'terminal', file));
+}
+for (const [source, target] of [['terminal/index.html', 'live.html'], ['boards.html', 'boards.html']]) {
+  writeFileSync(join(outputDir, target), readFileSync(join(sourceDir, source), 'utf8')
+    .replaceAll('__V__', assetVersion)
+    .replaceAll('__SITE__', isChina ? 'https://srn.observer' : '')
+    .replace('<!--icons-->', faviconLinks())
+    .replace('<!--shell-->', ['navigator','footer'].map(name =>
+      `<link rel="stylesheet" href="${sharedShellAsset(name,'re8ch-'+name+'.css')}"><script defer src="${sharedShellAsset(name,'re8ch-'+name+'.js')}"></script>`).join(''))
+    .replace('<!--navigator-->', `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>`)
+    .replace('<!--footer-->', `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>`));
+}
 const chartPackage = join(root, 'node_modules/lightweight-charts');
 copyFileSync(join(chartPackage,'dist/lightweight-charts.standalone.production.js'),join(outputDir,'lightweight-charts-5.3.js'));
 copyFileSync(join(chartPackage,'LICENSE'),join(outputDir,'lightweight-charts-license.txt'));

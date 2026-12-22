@@ -4,7 +4,9 @@ const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
 const callback=site+'/auth/callback';
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
-const views=['desk','charts','heat','corr','monster','relay'];
+// The second line is the previous pages; the terminal maps them to a view.
+const views=['live','over','heat','screen','chart','multi','cal','def','boards',
+  'desk','charts','corr','monster','relay'];
 // Every Siren page reads /api/siren/views/<view>; the worker forwards to ops-lens
 // with the visitor's session when there is one. Anonymous answers carry HMAC
 // handles only and are cached at the edge for 30 seconds.
@@ -57,7 +59,7 @@ async function auth(request,url) {
   const q=url.searchParams;
   if (url.pathname==='/auth/login') {
     const verifier=random(),state=random();
-    const view=views.includes(q.get('view'))?q.get('view'):'charts';
+    const view=views.includes(q.get('view'))?q.get('view'):'live';
     const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
     const mode=q.get('continue')==='bridge'?'bridge':'site';
     if(await profile(get('session')))return go(destination(view,board,mode));
@@ -69,7 +71,7 @@ async function auth(request,url) {
     const [state,verifier,view,board,mode]=(get('flow')||'').split('.');
     set('flow','',0);
     if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
-      return go('/?view=charts&error=authorization');
+      return go('/?view=live&error=authorization');
     const token=await fetch(issuer+'/oauth/token',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({grant_type:'authorization_code',client_id:client,code_verifier:verifier,
         redirect_uri:callback,code:q.get('code')}).toString()});
@@ -155,10 +157,12 @@ export default {
       catch {return new Response('Identity provider unavailable. Retry from srn.observer.',{status:503,headers:secure});}
     }
     if (url.origin===site && url.pathname.startsWith('/api/siren/views/')) return sirenView(request,url);
-    if (url.origin===site && (url.pathname==='/live' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
-      const asset=await env.ASSETS.fetch(new Request(site+'/live'));
+    if (url.origin===site && (url.pathname==='/live' || url.pathname==='/boards' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
+      // A link that names a Grafana board always means the board page.
+      const boards=url.pathname==='/boards'||url.searchParams.get('view')==='boards'||url.searchParams.has('board');
+      const asset=await env.ASSETS.fetch(new Request(site+(boards?'/boards':'/live')));
       return new Response(asset.body,{status:asset.status,headers:{...secure,'Content-Type':'text/html; charset=utf-8',
-        'Content-Security-Policy':"default-src 'none'; script-src 'self' https://brand-assets.re8ch.com; style-src 'self' https://brand-assets.re8ch.com 'unsafe-inline'; img-src 'self' https://brand-assets.re8ch.com data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+        'Content-Security-Policy':"default-src 'none'; script-src 'self' https://brand-assets.re8ch.com; style-src 'self' https://brand-assets.re8ch.com 'unsafe-inline'; img-src 'self' https://brand-assets.re8ch.com data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
     }
     // Preserve API endpoints, preflight and non-navigation requests on the alias.
     if (url.hostname === 'observable.re8ch.com' && ['GET','HEAD'].includes(request.method)

@@ -9,13 +9,13 @@ function node(){
 }
 function get(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);}
 get('hours').value='6h';get('limit').value='8';
-const ctx=vm.createContext({URL,URLSearchParams,location:{search:'?view=charts',href:'https://srn.observer/?view=charts'},
+const ctx=vm.createContext({URL,URLSearchParams,location:{search:'?view=boards',href:'https://srn.observer/?view=boards'},
   window:{open:()=>popup,addEventListener:(k,f)=>events[k]=f},
   document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){},createElement:node},
   fetch:async()=>({ok:true,json:async()=>({id:'a',email:'a@example.org',name:'A'})}),
-  fetchView:async()=>{throw Error('503')},setTimeout(){},clearTimeout(){},setInterval(){},
-  disposeDesk(){},resetDesk(){},Option:function(){},localStorage:{getItem:()=>null}});
-const src=readFileSync(new URL('../src/live.mjs',import.meta.url),'utf8').replace(/^import .*$/gm,'');
+  setTimeout(){},clearTimeout(){},setInterval(){},
+  Option:function(){},localStorage:{getItem:()=>null}});
+const src=readFileSync(new URL('../src/boards.mjs',import.meta.url),'utf8').replace(/^import .*$/gm,'');
 const test=await vm.runInContext('(async()=>{'+src+'\nreturn {samples:()=>samples,ready:()=>waiting};})()',ctx);
 const tick=()=>new Promise(r=>setImmediate(r));
 await tick();
