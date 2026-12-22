@@ -1,4 +1,6 @@
 const site='https://srn.observer';
+// The alias answers the same data; its pages and sign-in move to the main site.
+const alias='https://observable.re8ch.com';
 const issuer='https://db-rw.re8ch.com/auth/v1';
 const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
 const callback=site+'/auth/callback';
@@ -156,7 +158,7 @@ export default {
       try {return await auth(request,url);}
       catch {return new Response('Identity provider unavailable. Retry from srn.observer.',{status:503,headers:secure});}
     }
-    if (url.origin===site && url.pathname.startsWith('/api/siren/views/')) return sirenView(request,url);
+    if ([site,alias].includes(url.origin) && url.pathname.startsWith('/api/siren/views/')) return sirenView(request,url);
     if (url.origin===site && (url.pathname==='/live' || url.pathname==='/boards' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
       // A link that names a Grafana board always means the board page.
       const boards=url.pathname==='/boards'||url.searchParams.get('view')==='boards'||url.searchParams.has('board');
@@ -165,7 +167,7 @@ export default {
         'Content-Security-Policy':"default-src 'none'; script-src 'self' https://brand-assets.re8ch.com; style-src 'self' https://brand-assets.re8ch.com 'unsafe-inline'; img-src 'self' https://brand-assets.re8ch.com data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
     }
     // Preserve API endpoints, preflight and non-navigation requests on the alias.
-    if (url.hostname === 'observable.re8ch.com' && ['GET','HEAD'].includes(request.method)
+    if (url.origin === alias && ['GET','HEAD'].includes(request.method)
         && !url.pathname.startsWith('/api/') && (request.headers.get('Accept') || '').includes('text/html')) {
       url.hostname = 'srn.observer';
       return Response.redirect(url.toString(), 308);

@@ -6,7 +6,7 @@ const instance = 'https://siren.service.re8ch.com';
 let step = 'start';
 
 async function check(url, status, expectedType) {
-  step = new URL(url).pathname + ' ' + new URL(url).search;
+  step = new URL(url).host + new URL(url).pathname + new URL(url).search;
   const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
   assert.equal(response.status, status);
   if (expectedType) assert.ok(response.headers.get('content-type')?.startsWith(expectedType));
@@ -23,11 +23,13 @@ async function verify(surface) {
     const live = await check('https://srn.observer/?view=live', 200, 'text/html');
     assert.ok((await live.text()).includes('/terminal/app.js'));
     // The anonymous live view must be hashed: no IPv4 address anywhere.
-    const view = await check('https://srn.observer/api/siren/views/triage?range=24h', 200, 'application/json');
-    assert.equal(view.headers.get('x-siren-mode'), 'public');
-    const body = await view.json();
-    assert.equal(body.evidenceClass, 'live-anonymized');
-    assert.ok(!/(?:[0-9]{1,3}\.){3}[0-9]{1,3}/.test(JSON.stringify(body)));
+    for (const host of ['srn.observer', 'observable.re8ch.com']) {
+      const view = await check(`https://${host}/api/siren/views/triage?range=24h`, 200, 'application/json');
+      assert.equal(view.headers.get('x-siren-mode'), 'public');
+      const body = await view.json();
+      assert.equal(body.evidenceClass, 'live-anonymized');
+      assert.ok(!/(?:[0-9]{1,3}\.){3}[0-9]{1,3}/.test(JSON.stringify(body)));
+    }
     return;
   }
   assert.equal(surface, 'triage');
