@@ -63,6 +63,17 @@ assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-sessio
   assert.match(mine.headers.get('cache-control'),/private, no-store/);
   assert.equal(seen[1][1].headers.Authorization,'Bearer opaque');
   assert.equal(seen[1][1].cf,undefined);
+  // The alias reads the same source, and never sends the browser's Origin on.
+  const other='https://observable.re8ch.com';
+  const same=await worker.fetch(new Request(other+'/api/siren/views/triage?range=24h',{headers:{Origin:other}}),{});
+  assert.equal(same.status,200);
+  assert.equal(seen[2][0],seen[0][0]);
+  assert.deepEqual(Object.keys(seen[2][1].headers),['Accept']);
+  for(const path of ['/','/?view=live','/auth/login?view=live']){
+    const moved=await worker.fetch(new Request(other+path,{headers:{Accept:'text/html'}}),{});
+    assert.equal(moved.status,308);
+    assert.equal(moved.headers.get('location'),base+path);
+  }
   assert.equal((await req('/api/siren/views/up?range=6h')).status,400);
   assert.equal((await req('/api/siren/views/triage?range=30d')).status,400);
   globalThis.fetch=async ()=>new Response('<html>',{status:502,headers:{'Content-Type':'text/html'}});
