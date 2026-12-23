@@ -1,5 +1,6 @@
-/* Siren look, shared by the home page and the data page: black sky, crimson light, four panes of glass. */
-@font-face{font-family:"ZCOOL QingKe HuangYou";src:url(/terminal/qingke.woff2) format("woff2");font-display:swap}
+/* Siren look, shared by the home page and the data page: black sky, crimson light, four panes of glass.
+   Browsers keep the font for hours: raise its ?v= here and in terminal/index.html whenever the file changes. */
+@font-face{font-family:"ZCOOL QingKe HuangYou";src:url(/terminal/qingke.woff2?v=2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--bg:#050106;--p:#12060b;--p2:#241017;--edge:#3d1a23;--ink:#fff3ec;--mut:#d3aca6;--acc:#ffd21f;--sel:#3d1018;--crit:#ff5a4c;--warn:#ffb020;--s0:#3aa2ff;--s1:#ff6a5e;--s2:#2ed47c;--s3:#ffd21f;--big:"ZCOOL QingKe HuangYou","PingFang SC",sans-serif}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 button,input,select{font:inherit;color:inherit;background:var(--p2);border:1px solid var(--edge);border-radius:5px;padding:4px 9px;min-height:28px}
