@@ -60,7 +60,7 @@ function scene(dt){const c=$('lvmain'),W=c.clientWidth,H=c.clientHeight,r=Math.m
   let lo=1/0,hi=-1/0;for(const p of[...vis,tip]){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}if(lo>=0&&lo<hi*.6)lo=0;const pad=(hi-lo)*.1||Math.abs(hi)*.05||1;lo=lo===0?0:lo-pad;hi+=pad;y=S.y[k]||=[lo,hi];const u=mixUp();y[0]+=(lo-y[0])*u;y[1]+=(hi-y[1])*u;Y=v=>T+(y[1]-v)/(y[1]-y[0])*(floor-T);pts=[...vis,...(gap?[tip]:[])];
   for(const e of S.ev)if(e.big&&e.t>=t0&&e.t<=t1&&(e.k==='alert'||e.k===k)){const i=lastAt(a,e.t),p=a[i],q=a[i+1];if(!p)continue;const v=q?p[1]+(q[1]-p[1])*(e.t-p[0])/(q[0]-p[0]):p[1];pins.push({e,x:X(e.t),y:Y(v)})}}}
  // asleep, on its feet while something critical is firing, fully awake for a new severe change or when touched
- const alarm=S.fire.some(f=>f[1]==='critical'),news=S.ev.find(e=>e.big&&e.t<=t1&&e.c!=='ok'),fresh=news&&t1-news.t<75,goal=fresh||now()<S.poke?1:alarm?.58:0;if(still){S.life.up=goal;S.life.hit=null}else LEGEND.step(S.life,goal,dt);
+ const alarm=S.fire.some(f=>f[1]==='critical'),news=S.ev.find(e=>e.big&&e.t<=t1&&e.c!=='ok'),fresh=news&&t1-news.t<75,goal=fresh||now()<S.poke?1:alarm?.58:0;if(still){S.life.up=goal;S.life.hit=null}else LEGEND.step(S.life,S.quick?1:goal,S.quick?dt*6:dt);
  const tx=tip?X(tip[0]):0,ty=tip?Y(tip[1]):0,aim=S.hover!=null?[S.hover*E,ty]:[tx,ty],dx=aim[0]-cx,dy=aim[1]-top-U*230,dl=Math.hypot(dx,dy)||1;if(still)S.look=[-1,0];else{S.look[0]+=(dx/dl-S.look[0])*.15;S.look[1]+=(dy/dl-S.look[1])*.15}
  const chart=plug=>{if(!tip)return;x.setTransform(r,0,0,r,0,0);const px=plug[0]/r,py=plug[1]/r;
   x.save();x.beginPath();x.rect(0,0,E+1,H);x.clip();x.lineJoin='round';x.lineCap='round';
@@ -76,7 +76,7 @@ function scene(dt){const c=$('lvmain'),W=c.clientWidth,H=c.clientHeight,r=Math.m
   const w=px-tx,sag=Math.max(ty,py)+U*46,B=[[tx,ty],[tx+w*.35,sag],[tx+w*.65,sag],[px,py]];x.lineCap='round';x.beginPath();x.moveTo(...B[0]);x.bezierCurveTo(...B[1],...B[2],...B[3]);x.strokeStyle=ink;x.lineWidth=9;x.stroke();x.strokeStyle=LINE[hu];x.lineWidth=3.5;x.stroke();
   if(beat>0){const q=1-beat,b=i=>(1-q)**3*B[0][i]+3*(1-q)**2*q*B[1][i]+3*(1-q)*q*q*B[2][i]+q**3*B[3][i],g=x.createRadialGradient(b(0),b(1),0,b(0),b(1),22);g.addColorStop(0,'#fff');g.addColorStop(.3,LINE[hu]);g.addColorStop(1,LINE[hu]+'00');x.fillStyle=g;x.fillRect(b(0)-22,b(1)-22,44,44)}
   x.fillStyle=ink;x.beginPath();x.arc(tx,ty,9,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(tx,ty,4.5,0,7);x.fill()};
- x.setTransform(1,0,0,1,0,0);const at=LEGEND.draw(x,CAST[S.who],{W:c.width,H:c.height,top:top*r,t:still?2.6:performance.now()/1000,up:S.life.up,hit:S.life.hit,beat:beat>0&&beat<.35?beat/.35:0,look:S.look,still,cx:cx/W,chart}).map(v=>v/r);x.setTransform(r,0,0,r,0,0);
+ x.setTransform(1,0,0,1,0,0);const at=LEGEND.draw(x,CAST[S.who],{W:c.width,H:c.height,top:top*r,t:still?2.6:performance.now()/1000,up:S.life.up,hit:S.life.hit,beat:beat>0&&beat<.35?beat/.35:0,look:S.look,still,cx:cx/W,chart}).map(v=>v/r);S.eye=[at[0],at[1]+U*12,U*(CAST[S.who].id==='tower'?58:70)];x.setTransform(r,0,0,r,0,0);
  // reading aids sit in front of the film: three levels, a few clock marks, and the exact sample under the pointer
  x.font='13px Inter,"PingFang SC",system-ui,sans-serif';if(tip){x.textAlign='left';const box=document.querySelector('.lvtop'),under=S.words||(box?box.offsetTop+box.offsetHeight:0),raw=(y[1]-y[0])/3,m=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(n=>n*m).find(n=>n>=raw);for(let v=Math.ceil(y[0]/st)*st;v<=y[1];v+=st){const q=Y(v);if(q>floor+1)continue;const l=Z.f(+v.toPrecision(6));x.strokeStyle='#fff3ec1c';x.lineWidth=1;x.beginPath();x.moveTo(0,q);x.lineTo(E,q);x.stroke();if(q-20<under)continue;x.lineWidth=4;x.strokeStyle='#050106cc';x.strokeText(l,14,q-6);x.fillStyle='#f3cfc4';x.fillText(l,14,q-6)}
   const span=[60,120,300,600,900,1200].find(n=>n/S.win*E>(slim?90:150))||1800;x.textAlign='center';x.lineWidth=4;x.strokeStyle='#050106cc';for(let t=Math.ceil(t0/span)*span;t<t1;t+=span){const q=X(t),l=clock(t).slice(0,5);if(q>30&&q<E-20){x.strokeText(l,q,H-14);x.fillStyle='#f3cfc4';x.fillText(l,q,H-14)}}}
@@ -87,7 +87,7 @@ function scene(dt){const c=$('lvmain'),W=c.clientWidth,H=c.clientHeight,r=Math.m
 function spark(c,k){const W=c.clientWidth,H=c.clientHeight,r=devicePixelRatio||1,a=S.data[k];if(!W||!a?.length)return;if(c.width!==Math.round(W*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);const t1=edge(),t0=t1-S.win,v=a.slice(Math.max(0,lastAt(a,t0)),lastAt(a,t1)+1);if(v.length<2)return;const lo=Math.min(...v.map(p=>p[1])),hi=Math.max(...v.map(p=>p[1]));x.beginPath();v.forEach((p,i)=>x[i?'lineTo':'moveTo']((p[0]-t0)/S.win*W,hi>lo?H-5-(p[1]-lo)/(hi-lo)*(H-10):H/2));x.strokeStyle=getComputedStyle(c).color;x.lineWidth=3;x.lineJoin='round';x.stroke()}
 let slow=0;
 // 30 frames a second are enough for a film; a machine that cannot keep up gets fewer pixels
-function frame(){if(!S.on)return;S.raf=calm.matches?setTimeout(frame,1000):requestAnimationFrame(frame);const n=performance.now(),dt=n-S.drawn;if(dt<30||!$('lvmain'))return;S.drawn=n;if(dt<400){S.pace+=(dt-S.pace)*.05;if(S.pace>60&&S.sharp>1){S.sharp=1;S.pace=0}}
+function frame(){if(!S.on)return;S.raf=calm.matches?setTimeout(frame,1000):requestAnimationFrame(frame);const n=performance.now(),dt=n-S.drawn;if(dt<30||S.rest||!$('lvmain'))return;S.drawn=n;if(dt<400){S.pace+=(dt-S.pace)*.05;if(S.pace>60&&S.sharp>1){S.sharp=1;S.pace=0}}
  if(S.rep&&S.frozen==null&&now()-DELAY>S.rep.base+(snap.points-1)*60)rewind();scene(Math.min(dt,100)/1000);S.jump=false;if(now()-slow>.25){slow=now();text()}}
 function text(){const box=document.querySelector('.intro');S.words=box&&getComputedStyle(box).position==='absolute'?box.offsetTop+box.offsetHeight+10:0;const t=edge(),live=S.frozen==null&&!S.pan,newest=Math.max(0,...Object.values(S.data).map(a=>a.at(-1)?.[0]||0)),late=!S.rep&&newest&&newest<now()-DELAY,k=S.focus,g=groupOf(k),s=stat(k,t),h=S.rep?S.rep.step/60:1;
  $('lvdot').className=live&&!late&&!S.rep&&newest?'live':'';$('lvdot').textContent=!newest?L.dot.wait:S.rep&&live?L.dot.replay:late&&live?L.dot.late:live?L.dot.live:S.frozen!=null?L.dot.paused:L.dot.back;$('lvgo').hidden=live;$('lvpause').textContent=S.frozen!=null?L.resume:L.pause;$('lvclock').textContent=(S.rep?new Date(real(t)*1000).toISOString().slice(5,10)+' ':'')+clock(t)+' UTC';
@@ -125,6 +125,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lv],[data-
  else if(d.lt){if(Z.M[d.lk])pick(d.lk);S.pan=Math.max(0,Math.min(room(),head()-(+d.lt+S.win*.3)));S.jump=true}
  else if(d.lv==='drawer'){const o=$('lvdrawer').hidden;$('lvdrawer').hidden=!o;$('lvmore').setAttribute('aria-expanded',o)}
  else if(d.lv==='pause')S.frozen=S.frozen==null?head():null;else if(d.lv==='go'){S.frozen=null;S.pan=0;S.jump=true}else if(d.lv==='retry')connect()});
+// for home.js: where the mouth is, stop drawing while another screen shows, and wake up at once
+window.LIVE={eye:()=>S.eye&&[...S.eye],rest:v=>{S.rest=v},wake:v=>{S.quick=v}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.on)connect()});
 open();
 }

@@ -23,7 +23,8 @@ python3 -m http.server 4182 --directory dist
 
 `/<locale>/` is one page in one look: the live scene (`src/terminal/live.js`,
 text in `live-copy.mjs`), the moments read as one body (`src/organism-3d.js`)
-and the invitation. When the live API cannot be read, the scene replays the
+and the invitation. Each is a full screen, and `src/home.js` plays the cut
+between them; without scripts they stack. When the live API cannot be read, the scene replays the
 public snapshot `/api/public/organism.json` and says so. `/?view=live` moves to
 this page in the reader's language.
 
