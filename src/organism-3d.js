@@ -860,10 +860,9 @@
   canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('pointerleave', () => { if (!selected && hover) { hover = null; restorePanel(); draw(); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  // Wheel zoom only once the view is active (clicked or focused) or on a trackpad
-  // pinch (ctrlKey), so scrolling past the section never gets trapped.
+  // Only a trackpad pinch (ctrlKey) zooms; a plain wheel always turns the page.
   canvas.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey && document.activeElement !== canvas) return;
+    if (!e.ctrlKey) return;
     e.preventDefault();
     cam.zoom = Math.max(0.55, Math.min(4, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
     target = null;
