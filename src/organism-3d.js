@@ -21,11 +21,11 @@
 
   // ---------- palette ----------
   const ORGAN = {
-    heart: { rgb: [255, 59, 74], label: t.organs.heart },
-    skin: { rgb: [245, 169, 127], label: t.organs.skin },
-    ear: { rgb: [150, 132, 255], label: t.organs.ear },
+    heart: { rgb: [255, 106, 94], label: t.organs.heart },
+    skin: { rgb: [255, 210, 31], label: t.organs.skin },
+    ear: { rgb: [58, 162, 255], label: t.organs.ear },
   };
-  const STITCH = [255, 214, 140];
+  const STITCH = [255, 243, 236];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
   // ---------- scene ----------
@@ -156,7 +156,7 @@
 
   function drawBackground() {
     const c = project([0, 0, 0]);
-    const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], Math.max(W, H) * 0.75);
+    const g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], Math.min(W, H) * 0.5);
     g.addColorStop(0, 'rgba(70, 8, 16, 0.55)');
     g.addColorStop(0.35, 'rgba(18, 6, 14, 0.35)');
     g.addColorStop(1, 'rgba(3, 4, 9, 0)');
@@ -223,7 +223,7 @@
       ctx.fillText(ORGAN[organ].label[0].toUpperCase(), lp[0], lp[1]);
       ctx.font = '11px Inter, ui-sans-serif, system-ui, sans-serif';
       ctx.fillStyle = `rgba(148,163,184,${lit ? 0.75 : 0.3})`;
-      if (W > 640) ctx.fillText(ORGAN[organ].label[1], lp[0], lp[1] + 15);
+      if (W > 640 && f && lit) ctx.fillText(ORGAN[organ].label[1], lp[0], lp[1] + 15);
       ctx.restore();
       ctx.globalAlpha = 1;
     });

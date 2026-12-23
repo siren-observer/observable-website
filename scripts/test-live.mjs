@@ -79,12 +79,16 @@ assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-sessio
   globalThis.fetch=async ()=>new Response('<html>',{status:502,headers:{'Content-Type':'text/html'}});
   assert.equal((await req('/api/siren/views/triage')).status,503);
 }
-// Old view links open the terminal; Grafana boards have a page of their own.
+// Old view links open the data page or the live home; Grafana boards have a page of their own.
 {
   const env={ASSETS:{fetch:r=>new Response(new URL(r.url).pathname)}};
   const page=async path=>(await worker.fetch(new Request(base+path),env)).text();
-  for(const v of ['live','over','heat','screen','chart','multi','cal','def','charts','corr','relay','desk','monster'])
+  for(const v of ['over','heat','screen','chart','multi','cal','def','corr','relay','desk'])
     assert.equal(await page('/?view='+v),'/live',v);
+  for(const v of ['live','charts','monster'])for(const [lang,to] of [['zh-CN,zh;q=0.9','/zh-CN/'],['zh-TW','/zh-TW/'],['ja','/ja/'],['de','/en/'],['','/en/']]){
+    const moved=await worker.fetch(new Request(base+'/?view='+v,{headers:{'Accept-Language':lang}}),env);
+    assert.equal(moved.status,302);assert.equal(moved.headers.get('location'),to);
+  }
   assert.equal(await page('/?view=boards'),'/boards');
   assert.equal(await page('/?view=charts&board=abc'),'/boards');
   globalThis.fetch=authFetch;

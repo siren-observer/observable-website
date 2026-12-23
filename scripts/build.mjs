@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { correlate, orderByEvidence, applyEvidence } from '../src/signal-correlation.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
 import { homeCopy } from '../src/home-copy.mjs';
+import { liveCopyFor } from '../src/terminal/live-copy.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
@@ -15,7 +16,7 @@ const sharedShellRelease = '20261223-4779fdd';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261223-terminal-3';
+const assetVersion = '20261223-onepage-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -120,19 +121,17 @@ function brandName(value) {
 function homeFor(locale) {
   if (homeCopy[locale]) return brandName(homeCopy[locale]);
   const [shortTitle, heroTitle, heroLead] = localized[locale];
-  return brandName({ ...homeCopy.en, title: `Siren | ${shortTitle}`, description: heroLead, h1: [heroTitle], lead: heroLead, leadStrong: '' });
+  return brandName({ ...homeCopy.en, title: `Siren | ${shortTitle}`, description: heroLead, h1: [heroTitle], lead: heroLead });
 }
 
-// The China site is static files only, so it opens the page by its file name.
-const liveHref = isChina ? '/live.html' : '/?view=live';
+// The China site is static files only: it plays the snapshot at home and links to the main site for the rest.
+const dataHref = `${isChina ? 'https://srn.observer' : ''}/?view=over`;
 function pageLinks(locale) {
   const n = homeFor(locale).nav;
   return [
-    { label: n.overview, href: `/${locale}/` },
-    { label: n.organism, href: `/${locale}/#organism` },
-    { label: 'Live', href: liveHref },
+    { label: n.live, href: `/${locale}/` },
     { label: n.moments, href: `/${locale}/#moments` },
-    { label: n.privacy, href: `/${locale}/#privacy` },
+    { label: n.data, href: dataHref },
   ];
 }
 
@@ -222,6 +221,7 @@ function renderOrganism(locale) {
   const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: JSON.stringify(product.name).slice(1, -1) });
   const t = JSON.parse(o);
   const gap = organismGap(locale);
+  const { events } = organism;
   const top = organism.pairs[0];
   const label = (k) => t.labels[organism.series[k].id];
   const date = signalSnapshot.start.slice(0, 10);
@@ -251,54 +251,38 @@ function renderOrganism(locale) {
     const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
     return `<button type="button" class="o-chip o-moment" data-organism-focus="event:${i}" aria-pressed="false"><i class="sw stitch"></i>${hhmm}<span>${e.hits.length}</span></button>`;
   }).join('');
-  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-label="${htmlEscape(t.nav)}">
-          <div class="wrap">
-            <div class="organism-tools"><p class="organism-attention" data-organism-attention aria-live="polite"></p><span class="o-tool-buttons"><button class="o-mode" type="button" data-organism-layout data-label-organ="${htmlEscape(t.layoutOrgan)}" data-label-corr="${htmlEscape(t.layoutCorr)}" aria-pressed="false" hidden>${htmlEscape(t.layoutCorr)}</button><button class="o-mode" type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></span></div>
-            <div class="organism-stage" data-organism-stage>
-              <canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas>
-              <div class="organism-zoom">
-                <button type="button" data-organism-action="zoom-in" aria-label="${htmlEscape(t.zoomIn)}">+</button>
-                <button type="button" data-organism-action="zoom-out" aria-label="${htmlEscape(t.zoomOut)}">−</button>
-                <button type="button" data-organism-action="reset" aria-label="${htmlEscape(t.reset)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
-              </div>
-            </div>
-            <figure class="organism-2d">${organismSvg(t)}${organismMatrix(t)}</figure>
-            <div class="organism-panel" data-organism-panel>
-              <div class="o-intro"><p class="big">${htmlEscape(summary)}</p><p>${htmlEscape(strongest)}</p><p class="o-evidence">${htmlEscape(evidenceLine)}</p></div>
-              <p class="o-hint">${htmlEscape(t.hint)}</p>
-            </div>
-            <div class="organism-chips">
-              ${organChips}
-              <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.eyesHead)}</span>${dashChips}</div>
-              <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.chips)}</span>${momentChips}</div>
-            </div>
-            <ul class="organism-legend">
-              <li><i class="sw stitch"></i>${htmlEscape(t.legendStitch)}</li>
-              <li><i class="sw nerve"></i>${htmlEscape(t.legendNerve)}</li>
-            </ul>
-            <p class="organism-source">${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
-          </div>
-          <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
-        </section>`;
+  const home = homeFor(locale);
+  const title = events.length ? home.momentsTitle.map((line) => organismFill(line, { n: events.length, gap })) : [t.summaryNone];
+  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-labelledby="moments">
+        <div class="say"><h2 id="moments" dir="auto">${title.map(htmlEscape).join('<br>')}</h2>${events.length ? `<p dir="auto">${htmlEscape(home.momentsLead)}</p>` : ''}</div>
+        <div class="organism-stage" data-organism-stage><canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas></div>
+        <figure class="organism-2d">${organismSvg(t)}</figure>
+        <div class="o-moments" role="group" aria-label="${htmlEscape(t.chips)}">${momentChips}</div>
+        <div class="organism-panel" data-organism-panel><p class="o-hint">${htmlEscape(t.hint)}</p></div>
+        <details class="o-how">
+          <summary>${htmlEscape(home.how)}</summary>
+          <p>${htmlEscape(summary)}</p><p>${htmlEscape(strongest)} ${htmlEscape(evidenceLine)}</p>
+          <div class="organism-chips">${organChips}<div class="o-chip-group"><span class="o-chip-head">${htmlEscape(t.eyesHead)}</span>${dashChips}</div></div>
+          <p class="o-tools"><button type="button" data-organism-layout data-label-organ="${htmlEscape(t.layoutOrgan)}" data-label-corr="${htmlEscape(t.layoutCorr)}" aria-pressed="false" hidden>${htmlEscape(t.layoutCorr)}</button><button type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></p>
+          ${organismMatrix(t)}
+          <p>${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
+        </details>
+        <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
+      </section>`;
+}
+
+// The live scene reads its words from the page; metric names are the ones the organism uses.
+function liveCopy(locale) {
+  const live = liveCopyFor(locale);
+  return JSON.stringify({ ...live, names: { ...organismCopyFor(locale).labels, alerts: live.alerts } }).replaceAll('<', '\\u003c');
 }
 
 function renderPage(locale) {
   const t = homeFor(locale);
-  const o = organismCopyFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const lines = (parts) => parts.map(htmlEscape).join('<br>');
-  const fill = organismFill;
-  const top = organism.pairs[0];
-  const r = top && top.level >= 1 ? `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)} · L${top.level}` : '';
-  const label = (k) => o.labels[organism.series[k].id];
   const contact = `mailto:contact@re8ch.com?subject=${encodeURIComponent(product.emailSubject)}`;
-  const moments = organism.events.length >= 2 ? `
-        <section class="chapter" id="moments">
-          <h2>${lines(t.momentsTitle.map((line) => fill(line, { n: organism.events.length, gap: organismGap(locale) })))}</h2>
-          <p class="lede">${htmlEscape(t.momentsLead)}</p>
-          ${r ? `<p class="figure big"><span>r = ${r}</span></p><p class="note">${htmlEscape(fill(t.strongestNote, { a: label(top.a), b: label(top.b) }))}</p>` : ''}
-        </section>` : '';
-  const eyes = organismDashboards.map((d) => `<div><strong>${htmlEscape(o.dashboards[d.id] || d.id)}</strong><p>${htmlEscape(fill(t.watches, { n: d.signals.length }))} · ${htmlEscape(d.signals.map((id) => o.labels[id]).join(', '))}</p></div>`).join('');
+  const inquire = `https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/`;
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
@@ -318,8 +302,8 @@ function renderPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
-    <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/theme.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/home.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
@@ -329,35 +313,22 @@ function renderPage(locale) {
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>
     <main>
       <header class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">${htmlEscape(product.name)}</p>
-          <h1>${lines(t.h1)}</h1>
-          <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-          <div class="ctas"><a class="pill" href="${liveHref}">Siren Live</a><a class="more" href="https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
-          ${feedback(locale, contact)}
-        </div>
-        ${renderOrganism(locale)}
+        <div class="intro"><h1>${lines(t.h1)}</h1><p>${htmlEscape(t.lead)}</p><a class="cta" href="${inquire}">${htmlEscape(t.contact)}</a></div>
+        <div id="v"><noscript>${htmlEscape(t.noscript)}</noscript></div>
       </header>
-      ${moments}
-      <section class="chapter">
-        <h2>${htmlEscape(t.eyesTitle)}</h2>
-        <p class="lede">${htmlEscape(t.eyesLead)}</p>
-        <div class="figure trio">${eyes}</div>
-        <div class="ctas"><a class="more" href="https://srn.observer/?view=boards">Grafana</a></div>
-      </section>
-      <section class="chapter paper" id="privacy">
-        <h2>${htmlEscape(t.privacyTitle)}</h2>
-        <p class="lede">${htmlEscape(t.privacyLead)} <b>${htmlEscape(t.privacyStrong)}</b></p>
-        <div class="figure trio">${t.privacy.map(([h, p]) => `<div><strong>${htmlEscape(h)}</strong><p>${htmlEscape(p)}</p></div>`).join('')}</div>
-      </section>
+      ${renderOrganism(locale)}
       <section class="end">
-        <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/">${htmlEscape(t.contact)}</a><a class="more" href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></div>
+        <canvas id="endscene" aria-hidden="true"></canvas>
+        <div class="say"><h2 dir="auto">${lines(t.finalTitle)}</h2><p id="privacy" dir="auto">${htmlEscape(t.privacy)}</p>
+        <a class="cta" href="${inquire}">${htmlEscape(t.contact)}</a>
+        <p class="links"><a href="${dataHref}">${htmlEscape(t.data)}</a><a href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></p>
+        ${feedback(locale, contact)}</div>
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}-journey" defer></script>
-    <script src="/organism-3d.js?v=${assetVersion}" defer></script>
+    <script type="application/json" id="live-copy">${liveCopy(locale)}</script>
+    ${['terminal/base.js', 'terminal/data.mjs', 'terminal/legend.js', 'terminal/live.js', 'organism-3d.js', 'home.js'].map((f) => `<script ${f.endsWith('.mjs') ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
   </body>
 </html>`;
 }
@@ -382,12 +353,12 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'stage.css', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'home.css', 'home.js', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
 mkdirSync(join(outputDir, 'terminal'));
-for (const file of ['app.css', 'app.js', 'views.js', 'live.js', 'legend.js', 'data.mjs', 'qingke.woff2', 'qingke-OFL.txt']) {
+for (const file of ['app.css', 'base.js', 'app.js', 'views.js', 'live.js', 'legend.js', 'data.mjs', 'qingke.woff2', 'qingke-OFL.txt']) {
   copyFileSync(join(sourceDir, 'terminal', file), join(outputDir, 'terminal', file));
 }
 for (const [source, target] of [['terminal/index.html', 'live.html'], ['boards.html', 'boards.html']]) {
@@ -476,12 +447,12 @@ function feedback(locale, mail) {
   };
   const [title, ask, bug, email] = labels[locale] || labels.en;
   const community = 'https://github.com/siren-observer/observability-gitops';
-  return `<details style="margin:1rem auto;text-align:center;font-size:1rem;line-height:1.5">
-    <summary style="cursor:pointer;padding:.6rem;color:var(--accent)">${title}</summary>
-    <div style="display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;justify-content:center">
-      <a class="more" href="${community}/discussions">${ask} · GitHub ↗</a>
-      <a class="more" href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
-      <a class="more" href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
+  return `<details class="feedback">
+    <summary>${title}</summary>
+    <div class="links">
+      <a href="${community}/discussions">${ask} · GitHub ↗</a>
+      <a href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
+      <a href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
     </div>
   </details>`;
 }
