@@ -7,6 +7,7 @@
 const $=i=>document.getElementById(i),L=JSON.parse($('live-copy').textContent),fill=(t,v)=>t.replace(/\{(\w+)\}/g,(_,k)=>v[k]??'');
 const Z={...window.BASE,M:L.names,mn:m=>L.names[m]||m,un:m=>L.units[m]||''};
 const DELAY=170,BACK=90*60,POLL=30000;let STEP=60;
+const e=Z.esc; // the copy is plain text, so everything put into markup goes through this
 const S={on:false,rep:null,data:{},alerts:{},ev:[],focus:'api_rps',win:900,last:{},pan:0,frozen:null,hover:null,y:{},timer:0,raf:0,got:0,err:'',shown:'',who:0,life:LEGEND.life(),poke:0,cut:0,words:0,picked:false,sharp:1.5,drawn:0,pace:0};
 const now=()=>Date.now()/1000,calm=matchMedia('(prefers-reduced-motion: reduce)');
 const head=()=>S.frozen??now()-DELAY,edge=()=>head()-S.pan;
@@ -94,25 +95,25 @@ function text(){const box=document.querySelector('.intro');S.words=box&&getCompu
  S.fire=Object.entries(S.alerts).map(([n,a])=>{const ts=Object.keys(a.v).map(Number).filter(q=>q<=t);return[n.replace(/^Re8ch/,''),a.sev,ts.length?a.v[Math.max(...ts)]:0]}).filter(q=>q[2]).sort((p,q)=>(q[1]==='critical')-(p[1]==='critical')||q[2]-p[2]);
  $('lv').dataset.hue=hue(k);$('lvname').textContent=Z.mn(k);$('lvval').textContent=s?Z.f(s.v):'—';$('lvunit').textContent=Z.un(k);
  $('lvline').textContent=!s?L.listening:Math.abs(s.z)>=3&&s.d!=null?fill(s.v>s.m?L.high:L.low,{h,d:Math.abs(s.d).toFixed(0)+'%'}):fill(L.normal,{h});
- const chips=has(g),ck=chips.join()+k+S.picked;if($('lvchips').dataset.k!==ck){$('lvchips').dataset.k=ck;$('lvchips').innerHTML=S.picked&&chips.length>1?chips.map(m=>`<button data-lf="${m}" aria-pressed="${m===k}">${Z.mn(m)}</button>`).join(''):''}
+ const chips=has(g),ck=chips.join()+k+S.picked;if($('lvchips').dataset.k!==ck){$('lvchips').dataset.k=ck;$('lvchips').innerHTML=S.picked&&chips.length>1?chips.map(m=>`<button data-lf="${e(m)}" aria-pressed="${m===k}">${e(Z.mn(m))}</button>`).join(''):''}
  for(const b of document.querySelectorAll('#lvglass button')){const n=b.dataset.lg2,m=n===g?k:first(n),q=stat(m,t),odd=G[n][2].filter(z=>Math.abs(stat(z,t)?.z||0)>=3);b.setAttribute('aria-pressed',n===g);b.querySelector('b').textContent=q?Z.f(q.v):'—';b.querySelector('.u').textContent=Z.un(m);b.querySelector('.n').textContent=odd.length?odd.length===1?fill(L.odd,{x:Z.mn(odd[0])}):fill(L.oddMany,{n:odd.length}):Z.mn(m);b.classList.toggle('odd',!!odd.length);spark(b.querySelector('canvas'),m)}
  const E=S.ev.filter(e=>e.t<=t),crit=S.fire.filter(f=>f[1]==='critical').length;$('lvmore').textContent=fill(L.firing,{n:S.fire.length})+(crit?fill(L.critical,{n:crit}):'');if(S.rep)$('lvmore').textContent=L.how;
- const key=JSON.stringify([E.length,E[0],S.fire]);if(key===S.shown)return;S.shown=key;const e=Z.esc;
- $('lvev').innerHTML=E.slice(0,40).map(v=>`<button class="evr" data-lt="${v.t}" data-lk="${v.k}"><span class="mut">${clock(v.t).slice(0,5)}</span><span style="color:${COL[v.c]}">${v.k==='alert'?L.kindAlert:L.kindMetric}</span><span>${e(SHORT(v.x)).replace(/([a-z])([A-Z])/g,'$1<wbr>$2')} ${e(v.d)}</span></button>`).join('')||'<p class="mut">'+e(L.noEvents)+'</p>';
+ const key=JSON.stringify([E.length,E[0],S.fire]);if(key===S.shown)return;S.shown=key;
+ $('lvev').innerHTML=E.slice(0,40).map(v=>`<button class="evr" data-lt="${v.t}" data-lk="${e(v.k)}"><span class="mut">${clock(v.t).slice(0,5)}</span><span style="color:${COL[v.c]}">${e(v.k==='alert'?L.kindAlert:L.kindMetric)}</span><span>${e(SHORT(v.x)).replace(/([a-z])([A-Z])/g,'$1<wbr>$2')} ${e(v.d)}</span></button>`).join('')||'<p class="mut">'+e(L.noEvents)+'</p>';
  $('lvfire').innerHTML=S.fire.map(([n,v,c])=>`<tr><td class="l ${v==='critical'?'crit':'warn'}">${e(n)}</td><td>${c}</td></tr>`).join('')||`<tr><td class="l mut">${e(S.rep?L.noAlertsReplay:L.noAlerts)}</td></tr>`}
 
 const WIN=[900,1800,3600];
-function wins(){const b=$('lvwin');if(b)b.innerHTML=WIN.map(k=>`<button data-lw="${k}" aria-pressed="${k===S.win}">${S.rep?fill(L.hours,{n:k/60*S.rep.step/3600}):fill(L.minutes,{n:k/60})}</button>`).join('')}
+function wins(){const b=$('lvwin');if(b)b.innerHTML=WIN.map(k=>`<button data-lw="${k}" aria-pressed="${k===S.win}">${e(S.rep?fill(L.hours,{n:k/60*S.rep.step/3600}):fill(L.minutes,{n:k/60}))}</button>`).join('')}
 function cast(){const m=CAST[S.who];document.querySelectorAll('[data-ls]').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.who));$('lvtale').textContent=L.cast[m.id][1];$('lvmain').setAttribute('aria-label',fill(L.aria,{name:L.cast[m.id][0]}))}
 function open(){Object.assign(S,{on:true,shown:'',y:{},jump:true,look:[-1,0],fire:[],who:recall(),life:LEGEND.life(),poke:0,cut:performance.now()});$('v').innerHTML=`<div id="lv"><div class="lvstage"><canvas id="lvmain" role="img"></canvas>
  <div class="lvtop"><p id="lvname"></p><p class="lvnum"><b id="lvval">—</b> <span id="lvunit"></span></p><p id="lvline"></p><div id="lvchips"></div></div>
  <div id="lvsay" hidden></div><button id="lvmore" data-lv="drawer" aria-expanded="false" aria-controls="lvdrawer"></button>
- <aside id="lvdrawer" hidden><button data-lv="drawer" class="x">${L.close}</button><h2>${L.firingHead}</h2><table id="lvfire"></table><h2>${L.eventsHead}</h2><div id="lvev"></div>
- <h2>${L.viewHead}</h2><div class="seg" role="group" aria-label="${L.who}">${CAST.map((m,i)=>`<button data-ls="${i}">${L.cast[m.id][0]}</button>`).join('')}</div><p id="lvtale" class="mut"></p><div class="seg" id="lvwin" role="group" aria-label="${L.range}"></div>
- <h2>${L.how}</h2>${L.read.map(p=>`<p class="mut">${p}</p>`).join('')}<p id="lvinfo" class="mut"></p></aside>
+ <aside id="lvdrawer" hidden><button data-lv="drawer" class="x">${e(L.close)}</button><h2>${e(L.firingHead)}</h2><table id="lvfire"></table><h2>${e(L.eventsHead)}</h2><div id="lvev"></div>
+ <h2>${e(L.viewHead)}</h2><div class="seg" role="group" aria-label="${e(L.who)}">${CAST.map((m,i)=>`<button data-ls="${i}">${e(L.cast[m.id][0])}</button>`).join('')}</div><p id="lvtale" class="mut"></p><div class="seg" id="lvwin" role="group" aria-label="${e(L.range)}"></div>
+ <h2>${e(L.how)}</h2>${L.read.map(p=>`<p class="mut">${e(p)}</p>`).join('')}<p id="lvinfo" class="mut"></p></aside>
  <div id="lvmsg" role="status" hidden></div></div>
- <div class="lvctl"><span id="lvdot">${L.dot.wait}</span><span id="lvclock"></span><button data-lv="pause" id="lvpause">${L.pause}</button><button data-lv="go" id="lvgo" hidden>${L.toLive}</button><span id="lverr" class="warn" hidden></span></div>
- <div id="lvglass">${Object.entries(G).map(([g,[n,h]])=>`<button data-lg2="${g}" data-hue="${h}"><span class="g">${n}</span><span class="w"><b>—</b> <span class="u"></span></span><span class="n"></span><canvas></canvas></button>`).join('')}</div></div>`;
+ <div class="lvctl"><span id="lvdot">${e(L.dot.wait)}</span><span id="lvclock"></span><button data-lv="pause" id="lvpause">${e(L.pause)}</button><button data-lv="go" id="lvgo" hidden>${e(L.toLive)}</button><span id="lverr" class="warn" hidden></span></div>
+ <div id="lvglass">${Object.entries(G).map(([g,[n,h]])=>`<button data-lg2="${e(g)}" data-hue="${e(h)}"><span class="g">${e(n)}</span><span class="w"><b>—</b> <span class="u"></span></span><span class="n"></span><canvas></canvas></button>`).join('')}</div></div>`;
  const m=$('lvmain');let d=null;const E=()=>place(m.clientWidth,m.clientHeight).E;m.onpointerdown=e=>{d={x:e.clientX,y:e.clientY,p:S.pan};m.setPointerCapture(e.pointerId)};m.onpointercancel=()=>d=null;m.onpointerup=e=>{if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6&&e.clientX-m.getBoundingClientRect().left>E())S.poke=now()+8;d=null};
  m.onpointermove=e=>{const b=m.getBoundingClientRect(),f=(e.clientX-b.left)/E();if(d){S.hover=null;S.pan=Math.max(0,Math.min(room(),d.p+(e.clientX-d.x)/E()*S.win));return}S.hover=f>=0&&f<=1?f:null};m.onpointerleave=()=>S.hover=null;
  cancelAnimationFrame(S.raf);clearTimeout(S.raf);wins();cast();frame();connect()}
