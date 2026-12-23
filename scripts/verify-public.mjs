@@ -18,10 +18,12 @@ async function verify(surface) {
     for (const locale of ['en', 'zh-CN']) {
       const page = await check(`https://srn.observer/${locale}/`, 200, 'text/html');
       const html = await page.text();
-      assert.ok(html.includes('/?view=live'));
+      assert.ok(html.includes('/terminal/live.js'));
     }
-    const live = await check('https://srn.observer/?view=live', 200, 'text/html');
-    assert.ok((await live.text()).includes('/terminal/app.js'));
+    const old = await check('https://srn.observer/?view=live', 302);
+    assert.match(old.headers.get('location'), /^\/[a-zA-Z-]+\/$/);
+    const data = await check('https://srn.observer/?view=over', 200, 'text/html');
+    assert.ok((await data.text()).includes('/terminal/app.js'));
     // The anonymous live view must be hashed: no IPv4 address anywhere.
     for (const host of ['srn.observer', 'observable.re8ch.com']) {
       const view = await check(`https://${host}/api/siren/views/triage?range=24h`, 200, 'application/json');

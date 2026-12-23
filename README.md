@@ -19,14 +19,20 @@ npm run build
 python3 -m http.server 4182 --directory dist
 ```
 
-## Siren terminal
+## Pages
 
-`/?view=live` (source in `src/terminal/`) is the one place for live signals:
-live, overview, heat map, screener, single metric, multi chart, alert calendar
-and definitions. Older `view=` links open the closest of these. Its only live
-source is `/api/siren/views/*`: hashed names without a session, real names with
-one. When that API cannot be read, the live view replays the public snapshot
-`/api/public/organism.json` and says so; the other views offer a retry.
+`/<locale>/` is one page in one look: the live scene (`src/terminal/live.js`,
+text in `live-copy.mjs`), the moments read as one body (`src/organism-3d.js`)
+and the invitation. When the live API cannot be read, the scene replays the
+public snapshot `/api/public/organism.json` and says so. `/?view=live` moves to
+this page in the reader's language.
+
+`/?view=over` (source in `src/terminal/`) holds all the data: overview, single
+metric, heat map, screener, multi chart, alert calendar and definitions. Older
+`view=` links open the closest of these.
+
+Both read `/api/siren/views/*` only: hashed names without a session, real names
+with one. `src/theme.css` carries the shared colours and lettering.
 
 `/?view=boards` (`src/boards.*`) shows the visitor's own Grafana boards through
 the signed-in bridge window.

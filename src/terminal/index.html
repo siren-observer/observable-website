@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Siren Live · 实时观测终端</title><meta name="description" content="集群信号的实时画面：曲线持续滚动，另有大盘、热力图、筛选器、单指标图、多图同屏和告警日历。"><meta name="theme-color" content="#050106">
-<!--icons--><link rel="preload" href="/terminal/qingke.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/terminal/app.css?v=__V__"><!--shell--></head><body><!--navigator-->
+<title>Siren · 全部数据</title><meta name="description" content="最近 7 天的集群信号：大盘和单指标图，另有热力图、筛选器、多图同屏、事件日历和定义。"><meta name="theme-color" content="#050106">
+<!--icons--><link rel="preload" href="/terminal/qingke.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/theme.css?v=__V__"><link rel="stylesheet" href="/terminal/app.css?v=__V__"><!--shell--></head><body><!--navigator-->
 <div id="term">
-<header id="top"><h1><canvas id="logo" aria-hidden="true"></canvas>Siren</h1><nav id="views" aria-label="视图"></nav><a id="mine" href="__SITE__/?view=boards">我的看板</a><div id="find"><input id="q" type="search" placeholder="搜索对象、指标或告警规则（按 / 聚焦）" autocomplete="off" aria-label="搜索对象、指标或告警规则"><div id="hits" hidden></div></div><span class="mut" id="asof"></span></header>
+<header id="top"><h1><a id="home" href="/zh-CN/" data-boards="__SITE__/?view=boards"><canvas id="logo" aria-hidden="true"></canvas>Siren</a></h1><nav id="views" aria-label="视图"></nav><div id="find"><input id="q" type="search" placeholder="搜索对象、指标或告警规则（按 / 聚焦）" autocomplete="off" aria-label="搜索对象、指标或告警规则"><div id="hits" hidden></div></div><span class="mut" id="asof"></span></header>
 <main id="app">
 <section id="v" aria-live="off"></section>
 <nav id="watch" aria-label="对象列表"></nav>
@@ -13,4 +13,4 @@
 <aside id="side" aria-label="详情"></aside>
 <section id="dock"><div class="bar" id="tabs" role="tablist"></div><div class="bar" id="tools"></div><div class="scroll" id="body"></div></section>
 </main></div><!--footer-->
-<script defer src="/lightweight-charts-5.3.js"></script><script defer src="/siren-verify.js"></script><script type="module" src="/terminal/data.mjs?v=__V__"></script><script defer src="/terminal/legend.js?v=__V__"></script><script defer src="/terminal/live.js?v=__V__"></script><script defer src="/terminal/views.js?v=__V__"></script><script defer src="/terminal/app.js?v=__V__"></script></body></html>
+<script defer src="/lightweight-charts-5.3.js"></script><script defer src="/siren-verify.js"></script><script type="module" src="/terminal/data.mjs?v=__V__"></script><script defer src="/terminal/base.js?v=__V__"></script><script defer src="/terminal/legend.js?v=__V__"></script><script defer src="/terminal/views.js?v=__V__"></script><script defer src="/terminal/app.js?v=__V__"></script></body></html>

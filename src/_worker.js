@@ -6,7 +6,10 @@ const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
 const callback=site+'/auth/callback';
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
-// The second line is the previous pages; the terminal maps them to a view.
+// The second line is the previous pages; the data page maps them to a view.
+// The live scene is the home page now, in the reader's language.
+const home=request=>{const l=request.headers.get('Accept-Language')||'';return /^zh-(tw|hk|mo|hant)/i.test(l)?'/zh-TW/':/^zh/i.test(l)?'/zh-CN/':/^ja/i.test(l)?'/ja/':'/en/';};
+const homeViews=['live','charts','monster'];
 const views=['live','over','heat','screen','chart','multi','cal','def','boards',
   'desk','charts','corr','monster','relay'];
 // Every Siren page reads /api/siren/views/<view>; the worker forwards to ops-lens
@@ -159,6 +162,8 @@ export default {
       catch {return new Response('Identity provider unavailable. Retry from srn.observer.',{status:503,headers:secure});}
     }
     if ([site,alias].includes(url.origin) && url.pathname.startsWith('/api/siren/views/')) return sirenView(request,url);
+    if (url.origin===site && url.pathname==='/' && homeViews.includes(url.searchParams.get('view')) && !url.searchParams.has('board'))
+      return new Response(null,{status:302,headers:{Location:home(request),Vary:'Accept-Language','Cache-Control':'no-store'}});
     if (url.origin===site && (url.pathname==='/live' || url.pathname==='/boards' || (url.pathname==='/' && views.includes(url.searchParams.get('view'))))) {
       // A link that names a Grafana board always means the board page.
       const boards=url.pathname==='/boards'||url.searchParams.get('view')==='boards'||url.searchParams.has('board');

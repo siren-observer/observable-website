@@ -1,22 +1,20 @@
 "use strict";
-// Single-metric chart, event lanes, detail panel and tables. Shares its helpers with views.js and live.js.
+// Single-metric chart, event lanes, detail panel and tables. Shares its helpers with views.js.
 {
 const $=i=>document.getElementById(i), LWC=window.LightweightCharts;
 // Values read back from the page (attributes, menus) are ids; markup characters never belong in them.
 const plain=s=>String(s??'').replace(/[&<>"'`]/g,''),attrs=b=>Object.fromEntries(Object.entries(b.dataset).map(([k,v])=>[k,plain(v)]));
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const{esc,f,med}=window.BASE;
 const M={api_rps:['控制面请求','次/秒'],api_p99:['控制面 p99 延迟','ms'],cpu:['容器 CPU','核'],mem:['工作集内存','GiB'],net_rx:['网络流入','MB/s'],net_tx:['网络流出','MB/s'],disk_w:['磁盘写入','MB/s'],logs:['日志写入','行/秒'],restarts:['容器重启','次/20 分钟'],netpol:['网络策略事件','次/秒'],alerts:['在响告警','条'],node_cpu:['节点 CPU 使用率','%'],ready:['节点就绪','（1 就绪，0 未就绪）'],pod_restarts:['Pod 重启','次/小时'],pressure:['Siren 压力','（1 为警告线）']};
 const K={cluster:'全集群',node:'节点',namespace:'命名空间',workload:'工作负载',pod:'Pod',exporter:'采集端点'};
 const T={alert:'告警',node:'就绪',shift:'变点'};
 const SEV={critical:'严重',high:'高',warning:'警告',info:'提示'};
 const LV=['L0 巧合候选','L1 稳健关联','L2 可复现关联'];
 const WHY={low_n_eff:'有效样本太少',same_source:'同一份数据算出来的',not_significant:'校正后不显著',spike_driven:'只靠少数尖峰',shared_daily_cycle:'只是共享日周期',not_replicated:'前后两半没有各自复现',common_mode:'更像集群共同因素驱动',no_direction:'无法判定先后'};
-const f=v=>v==null||!isFinite(v)?'—':Math.abs(v)>=1e4?Math.round(v).toLocaleString('en'):v===0?'0':Math.abs(v)<1e-5?v.toExponential(1):String(+v.toPrecision(Math.abs(v)<.01?2:3));
 const p2=n=>String(n).padStart(2,'0');
 const tm=(t,y)=>{const d=new Date(t*1000);return p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+(y?' UTC':'')};
 const dur=s=>s<3600?Math.round(s/60)+' 分钟':s<172800?(s/3600).toFixed(1)+' 小时':(s/86400).toFixed(1)+' 天';
 const sgn=v=>v==null||!isFinite(v)?'—':(v>0?'▲ ':v<0?'▼ ':'')+(Math.abs(v)>=1000?'>999':Math.abs(v).toFixed(Math.abs(v)<10?1:0))+'%';
-const med=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[n>>1]:(a[n/2-1]+a[n/2])/2):null};
 const quant=(s,q)=>s.length?s[Math.min(s.length-1,Math.floor(q*s.length))]:null;
 let D,O={},RL=[];
 const S={o:'cluster',m:'api_p99',cmp:[],range:'7d',mode:'raw',band:true,prev:false,dev:false,tab:'screen',ev:null,kind:'namespace',sort:{screen:['cpu',-1],events:['t',-1],points:['t',-1],corr:['ar',-1],rules:['n',-1]},text:'',num:['','>',''],types:new Set(['alert','node','shift']),info:false,here:false,rule:'',fam:'signals',page:150};

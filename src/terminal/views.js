@@ -2,7 +2,7 @@
 // Views around the single-metric chart: overview, heat map, screener, multi-chart, calendar, definitions.
 {
 const $=i=>document.getElementById(i);let Z;            // Z = everything app.js shares
-const NAV={live:'直播',over:'大盘',heat:'热力图',screen:'筛选器',chart:'单指标',multi:'多图同屏',cal:'事件日历',def:'定义'};
+const NAV={over:'大盘',chart:'单指标',heat:'热力图',screen:'筛选器',multi:'多图同屏',cal:'事件日历',def:'定义'},MAIN=2;
 // ---- metric definitions: category, direction, can it be summed, how it is computed
 const DEF={
 api_rps:['流量','中性','可相加','API server 每秒请求数'],api_p99:['延迟','高为坏','不可相加','请求时延直方图的 99 分位，不含长连接 WATCH'],
@@ -140,22 +140,22 @@ function def(){const kinds=m=>Object.keys(Z.K).filter(k=>pool(k).some(o=>o.serie
  <h2>对象与事件</h2>${tb(['类型','定义'],[['全集群','所有对象的合计或整体分位数'],['节点','一台机器'],['命名空间','一组工作负载的归属单位'],['工作负载','同一个部署的全部 Pod；每个时刻只收录 CPU 前 30 的'],['Pod','每个时刻只收录一小时重启次数前 30 的'],['采集端点','Siren 计算压力的节点端点'],['告警','同一规则连续在响的一段，按整点取样；中断不到两个整点算同一段'],['就绪','节点就绪状态翻转'],['变点','通过显著性、持续性和前后复现检验的台阶变化']])}
 </div>`}
 // ---- routing: old links keep working
-const LEGACY={charts:'live',monster:'live',corr:'multi',relay:'cal',desk:'chart'};
-const route=()=>{const v=new URLSearchParams(location.search).get('view');return Object.keys(NAV).find(k=>k===v)||(Object.hasOwn(LEGACY,v)?LEGACY[v]:'live')};
+const LEGACY={corr:'multi',relay:'cal',desk:'chart'};
+const route=()=>{const v=new URLSearchParams(location.search).get('view');return Object.keys(NAV).find(k=>k===v)||(Object.hasOwn(LEGACY,v)?LEGACY[v]:'over')};
 let cur='',reading=null;
-function frame(v,push){cur=v;LIVE.close();if(v!=='multi'&&Q.c.length){for(const c of Q.c)c.ch.remove();Q.c=[]}if(!['heat','screen'].includes(v))stop();tip.hidden=true;$('views').innerHTML=Object.entries(NAV).map(([k,t])=>`<button data-nav="${k}" aria-selected="${k===v}">${t}</button>`).join('');
+function frame(v,push){cur=v;if(v!=='multi'&&Q.c.length){for(const c of Q.c)c.ch.remove();Q.c=[]}if(!['heat','screen'].includes(v))stop();tip.hidden=true;const tab=([k,t])=>`<button data-nav="${k}" aria-selected="${k===v}">${t}</button>`,all=Object.entries(NAV),rest=all.slice(MAIN);$('views').innerHTML=all.slice(0,MAIN).map(tab).join('')+`<details><summary class="${rest.some(([k])=>k===v)?'on':''}">${rest.find(([k])=>k===v)?.[1]||'更多'}</summary><div>${rest.map(tab).join('')}<a href="${$('home').dataset.boards}">我的看板</a></div></details>`;
  if(push&&route()!==v){const u=new URL(location.href);u.search='?view='+v;u.hash='';history.pushState(null,'',u)}}
 const layout=v=>{document.body.dataset.view=$('app').dataset.view=v==='heat'||v==='screen'?'explore':v};
-// every view except the live one needs the week of data first
+// every view needs the week of data first
 async function wait(v,push,fresh){frame(v,push);layout('def');$('asof').textContent='';$('v').innerHTML='<div class="wait" role="status"><canvas></canvas><p>正在读取最近 7 天的数据，大约需要 10 到 30 秒…</p></div>';LEGEND.badge($('v').querySelector('canvas'));
- try{if(fresh||!reading)reading=Z.load();await reading;ready()}catch(e){reading=null;if(cur===v&&!Z.D)$('v').innerHTML='<div class="wait" role="alert"><canvas></canvas><p>实时接口现在读不到，所以这个视图没有数据可画。</p><p><button data-reload>重试</button> <button data-nav="live">看直播页的历史回放</button></p></div>',LEGEND.badge($('v').querySelector('canvas'));return}
+ try{if(fresh||!reading)reading=Z.load();await reading;ready()}catch(e){reading=null;if(cur===v&&!Z.D)$('v').innerHTML='<div class="wait" role="alert"><canvas></canvas><p>实时接口现在读不到，所以这个视图没有数据可画。</p><p><button data-reload>重试</button> <a href="/zh-CN/">回到直播</a></p></div>',LEGEND.badge($('v').querySelector('canvas'));return}
  if(cur===v)show(v,false)}
 function ready(){memo.clear();EV={};for(const e of Z.D.events)(EV[e.obj+e.type]||=[]).push(e);DAY=Math.round(86400/Z.D.step);X.i=Z.D.n-1;const mine=Z.D.mode==='private';
  Z.snap=`${mine?'已登录，显示真名':'匿名，名称是每月更换的哈希'} · 截至 ${Z.tm(Z.D0+(Z.D.n-1)*Z.D.step,1)}${Z.D.failed.length?' · '+Z.D.failed.length+' 项没有读到':''} <button data-reload>刷新</button> ${mine?'<button data-logout>退出</button>':`<a href="/auth/login?view=${cur}">登录看真名</a>`}`}
-function show(v,push=true){if(v!=='live'&&!Z.D)return wait(v,push);const was=cur,seen=$('app').dataset.view;frame(v,push);layout(v);$('asof').innerHTML=Z.snap||'';
+function show(v,push=true){if(!Z.D)return wait(v,push);const was=cur,seen=$('app').dataset.view;frame(v,push);layout(v);$('asof').innerHTML=Z.snap||'';
  if(v==='chart'){$('v').innerHTML='';if(seen!=='chart')Z.all();return}$('v').scrollTop=0;
  if(v==='heat'||v==='screen'){if(v==='heat')X.view='heat';else if(X.view==='heat'&&was!=='heat'||was==='heat')X.view='table';explore();const o=Z.O[Z.S.o];if(o.kind!==X.kind){const r=R.slice().sort((a,b)=>(get(b,'m')||0)-(get(a,'m')||0))[0];if(r)sel(r.id)}else sel(o.id)}
- if(v==='live')LIVE.open();if(v==='over')over();if(v==='multi')multi();if(v==='cal')cal();if(v==='def')def()}
+ if(v==='over')over();if(v==='multi')multi();if(v==='cal')cal();if(v==='def')def()}
 function stop(){clearInterval(X.play);X.play=null}
 function preset(p){Object.assign(X,{kind:p[1],m:p[2],fs:p[3].map(x=>x.slice()),preset:p[0],q:'',zoom:null,off:new Set(),sort:[p[4],F[p[4]].k&&p[4]==='up'?1:-1],i:Z.D.n-1,group:'state'})}
 document.addEventListener('click',e=>{if(!Z)return;const b=e.target.closest('[data-nav],[data-xk],[data-xv],[data-pre],[data-sv],[data-add],[data-fx],[data-clr],[data-save],[data-play],[data-now],[data-lg],[data-zoom],[data-cs],[data-csv],[data-xsrt],[data-sel],[data-ml],[data-ct],[data-ch],[data-tabgo],[data-pmore],[data-smore],[data-reload],[data-logout]');if(!b)return;const d=Z.attrs(b);
