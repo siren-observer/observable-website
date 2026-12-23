@@ -30,6 +30,16 @@ async function verify(surface) {
       assert.equal(body.evidenceClass, 'live-anonymized');
       assert.ok(!/(?:[0-9]{1,3}\.){3}[0-9]{1,3}/.test(JSON.stringify(body)));
     }
+    // The two reads behind the live page. Without fresh samples it silently replays the public snapshot.
+    for (const name of ['signals', 'alerts']) {
+      const view = await (await check(`https://srn.observer/api/siren/views/${name}?range=1h`, 200, 'application/json')).json();
+      assert.equal(view.evidenceClass, 'live-anonymized');
+      assert.equal(view.window.stepSeconds, 60);
+      const times = view.series.flatMap((s) => s.values.filter((p) => Number.isFinite(p[1])).map((p) => p[0]));
+      const age = Math.round(Date.now() / 1000 - Math.max(...times));
+      console.log(`${name}: ${view.series.length} series, newest sample ${age} s old`);
+      if (name === 'signals') assert.ok(age < 600);
+    }
     return;
   }
   assert.equal(surface, 'triage');
