@@ -1,8 +1,0 @@
-{
-  "note": "Each eye in the core is one dashboard. A dashboard subscribes to any signals from any data source, and one signal can feed several dashboards. Organ groups (heart/skin/ear) are only the default layout.",
-  "dashboards": [
-    { "id": "control-plane", "signals": ["api_rps", "api_p99", "cpu", "disk_w"] },
-    { "id": "workload", "signals": ["restarts", "logs", "mem", "cpu"] },
-    { "id": "network", "signals": ["net_rx", "net_tx", "netpol", "logs"] }
-  ]
-}

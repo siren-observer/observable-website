@@ -2,7 +2,8 @@ import { cpSync, readdirSync, copyFileSync, existsSync, mkdirSync, readFileSync,
 import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
 import { createHash } from 'node:crypto';
-import { correlate, orderByEvidence, applyEvidence } from '../src/signal-correlation.mjs';
+import { correlate, applyEvidence } from '../src/signal-correlation.mjs';
+import { readDay, SPIKE, QUORUM, WINDOW } from '../src/moments.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
 import { homeCopy } from '../src/home-copy.mjs';
 import { liveCopyFor } from '../src/terminal/live-copy.mjs';
@@ -16,7 +17,7 @@ const sharedShellRelease = '20261224-d7fda4f';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261224-screens-2';
+const assetVersion = '20261224-nerve-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -144,129 +145,37 @@ if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes)
   throw new Error('src/data/signal-evidence.json was computed for another snapshot: run scripts/signal_evidence.py');
 }
 const rawOrganism = correlate(signalSnapshot);
-const rawNerves = rawOrganism.pairs.filter((p) => Math.abs(p.r) >= 0.4).length;
 const organism = applyEvidence(rawOrganism, signalEvidence);
-const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
-const corrOrder = orderByEvidence(organism.pairs, organism.series.length);
-const organismOrder = ['heart', 'skin', 'ear'];
-const hourWord = { en: 'h', 'zh-CN': ' 小时', 'zh-TW': ' 小時', ja: ' 時間' };
-
-function organismGap(locale) {
-  const ts = organism.events.map((e) => e.t);
-  if (ts.length < 2) return '';
-  const gaps = ts.slice(1).map((v, i) => ((v - ts[i]) * signalSnapshot.stepSeconds) / 3600);
-  const same = gaps.every((g) => g === gaps[0]);
-  const word = hourWord[locale] || hourWord.en;
-  return `${same ? '' : '~'}${Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)}${word}`;
-}
+const day = readDay(JSON.parse(readFileSync(join(sourceDir, 'data', 'day-minutes.json'), 'utf8')));
 
 function organismFill(template, values) {
   return template.replace(/\{(\w+)\}/g, (_, key) => (values[key] ?? `{${key}}`));
 }
 
-// 2D fallback and alternate view: the same strips laid flat, one per row, with
-// the stitched moments drawn as vertical seams. Rendered at build time.
-function organismSvg(o) {
-  const rows = organismOrder.flatMap((organ) => organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ));
-  const W = 1100; const L = 210; const RH = 44; const TOP = 26;
-  const H = TOP + rows.length * RH + 24;
-  const x = (ti) => L + (ti / (signalSnapshot.points - 1)) * (W - L - 10);
-  const parts = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${htmlEscape(o.mode2d)}">`];
-  for (let h = 0; h <= 24; h += 6) {
-    const ti = Math.min(signalSnapshot.points - 1, Math.round((h * 3600) / signalSnapshot.stepSeconds));
-    parts.push(`<line class="o-grid" x1="${x(ti).toFixed(1)}" x2="${x(ti).toFixed(1)}" y1="${TOP - 8}" y2="${H - 18}"/>`);
-    parts.push(`<text class="o-axis" x="${x(ti).toFixed(1)}" y="${H - 4}" text-anchor="middle">${htmlEscape(h === 24 ? o.now : organismFill(o.hoursAgo, { h: 24 - h }))}</text>`);
-  }
-  organism.events.forEach((e) => {
-    const ys = e.hits.map((hit) => rows.findIndex((r) => r.k === hit.k));
-    const y1 = TOP + Math.min(...ys) * RH + 4;
-    const y2 = TOP + Math.max(...ys) * RH + RH - 4;
-    parts.push(`<line class="o-seam" x1="${x(e.t).toFixed(1)}" x2="${x(e.t).toFixed(1)}" y1="${y1}" y2="${y2}"/>`);
-  });
-  rows.forEach(({ s, k }, row) => {
-    const mid = TOP + row * RH + RH / 2;
-    const y = (z) => mid - Math.tanh(z / 5) * (RH * 0.46);
-    const d = s.z.map((z, ti) => `${ti ? 'L' : 'M'}${x(ti).toFixed(1)} ${y(z).toFixed(1)}`).join('');
-    parts.push(`<g class="o-row o-${s.organ}"><text class="o-label" x="0" y="${mid + 4}">${htmlEscape(o.labels[s.id])}</text><line class="o-base" x1="${L}" x2="${W - 10}" y1="${mid}" y2="${mid}"/><path d="${d}"/>`);
-    organism.events.forEach((e) => {
-      const hit = e.hits.find((h) => h.k === k);
-      if (hit) parts.push(`<circle class="o-knot" cx="${x(e.t).toFixed(1)}" cy="${y(s.z[e.t]).toFixed(1)}" r="3.2"/>`);
-    });
-    parts.push('</g>');
-  });
-  parts.push('</svg>');
-  return parts.join('');
-}
-
-// Correlation matrix, rows and columns in correlation order so blocks of
-// signals that move together read as squares on the diagonal.
-function organismMatrix(o) {
-  const n = corrOrder.length;
-  const C = 30; const L = 190; const T = 12;
-  const cells = [];
-  corrOrder.forEach((a, i) => {
-    cells.push(`<text class="o-label" x="${L - 8}" y="${T + i * C + C / 2 + 4}" text-anchor="end">${htmlEscape(o.labels[organism.series[a].id])}</text>`);
-    corrOrder.forEach((b, j) => {
-      const pr = a === b ? null : organism.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
-      const v = a === b ? 1 : pr && pr.level >= 1 ? pr.r : 0;
-      const fillc = v >= 0 ? `rgba(255,${Math.round(214 - 120 * v)},${Math.round(140 - 80 * v)},${(Math.abs(v) * 0.9).toFixed(2)})` : `rgba(125,211,252,${(Math.abs(v) * 0.9).toFixed(2)})`;
-      cells.push(`<rect x="${L + j * C}" y="${T + i * C}" width="${C - 2}" height="${C - 2}" rx="3" fill="${fillc}"><title>${htmlEscape(`${o.labels[organism.series[a].id]} ↔ ${o.labels[organism.series[b].id]}${pr ? `: r ${pr.r.toFixed(2)} · ${o.levels[pr.level]}${pr.blockedBy ? ` · ${o.notHigher}: ${o.blockers[pr.blockedBy] || pr.blockedBy}` : ''}` : ''}`)}</title></rect>`);
-      if (pr && pr.level >= 1) cells.push(`<text class="o-cell" x="${L + j * C + (C - 2) / 2}" y="${T + i * C + C / 2 + 3}" text-anchor="middle">L${pr.level}</text>`);
-    });
-  });
-  return `<svg class="o-matrix" viewBox="0 0 ${L + n * C + 10} ${T + n * C + 10}" role="img" aria-label="${htmlEscape(o.inside)}">${cells.join('')}</svg>`;
-}
-
+// The moments screen. Without JavaScript the same facts stand as a list.
 function renderOrganism(locale) {
-  const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: JSON.stringify(product.name).slice(1, -1) });
-  const t = JSON.parse(o);
-  const gap = organismGap(locale);
-  const { events } = organism;
-  const top = organism.pairs[0];
-  const label = (k) => t.labels[organism.series[k].id];
-  const date = signalSnapshot.start.slice(0, 10);
-  const summary = organism.events.length ? organismFill(t.summary, { events: organism.events.length, gap, null: organism.moments.nullMean.toFixed(1), p: organism.moments.p }) : t.summaryNone;
-  const strongest = top && top.level >= 1 ? organismFill(t.strongest, { a: label(top.a), b: label(top.b), r: `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}`, level: t.levels[top.level] }) : '';
-  const verified = organism.pairs.filter((p) => p.level >= 1).length;
-  const evidenceLine = organismFill(t.evidence, { n: verified, m: organism.pairs.length, raw: rawNerves });
-  const clientData = {
-    name: product.name,
-    start: signalSnapshot.start,
-    stepSeconds: signalSnapshot.stepSeconds,
-    points: signalSnapshot.points,
-    series: organism.series.map(({ id, organ, unit, query, values, median, z, beat }) => ({ id, organ, unit, query, values, median, z, beat })),
-    pairs: organism.pairs.filter((p) => p.level >= 1),
-    events: organism.events,
-    dashboards: organismDashboards,
-    corrOrder,
-    t,
-  };
-  const organChips = organismOrder.map((organ) => {
-    const ks = organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ);
-    return `<div class="o-chip-group o-${organ}"><span class="o-chip-head"><i class="sw"></i>${htmlEscape(t.organs[organ][0])}</span>${ks.map(({ s, k }) => `<button type="button" class="o-chip" data-organism-focus="strip:${k}" aria-pressed="false">${htmlEscape(t.labels[s.id])}</button>`).join('')}</div>`;
-  }).join('');
-  const dashChips = organismDashboards.map((d, i) => `<button type="button" class="o-chip" data-organism-focus="dash:${i}" aria-pressed="false"><i class="sw eye"></i>${htmlEscape(t.dashboards[d.id] || d.id)}<span>${d.signals.length}</span></button>`).join('');
-  const momentChips = organism.events.map((e, i) => {
-    const d = new Date(e.at);
-    const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
-    return `<button type="button" class="o-chip o-moment" data-organism-focus="event:${i}" aria-pressed="false"><i class="sw stitch"></i>${hhmm}<span>${e.hits.length}</span></button>`;
-  }).join('');
+  const t = brandName(organismCopyFor(locale));
   const home = homeFor(locale);
-  const title = events.length ? home.momentsTitle.map((line) => organismFill(line, { n: events.length, gap })) : [t.summaryNone];
-  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-labelledby="moments">
-        <div class="say"><h2 id="moments" dir="auto">${title.map(htmlEscape).join('<br>')}</h2>${events.length ? `<p dir="auto">${htmlEscape(home.momentsLead)}</p>` : ''}</div>
-        <div class="organism-stage" data-organism-stage><canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas></div>
-        <figure class="organism-2d">${organismSvg(t)}</figure>
-        <div class="o-moments" role="group" aria-label="${htmlEscape(t.chips)}">${momentChips}</div>
-        <div class="organism-panel" data-organism-panel><p class="o-hint">${htmlEscape(t.hint)}</p></div>
-        <details class="o-how">
-          <summary>${htmlEscape(home.how)}</summary>
-          <p>${htmlEscape(summary)}</p><p>${htmlEscape(strongest)} ${htmlEscape(evidenceLine)}</p>
-          <div class="organism-chips">${organChips}<div class="o-chip-group"><span class="o-chip-head">${htmlEscape(t.eyesHead)}</span>${dashChips}</div></div>
-          <p class="o-tools"><button type="button" data-organism-layout data-label-organ="${htmlEscape(t.layoutOrgan)}" data-label-corr="${htmlEscape(t.layoutCorr)}" aria-pressed="false" hidden>${htmlEscape(t.layoutCorr)}</button><button type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></p>
-          ${organismMatrix(t)}
-          <p>${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
-        </details>
+  const lines = (parts) => parts.map(htmlEscape).join('<br>');
+  const clock = (i) => new Date(Date.parse(day.start) + i * 60000).toISOString().slice(11, 16);
+  const who = day.signals.map((s) => t.names[s.id]).join(t.comma);
+  const facts = {
+    who, m: Math.max(...day.signals.map((s) => s.within)), date: day.start.slice(0, 10), spike: SPIKE, quorum: QUORUM, window: WINDOW,
+    all: day.signals.length, alerts: day.alerts.length, alone: day.alone.length,
+    chance: day.signals.map((s) => `${t.names[s.id]} ${(s.chance * 100).toFixed(1)}%`).join(t.comma),
+  };
+  const { names, comma, machine, gone, late, awake, quiet, alone, drop, spread, alert, blind } = t;
+  const clientData = {
+    start: day.start, minutes: day.minutes, blind: day.blind, drops: day.drops, alone: day.alone, spike: SPIKE, quorum: QUORUM,
+    signals: day.signals.map(({ id }) => ({ id })), z: day.z, t: { names, comma, machine, gone, late, awake, quiet, alone, drop, spread, alert, blind },
+  };
+  return `<section class="organism" id="organism" data-organism aria-labelledby="moments">
+        <div class="say"><h2 id="moments" dir="auto">${lines(home.momentsTitle)}</h2><p dir="auto">${htmlEscape(home.momentsLead)}</p></div>
+        <div class="organism-stage"><canvas role="img" aria-label="${htmlEscape(organismFill(t.alt, facts))}"></canvas></div>
+        <p class="o-now" dir="auto"><b data-organism-clock>${clock(day.drops[0])}</b><span data-organism-say>${htmlEscape(t.drop)}</span></p>
+        <div class="o-moments" role="group" aria-label="${htmlEscape(t.chips)}"><p>${htmlEscape(t.times)}</p>${day.drops.map((d, i) => `<button type="button" class="o-moment" data-organism-focus="${i}" aria-pressed="false">${clock(d)}</button>`).join('')}</div>
+        <ul class="o-list">${day.signals.map((s) => `<li><i style="background:var(--o-${s.id})"></i>${htmlEscape(t.names[s.id])} <span>${htmlEscape(organismFill(t.late, { m: s.within }))} · ${s.hits}/${day.drops.length}</span></li>`).join('')}</ul>
+        <details class="o-how"><summary>${htmlEscape(home.how)}</summary>${t.how.map((p) => `<p dir="auto">${htmlEscape(organismFill(p, facts))}</p>`).join('')}</details>
         <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
       </section>`;
 }
@@ -328,7 +237,7 @@ function renderPage(locale) {
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}-journey" defer></script>
     <script type="application/json" id="live-copy">${liveCopy(locale)}</script>
-    ${['terminal/base.js', 'terminal/data.mjs', 'terminal/legend.js', 'terminal/live.js', 'organism-3d.js', 'home.js'].map((f) => `<script ${f.endsWith('.mjs') ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
+    ${['terminal/base.js', 'terminal/data.mjs', 'terminal/legend.js', 'terminal/live.js', 'nerve.js', 'home.js'].map((f) => `<script ${f.endsWith('.mjs') ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
   </body>
 </html>`;
 }
@@ -353,7 +262,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'home.css', 'home.js', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'home.css', 'home.js', 'nerve.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
