@@ -93,6 +93,7 @@ function play(from, to, ms) {
     const i = from === 1 ? to : from, a = from === 1 ? 1 : 0;
     pages[from].classList.add('on'); pages[to].classList.add('on');
     if (!i) window.LIVE?.rest(false);
+    if (to === 1) window.NERVE?.enter();
     if (calm.matches) {
       pages[1].style.opacity = a;
       pages[1].animate([{ opacity: a }, { opacity: 1 - a }], { duration: 250 }).finished.finally(done);
