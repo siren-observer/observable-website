@@ -98,7 +98,7 @@ const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
 function size() {
   W = root.clientWidth; H = root.clientHeight; if (!W || !H) return;
   const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-  if (W <= 860) { R = Math.min(W * .22, H * .13); ox = R * 1.12 + 12; oy = R * 1.2 + 20; } else { R = Math.min(W * .165, H * .32); ox = W * .43; oy = H * .47; }
+  if (W <= 860) { R = Math.min(W * .22, H * .13); ox = R * 1.12 + 12; oy = R * 1.2 + 20; } else { R = Math.min(W * .165, H * .32); ox = W * .45; oy = H * .47; }
   wake();
 }
 new ResizeObserver(size).observe(root);
