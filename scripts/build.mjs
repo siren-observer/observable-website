@@ -13,7 +13,7 @@ const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const sharedShellRelease = '20261224-d7fda4f';
+const sharedShellRelease = '20261224-e9480c9';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
