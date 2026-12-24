@@ -50,7 +50,7 @@ export function plan(doc) {
       return { id, pods: read('machine_pods', id, i), placed: read('machine_placed', id, i), state: !ready || held ? 'out' : shut ? 'shut' : 'open' };
     });
     const refused = [...(by.refused_by?.keys() || [])].map((k) => [k, read('refused_by', k, i)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
-    return { t: start + i * step, machines, waiting: [...(by.pods_waiting?.keys() || [])].reduce((s, k) => s + read('pods_waiting', k, i), 0), tries: read('attempts', 'unschedulable', i) / (step / 60), refused };
+    return { t: start + i * step, machines, waiting: [...(by.pods_waiting?.keys() || [])].reduce((s, k) => s + read('pods_waiting', k, i), 0), tries: read('attempts', 'unschedulable', i), refused };
   }).filter((s) => s.machines.length);
   return { start, end, step, steps };
 }
