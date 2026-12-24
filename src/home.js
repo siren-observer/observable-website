@@ -7,7 +7,13 @@ const $ = (s) => document.querySelector(s);
 const root = document.documentElement, main = $('main'), nav = $('re8ch-navigator');
 const pages = [$('.hero'), $('.organism'), $('.end')], ids = ['', 'moments', 'privacy'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-new ResizeObserver(() => root.style.setProperty('--nav', nav.offsetHeight + 'px')).observe(nav);
+// the shared header may leave a gap below itself, so measure where the page really starts
+const fit = () => root.style.setProperty('--nav', Math.round(main.getBoundingClientRect().top + scrollY) + 'px');
+new ResizeObserver(fit).observe(nav);
+new ResizeObserver(fit).observe(document.body);
+// the shared sales card puts itself under the first h2; here it belongs with the invitation
+const seat = () => { const card = document.getElementById('re8ch-journey'), end = $('.end .say'); if (card && !end.contains(card)) end.querySelector('.links').before(card); return card; };
+if (!seat()) { const wait = new MutationObserver(() => { if (seat()) wait.disconnect(); }); wait.observe(main, { childList: true, subtree: true }); }
 
 // ---- the last screen is one still picture of the stag
 const still = $('#endscene'), box = still.parentElement;
