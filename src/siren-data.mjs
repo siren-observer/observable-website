@@ -3,7 +3,7 @@
 // names; anonymous, every entity is an HMAC handle (h:<16 hex>) that stays the
 // same across views for the month (re8ch/service-backend public-evidence-privacy,
 // liveAnonymized). Pages never see PromQL and never talk to Grafana for data.
-export const VIEWS = ['signals', 'triage', 'nodes', 'workloads', 'alerts'];
+export const VIEWS = ['signals', 'triage', 'nodes', 'workloads', 'alerts', 'strands'];
 export const RANGES = ['1h', '6h', '24h', '7d'];
 
 export const METRICS = {

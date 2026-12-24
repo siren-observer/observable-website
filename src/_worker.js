@@ -16,7 +16,7 @@ const views=['live','over','heat','screen','chart','multi','cal','def','boards',
 // with the visitor's session when there is one. Anonymous answers carry HMAC
 // handles only and are cached at the edge for 30 seconds.
 const sirenApi='https://siren.service.re8ch.com';
-const sirenViews=['signals','triage','nodes','workloads','alerts'];
+const sirenViews=['signals','triage','nodes','workloads','alerts','strands'];
 const sirenRanges=['1h','6h','24h','7d'];
 async function sirenView(request,url){
   const view=url.pathname.slice('/api/siren/views/'.length);
