@@ -15,7 +15,7 @@ new ResizeObserver(fit).observe(document.body);
 const seat = () => { const card = document.getElementById('re8ch-journey'), end = $('.end .say'); if (card && !end.contains(card)) end.querySelector('.links').before(card); return card; };
 if (!seat()) { const wait = new MutationObserver(() => { if (seat()) wait.disconnect(); }); wait.observe(main, { childList: true, subtree: true }); }
 
-// ---- the last screen is one still picture of the stag
+// ---- the stag on the last screen is one still picture; the tiling in its beam is tiles.js
 const still = $('#endscene'), box = still.parentElement;
 let drawn = '', stagEye = null;
 function paint() {
@@ -25,10 +25,11 @@ function paint() {
   still.width = W * r; still.height = H * r;
   const x = still.getContext('2d');
   // on a phone the stag stands above the words
-  const h = slim ? Math.round(still.height * .72) : still.height;
-  const at = LEGEND.draw(x, LEGEND.list.find((m) => m.id === 'stag'), { W: still.width, H: h, top: 0, t: 2.6, up: 1, still: true, cx: slim ? .72 : .74 });
+  const h = slim ? Math.round(still.height * .5) : still.height;
+  const at = LEGEND.draw(x, LEGEND.list.find((m) => m.id === 'stag'), { W: still.width, H: h, top: 0, t: 2.6, up: 1, still: true, cx: slim ? .92 : .82 });
   const U = h / 1000;
   stagEye = [(at[0] - 68 * U) / r, (at[1] + 18 * U) / r, 74 * U / r];
+  window.STAG = [stagEye[0], stagEye[1]]; // tiles.js: new pods come out of the horn
   if (!slim) return;
   const g = x.createLinearGradient(0, h * .5, 0, h * .8);
   g.addColorStop(0, '#05010600'); g.addColorStop(1, '#050106');
@@ -145,7 +146,7 @@ const roomIn = (target, dy) => {
     if (!(n instanceof HTMLElement)) continue;
     const y = getComputedStyle(n).overflowY;
     if ((y === 'auto' || y === 'scroll') && n.scrollHeight > n.clientHeight + 1 && (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return true;
-    if (n.matches('.o-how[open],#lvdrawer')) return true;
+    if (n.matches('.o-how[open]')) return true;
   }
   return false;
 };
@@ -197,8 +198,6 @@ document.addEventListener('click', (e) => {
   go(pageOf(a.hash), 'push');
 });
 addEventListener('popstate', () => go(pageOf(location.hash), ''));
-// a choice made in the notes is shown on the body, so the notes step aside
-document.addEventListener('click', (e) => { const d = e.target.closest?.('.o-how button')?.closest('details'); if (d) d.open = false; });
 
 main.append(iris, dots);
 marks.slice(0, 3).forEach((b, n) => b.setAttribute('aria-label', title(pages[n])));

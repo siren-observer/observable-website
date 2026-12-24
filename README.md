@@ -21,12 +21,18 @@ python3 -m http.server 4182 --directory dist
 
 ## Pages
 
-`/<locale>/` is one page in one look: the live scene (`src/terminal/live.js`,
-text in `live-copy.mjs`), the moments read as one body (`src/nerve.js`:
-every line is one live series from the `strands` view, `src/moments.mjs` decides what counts as
-an alarm, `src/data/day-strands.json` plays when the view cannot be read) and the invitation. Each is a full screen, and `src/home.js` plays the cut
-between them; without scripts they stack. When the live API cannot be read, the scene replays the
-public snapshot `/api/public/organism.json` and says so. `/?view=live` moves to
+`/<locale>/` is one page of three full screens that only show; there is nothing to set.
+`src/home.js` plays the cut between them; without scripts they stack.
+
+| Screen | What it draws | Source | View |
+| --- | --- | --- | --- |
+| tower | every alert rule that fired in the last 6 hours, one wire each | `src/terminal/live.js`, `src/lanes.mjs` | `alerts` |
+| yarn ball | every line is one live series; eyes open where lines move together | `src/nerve.js`, `src/moments.mjs` | `strands`, `alerts` |
+| stag | scheduling as a Penrose tiling: a tile is a running pod, a patch is a machine | `src/tiles.js`, `src/tiling.mjs` | `scheduling` |
+
+When a view cannot be read, the screen plays a recording from `src/data/` and says so
+with its date. Text is in `src/home-copy.mjs`, `src/organism-copy.mjs`,
+`src/terminal/live-copy.mjs` and `src/alert-names.mjs`. `/?view=live` moves to
 this page in the reader's language.
 
 `/?view=over` (source in `src/terminal/`) holds all the data: overview, single
@@ -43,7 +49,7 @@ the signed-in bridge window.
 Open Font License (`qingke-OFL.txt`).
 
 ```bash
-for t in terminal live live-bridge stream native-view; do node scripts/test-$t.mjs; done
+for t in terminal live live-bridge stream native-view lanes tiling moments; do node scripts/test-$t.mjs; done
 npm run verify:i18n
 ```
 

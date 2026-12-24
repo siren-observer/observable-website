@@ -136,11 +136,5 @@ export async function load() {
 if (typeof document !== 'undefined') {
   window.SOURCE = {
     load, associate,
-    live: () => Promise.all([fetchView('signals', '1h'), fetchView('alerts', '1h').catch(() => null)]),
-    snapshot: async () => {
-      const r = await fetch('/api/public/organism.json');
-      if (!r.ok) throw new Error('snapshot ' + r.status);
-      return r.json();
-    },
   };
 }

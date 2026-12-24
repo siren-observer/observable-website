@@ -13,7 +13,7 @@ assert.deepEqual(real.map((e) => hm(day, e.at)), ['16:08', '22:08', '04:08', '10
 assert.ok(real.every((e) => e.awake !== null && e.awake <= 4), 'every drop of the recorded day wakes it within four minutes');
 assert.ok(real.every((e) => e.cross.every((x) => x !== null)), 'each of the four signals follows each drop');
 assert.deepEqual(seen.events.filter((e) => !e.machines).map((e) => hm(day, e.at)), [], 'nothing else in the day wakes it');
-assert.doesNotMatch(text, /wsl|r640|muaya|ubuntu|vlagent|kube|\d+\.\d+\.\d+\.\d+/i);
+for (const s of JSON.parse(text).series) for (const [k, v] of Object.entries(s.labels)) assert.ok(k === 'kind' ? ['cluster', 'strand'].includes(v) : k === 'subject' && /^r\d\d$/.test(v), `${k}=${v} is public`);
 
 // made-up readings: `kinds` signals with `per` lines each, jumping at the given minutes
 const flat = (n, at) => Array.from({ length: n }, (_, i) => (at !== undefined && i >= at && i < at + 2 ? LEVEL + 20 : i % 5));
