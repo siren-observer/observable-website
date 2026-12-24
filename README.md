@@ -22,8 +22,9 @@ python3 -m http.server 4182 --directory dist
 ## Pages
 
 `/<locale>/` is one page in one look: the live scene (`src/terminal/live.js`,
-text in `live-copy.mjs`), the moments read as one body (`src/nerve.js`)
-and the invitation. Each is a full screen, and `src/home.js` plays the cut
+text in `live-copy.mjs`), the moments read as one body (`src/nerve.js`:
+every line is one live series from the `strands` view, `src/moments.mjs` decides what counts as
+an alarm, `src/data/day-strands.json` plays when the view cannot be read) and the invitation. Each is a full screen, and `src/home.js` plays the cut
 between them; without scripts they stack. When the live API cannot be read, the scene replays the
 public snapshot `/api/public/organism.json` and says so. `/?view=live` moves to
 this page in the reader's language.

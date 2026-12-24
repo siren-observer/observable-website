@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
 import { createHash } from 'node:crypto';
 import { correlate, applyEvidence } from '../src/signal-correlation.mjs';
-import { readDay, SPIKE, QUORUM, WINDOW } from '../src/moments.mjs';
+import { lay, read, SIGNALS, SPIKE, CROWD, KINDS, WINDOW } from '../src/moments.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
 import { homeCopy } from '../src/home-copy.mjs';
 import { liveCopyFor } from '../src/terminal/live-copy.mjs';
@@ -17,7 +17,7 @@ const sharedShellRelease = '20261224-d7fda4f';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261224-nerve-1';
+const assetVersion = '20261224-strands-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -146,7 +146,9 @@ if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes)
 }
 const rawOrganism = correlate(signalSnapshot);
 const organism = applyEvidence(rawOrganism, signalEvidence);
-const day = readDay(JSON.parse(readFileSync(join(sourceDir, 'data', 'day-minutes.json'), 'utf8')));
+// the recorded day: what stands without JavaScript, and what plays when the live view cannot be read
+const day = lay(null, JSON.parse(readFileSync(join(sourceDir, 'data', 'day-strands.json'), 'utf8')));
+const dayDrops = read(day).events.filter((e) => e.machines);
 
 function organismFill(template, values) {
   return template.replace(/\{(\w+)\}/g, (_, key) => (values[key] ?? `{${key}}`));
@@ -157,24 +159,20 @@ function renderOrganism(locale) {
   const t = brandName(organismCopyFor(locale));
   const home = homeFor(locale);
   const lines = (parts) => parts.map(htmlEscape).join('<br>');
-  const clock = (i) => new Date(Date.parse(day.start) + i * 60000).toISOString().slice(11, 16);
-  const who = day.signals.map((s) => t.names[s.id]).join(t.comma);
+  const clock = (i) => new Date((day.start + i * 60) * 1000).toISOString().slice(11, 16);
+  const signals = SIGNALS.map((id, k) => { const after = dayDrops.map((e) => e.cross[k]).filter((x) => x !== null); return { id, hits: after.length, within: Math.max(1, ...after.map(Math.ceil)) }; });
   const facts = {
-    who, m: Math.max(...day.signals.map((s) => s.within)), date: day.start.slice(0, 10), spike: SPIKE, quorum: QUORUM, window: WINDOW,
-    all: day.signals.length, alerts: day.alerts.length, alone: day.alone.length,
-    chance: day.signals.map((s) => `${t.names[s.id]} ${(s.chance * 100).toFixed(1)}%`).join(t.comma),
+    who: SIGNALS.map((id) => t.names[id]).join(t.comma), m: Math.max(...signals.map((s) => s.within)), date: new Date(day.start * 1000).toISOString().slice(0, 10),
+    spike: SPIKE, crowd: CROWD, kinds: KINDS, window: WINDOW, all: SIGNALS.length, alerts: dayDrops.length,
   };
-  const { names, comma, machine, gone, late, awake, quiet, alone, drop, spread, alert, blind } = t;
-  const clientData = {
-    start: day.start, minutes: day.minutes, blind: day.blind, drops: day.drops, alone: day.alone, spike: SPIKE, quorum: QUORUM,
-    signals: day.signals.map(({ id }) => ({ id })), z: day.z, t: { names, comma, machine, gone, late, awake, quiet, alone, drop, spread, alert, blind },
-  };
+  const { names, comma, machine, gone, late, awake, quiet, alone, drop, spread, alert, blind, now, times, none, timesRecorded, live, recorded } = t;
+  const clientData = { recording: `/day-strands.json?v=${assetVersion}`, t: { names, comma, machine, gone, late, awake, quiet, alone, drop, spread, alert, blind, now, times, none, timesRecorded, live, recorded } };
   return `<section class="organism" id="organism" data-organism aria-labelledby="moments">
         <div class="say"><h2 id="moments" dir="auto">${lines(home.momentsTitle)}</h2><p dir="auto">${htmlEscape(home.momentsLead)}</p></div>
         <div class="organism-stage"><canvas role="img" aria-label="${htmlEscape(organismFill(t.alt, facts))}"></canvas></div>
-        <p class="o-now" dir="auto"><b data-organism-clock>${clock(day.drops[0])}</b><span data-organism-say>${htmlEscape(t.drop)}</span></p>
-        <div class="o-moments" role="group" aria-label="${htmlEscape(t.chips)}"><p>${htmlEscape(t.times)}</p>${day.drops.map((d, i) => `<button type="button" class="o-moment" data-organism-focus="${i}" aria-pressed="false">${clock(d)}</button>`).join('')}</div>
-        <ul class="o-list">${day.signals.map((s) => `<li><i style="background:var(--o-${s.id})"></i>${htmlEscape(t.names[s.id])} <span>${htmlEscape(organismFill(t.late, { m: s.within }))} · ${s.hits}/${day.drops.length}</span></li>`).join('')}</ul>
+        <p class="o-now" dir="auto"><b data-organism-clock>${clock(dayDrops[0].at)}</b><span data-organism-say>${htmlEscape(t.drop)}</span></p>
+        <div class="o-moments" role="group" aria-label="${htmlEscape(t.chips)}"><p data-organism-title>${htmlEscape(t.timesRecorded)}</p><div data-organism-times>${dayDrops.map((e) => `<button type="button" class="o-moment" aria-pressed="false">${clock(e.at)}</button>`).join('')}</div><p data-organism-source></p></div>
+        <ul class="o-list">${signals.map((s) => `<li><i style="background:var(--o-${s.id})"></i>${htmlEscape(t.names[s.id])} <span>${htmlEscape(organismFill(t.late, { m: s.within }))} · ${s.hits}/${dayDrops.length}</span></li>`).join('')}</ul>
         <details class="o-how"><summary>${htmlEscape(home.how)}</summary>${t.how.map((p) => `<p dir="auto">${htmlEscape(organismFill(p, facts))}</p>`).join('')}</details>
         <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
       </section>`;
@@ -237,7 +235,7 @@ function renderPage(locale) {
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
     <script src="/client.js?v=${assetVersion}-journey" defer></script>
     <script type="application/json" id="live-copy">${liveCopy(locale)}</script>
-    ${['terminal/base.js', 'terminal/data.mjs', 'terminal/legend.js', 'terminal/live.js', 'nerve.js', 'home.js'].map((f) => `<script ${f.endsWith('.mjs') ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
+    ${['terminal/base.js', 'terminal/data.mjs', 'terminal/legend.js', 'terminal/live.js', 'nerve.js', 'home.js'].map((f) => `<script ${f.endsWith('.mjs') || f === 'nerve.js' ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
   </body>
 </html>`;
 }
@@ -262,10 +260,11 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'home.css', 'home.js', 'nerve.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'home.css', 'home.js', 'nerve.js', 'moments.mjs', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
+copyFileSync(join(sourceDir, 'data', 'day-strands.json'), join(outputDir, 'day-strands.json'));
 mkdirSync(join(outputDir, 'terminal'));
 for (const file of ['app.css', 'base.js', 'app.js', 'views.js', 'live.js', 'legend.js', 'data.mjs', 'qingke.woff2', 'qingke-OFL.txt']) {
   copyFileSync(join(sourceDir, 'terminal', file), join(outputDir, 'terminal', file));
