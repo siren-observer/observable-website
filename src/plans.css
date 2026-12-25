@@ -1,0 +1,13 @@
+main { max-width: 960px; margin: auto; padding: clamp(22px, 6vh, 76px) 5%; font-size: 16px; line-height: 1.6 }
+h1 { font: 400 clamp(42px, 6vw, 76px)/1.1 var(--big); margin: 36px 0 24px }
+section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(312px, 100%), 1fr)); gap: 20px }
+article { display: flex; flex-direction: column; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--edge); border-top: 3px solid var(--crit); background: var(--p) }
+article + article { border-top-color: var(--acc) }
+h2 { font-size: 21px }
+.price, main > p, footer { color: var(--mut); font-size: 15px }
+strong { color: var(--ink); font: 400 56px/1.6 var(--big); margin-inline-end: 5px }
+p { margin: 0 0 16px }
+main > p { margin: 24px 0 }
+article a { margin-top: auto; text-align: center; text-decoration: none; background: var(--crit); padding: 12px; font-weight: 700; color: var(--bg) }
+article + article a { background: var(--acc) }
+article a:hover, article a:focus-visible { background: var(--ink) }

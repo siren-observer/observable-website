@@ -1,3 +1,4 @@
+import { plansFor, renderPlans } from '../src/plans.mjs';
 import { cpSync, readdirSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
@@ -133,6 +134,7 @@ function pageLinks(locale) {
     { label: n.live, href: `/${locale}/` },
     { label: n.moments, href: `/${locale}/#moments` },
     { label: n.data, href: dataHref },
+    { label: plansFor(locale).title, href: `/${locale}/pricing/` },
   ];
 }
 
@@ -212,7 +214,7 @@ function renderPage(locale) {
     <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>
     <main>
       <header class="hero">
-        <div class="intro"><h1>${lines(t.h1)}</h1><a class="cta" href="${inquire}">${htmlEscape(t.contact)}</a></div>
+        <div class="intro"><h1>${lines(t.h1)}</h1><a class="cta" href="/${locale}/pricing/">${plansFor(locale).title}</a></div>
         <div id="v"><noscript>${htmlEscape(t.noscript)}</noscript></div>
       </header>
       ${renderOrganism(locale)}
@@ -253,7 +255,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'home.css', 'home.js', 'nerve.js', 'moments.mjs', 'lanes.mjs', 'tiles.js', 'tiling.mjs', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'plans.css', 'home.css', 'home.js', 'nerve.js', 'moments.mjs', 'lanes.mjs', 'tiles.js', 'tiling.mjs', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
@@ -309,6 +311,10 @@ for (const [locale] of languages) {
   const localeDir = join(outputDir, locale);
   mkdirSync(localeDir, { recursive: true });
   writeFileSync(join(localeDir, 'index.html'), renderPage(locale));
+  const pricingDir = join(localeDir, 'pricing');
+  mkdirSync(pricingDir, { recursive: true });
+  writeFileSync(join(pricingDir, 'index.html'), renderPlans(locale, htmlEscape(product.name),
+    htmlEscape(homeFor(locale).contact), `https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/pricing/`, faviconLinks()));
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
   writeFileSync(join(accountDir, 'index.html'), '<meta http-equiv="refresh" content="0;url=https://auth.re8ch.com/#home">');
