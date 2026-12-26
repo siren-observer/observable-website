@@ -25,7 +25,7 @@ function applyTheme(value) {
   window.dispatchEvent(new CustomEvent('re8ch-theme-change', { detail: { theme: resolved, preference: value } }));
 }
 
-let themePreference = getStoredTheme();
+let themePreference = document.documentElement.dataset.themeLock || getStoredTheme();
 applyTheme(themePreference);
 
 mq.addEventListener('change', () => {
@@ -47,4 +47,12 @@ if (selector) {
     const locale = event.target.value;
     window.location.href = `/${locale}/`;
   });
+}
+
+if (location.hostname === 'observable.re8ch.com') {
+  for (const link of document.querySelectorAll('a[href^="https://re8ch.com/inquire?site=srn.observer&"]')) {
+    const target = new URL(link.href);
+    target.searchParams.set('site', location.hostname);
+    link.href = target.href;
+  }
 }

@@ -6,3 +6,5 @@ node_modules/
 dist/
 dist-cn/
 .wrangler/
+.siren-verify/
+__pycache__/

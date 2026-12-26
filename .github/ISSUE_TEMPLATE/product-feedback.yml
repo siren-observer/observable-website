@@ -1,0 +1,42 @@
+name: Product feedback
+description: Track a received inquiry through follow-up and resolution.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: Assign a follow-up owner. Keep contact details and original messages in the approved support inbox. Close after recording the outcome and reply date.
+  - type: input
+    id: reference
+    attributes:
+      label: Internal conversation reference
+      description: Use an opaque ID. Search existing issues for this ID before filing.
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request type
+      options: [Evaluation, Support, Bug, Feature, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Customer-reported discovery channel
+      options: [Unknown, Google, Bing, AI assistant, Referral, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: Customer goal and impact
+      description: Summarize without personal information, credentials or raw messages.
+    validations:
+      required: true
+  - type: textarea
+    id: followup
+    attributes:
+      label: Next action and due date
+      placeholder: Confirm the affected region by YYYY-MM-DD.
+    validations:
+      required: true

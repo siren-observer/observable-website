@@ -1,9 +1,9 @@
-# RE8CH Observable Website
+# Siren Website
 
 Standalone international product capability website for:
 
 ```text
-https://observable.re8ch.com
+https://srn.observer
 https://cn.observable.re8ch.com
 ```
 
@@ -17,6 +17,40 @@ remain governed by `re8ch/brand-assets`.
 npm install
 npm run build
 python3 -m http.server 4182 --directory dist
+```
+
+## Pages
+
+`/<locale>/` is one page of three full screens that only show; there is nothing to set.
+`src/home.js` plays the cut between them; without scripts they stack.
+
+| Screen | What it draws | Source | View |
+| --- | --- | --- | --- |
+| tower | every alert rule that fired in the last 6 hours, one wire each | `src/terminal/live.js`, `src/lanes.mjs` | `alerts` |
+| yarn ball | every line is one live series; eyes open where lines move together | `src/nerve.js`, `src/moments.mjs` | `strands`, `alerts` |
+| stag | scheduling as a Penrose tiling: a tile is a running pod, a patch is a machine | `src/tiles.js`, `src/tiling.mjs` | `scheduling` |
+
+When a view cannot be read, the screen plays a recording from `src/data/` and says so
+with its date. Text is in `src/home-copy.mjs`, `src/organism-copy.mjs`,
+`src/terminal/live-copy.mjs` and `src/alert-names.mjs`. `/?view=live` moves to
+this page in the reader's language.
+
+`/?view=over` (source in `src/terminal/`) holds all the data: overview, single
+metric, heat map, screener, multi chart, alert calendar and definitions. Older
+`view=` links open the closest of these.
+
+Both read `/api/siren/views/*` only: hashed names without a session, real names
+with one. `src/theme.css` carries the shared colours and lettering.
+
+`/?view=boards` (`src/boards.*`) shows the visitor's own Grafana boards through
+the signed-in bridge window.
+
+`src/terminal/qingke.woff2` is a subset of ZCOOL QingKe HuangYou under the SIL
+Open Font License (`qingke-OFL.txt`).
+
+```bash
+for t in terminal live live-bridge stream native-view lanes tiling moments; do node scripts/test-$t.mjs; done
+npm run verify:i18n
 ```
 
 ## Deployment
@@ -62,6 +96,7 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/observable/SVG/icon.svg
   `ap-guangzhou`, with EdgeOne expected at `https://cn.observable.re8ch.com`.
 - Run `npm run verify:i18n` after build to verify generated SEO coverage.
 
+
 ## Product Resource Isolation
 
 `infra/product-resources.yaml` records Observable's independent Pigsty
@@ -72,3 +107,11 @@ From the workspace root, verify all product declarations with:
 ```bash
 node ops/product-platform/verify-product-tenants.mjs
 ```
+
+## Measurement
+
+Global pages use Cloudflare Web Analytics by default. GPC and DNT disable
+this site's analytics scripts. Optional Google Analytics and PostHog events
+require a page-local action. No choice or session ID is persisted. Count
+page views and contact clicks, not returning visitors or confirmed inquiries.
+China builds exclude these scripts. Run `node scripts/check-analytics.cjs`.
