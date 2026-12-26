@@ -1,0 +1,1400 @@
+{
+  "brand": "Siren",
+  "repo": "siren-observer/observability-gitops",
+  "host": "srn.observer",
+  "highlights": [
+    "4b014023bf99b61c91abb1561a1c82cc9c46c767",
+    "758de2b78586536ba17e63ce3e5d98f0fad8c840",
+    "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a"
+  ],
+  "commits": [
+    [
+      "2026-12-21",
+      "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a"
+    ],
+    [
+      "2026-12-21",
+      "e0ad1f1394009106f91a5e7272943c99c2cda276"
+    ],
+    [
+      "2026-12-21",
+      "f8fcaf8b4a1f86038b297bfb9173eed5dc1f840e"
+    ],
+    [
+      "2026-12-21",
+      "778c7d2a10de1ad5289ce6069f119e96e3f2b1b8"
+    ],
+    [
+      "2026-12-21",
+      "7ad7976ad216fffa72627f4dab28a03437cd8550"
+    ],
+    [
+      "2026-12-21",
+      "9f9550a17148a9a72ed31c99f34cd65ecda36c0f"
+    ],
+    [
+      "2026-12-20",
+      "d2371df4a17eeaf3a4e35df6d7f8e5a8f49a51db"
+    ],
+    [
+      "2026-12-20",
+      "0ff175b319ebdce9c157fd96f697c576ce62e1bf"
+    ],
+    [
+      "2026-12-20",
+      "11e8b817a336d2d7b9398dc006953f43b7c7c127"
+    ],
+    [
+      "2026-12-20",
+      "189995f42c0d7ef74f15c1f4562739f81b8cb0f6"
+    ],
+    [
+      "2026-12-20",
+      "b5b3340dc7145c98f8e3777945d00ea7ecdb694b"
+    ],
+    [
+      "2026-12-20",
+      "ba536441339a7a580bdc27de611d431c8630d74e"
+    ],
+    [
+      "2026-12-20",
+      "6252534eb250574a5080efcf533dc0a3228ec63b"
+    ],
+    [
+      "2026-12-20",
+      "37ddbec7167ae3a1cfe03b876e6a1944974a5eb6"
+    ],
+    [
+      "2026-12-20",
+      "b0652296c0e873d4261f4f7cf178e5e61ef0d45a"
+    ],
+    [
+      "2026-12-20",
+      "7b7918e818bbe9bfee49fcf43a4ff2a28b187aae"
+    ],
+    [
+      "2026-12-20",
+      "6dc116aefa393ff13a7d94f2c5fe18f3e7de8ad2"
+    ],
+    [
+      "2026-12-19",
+      "796eace534fdabf1a76c0e8e778e5bb478be83da"
+    ],
+    [
+      "2026-12-19",
+      "7145fa8f9baaca3a3019dd7eacb736f0eace3f14"
+    ],
+    [
+      "2026-12-19",
+      "0afd4d7a36129c2a11d11e614b5e4e13a1f3c07a"
+    ],
+    [
+      "2026-12-19",
+      "6373b9e4391d443b46d9a93811bc411b625b6ebf"
+    ],
+    [
+      "2026-12-19",
+      "5bdd0d3a5ef1b5bd65601de714f2ccbaef1d47bb"
+    ],
+    [
+      "2026-12-19",
+      "2ca24646729b8c4b3da81c0c63d6104792dcd997"
+    ],
+    [
+      "2026-12-19",
+      "c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1"
+    ],
+    [
+      "2026-12-19",
+      "758de2b78586536ba17e63ce3e5d98f0fad8c840"
+    ],
+    [
+      "2026-12-17",
+      "9d169ebfa375184010bb0df7f9fa4bbb272f67fd"
+    ],
+    [
+      "2026-12-17",
+      "08212788980692bc56ae1381cfc1338635527739"
+    ],
+    [
+      "2026-12-17",
+      "722e5393f6ac89caa30115bcb0ceed05f49fda3c"
+    ],
+    [
+      "2026-12-17",
+      "21d8ef8673ebc4a7a50b1f0f48fda9a07d01419a"
+    ],
+    [
+      "2026-12-17",
+      "500c865421d5a92e9221b315f587e910129a9d81"
+    ],
+    [
+      "2026-12-15",
+      "f1c7d0fb5fb54e10edca2c4eb34ab5027fc14388"
+    ],
+    [
+      "2026-12-14",
+      "d7f8371e011d5e329e8f23832229e3756bfacc28"
+    ],
+    [
+      "2026-12-14",
+      "77cbefb77bc651fe456209179ca85cd665a644da"
+    ],
+    [
+      "2026-12-13",
+      "87a1857b1c9d6fb03292b60a1db700a76daca0db"
+    ],
+    [
+      "2026-12-13",
+      "b8ee230dfba609c703ee84c7ec8b454fe628fb3d"
+    ],
+    [
+      "2026-12-13",
+      "a396b50903106ffba33e5f9b4b3d585e399bab86"
+    ],
+    [
+      "2026-12-13",
+      "11dc115607db4ebe9491ba0f2ba238dcd25430b0"
+    ],
+    [
+      "2026-12-13",
+      "2ec3a2a8d1cd7479597ec2f8ed7bd6b59da54217"
+    ],
+    [
+      "2026-12-13",
+      "16c80e102beaee37016e06e96af7b29b84381548"
+    ],
+    [
+      "2026-12-13",
+      "d8a558c74ebe9e7a68cd42d6d31b331ebbeda06a"
+    ],
+    [
+      "2026-12-13",
+      "796c4bce34180b79e1ef82af79e11e4084b9789a"
+    ],
+    [
+      "2026-12-13",
+      "767e71b7c632fa8b848348f4b757499d9904f66f"
+    ],
+    [
+      "2026-12-13",
+      "46b80127f51bb61a79f875f9a98bb124db505881"
+    ],
+    [
+      "2026-12-13",
+      "db8ce8e3104373ea207af9f8c04dc764742f5add"
+    ],
+    [
+      "2026-12-13",
+      "001501099b020e6a68ff3bba6e125a51ddad6bfd"
+    ],
+    [
+      "2026-12-13",
+      "914ecc21f8ac95365fde5576f666b702f0d99e42"
+    ],
+    [
+      "2026-12-13",
+      "abc97fd0917f9168ff8973bdd926fb37d2b47aae"
+    ],
+    [
+      "2026-12-11",
+      "8b74eaa21761b7d9b8ee8115377f045ff94b31c5"
+    ],
+    [
+      "2026-12-11",
+      "bf37ec369fc7663680d612a00081cab9a498aa23"
+    ],
+    [
+      "2026-12-11",
+      "87c1bbe756a241184d2695730fcbd17374d8d4be"
+    ],
+    [
+      "2026-12-11",
+      "4b014023bf99b61c91abb1561a1c82cc9c46c767"
+    ],
+    [
+      "2026-12-11",
+      "dba0a4d4806551a01e39341ad2e6aa5503c086ad"
+    ],
+    [
+      "2026-12-11",
+      "946762bb6f9fd910a488c439914f2889cdc0ef3e"
+    ],
+    [
+      "2026-12-11",
+      "0e75b9f11b5068fc72dbfa270c97efb9b90d5a5b"
+    ],
+    [
+      "2026-12-11",
+      "b9206055a75883191adf56c13f8fc5bf6fda1e68"
+    ],
+    [
+      "2026-12-10",
+      "127e799ba225b75aacc44aade680bf78f60bd18b"
+    ],
+    [
+      "2026-12-10",
+      "b4a80dc190497ed35fe5c1e72d805c1b1720d0e5"
+    ],
+    [
+      "2026-12-10",
+      "e768ee50760523852a70eaf5b90cb3cee9774503"
+    ],
+    [
+      "2026-12-10",
+      "aed843da561cbb6c6cec28a7d4c61a0e2ee1bfb3"
+    ],
+    [
+      "2026-12-10",
+      "38c82d3522820a6f8286ce8de9a9bad2be152b3e"
+    ],
+    [
+      "2026-12-10",
+      "34cd1a21d7626ce7c38ccf0913e1b6b516b6ad93"
+    ],
+    [
+      "2026-12-10",
+      "838cd55cee6cc3dfa9d7087983d5e52432833939"
+    ],
+    [
+      "2026-12-07",
+      "6300bca9a481e3fde955d1531ab5192a4ed14bda"
+    ],
+    [
+      "2026-12-07",
+      "2c50b244cfc898f075f4ed566eafa8c25060f0a8"
+    ],
+    [
+      "2026-12-07",
+      "f8225fb5d46610cbbc7c57f76d76bcf83fc9952e"
+    ],
+    [
+      "2026-12-07",
+      "1502f0aad683c6059b7cfafbbfc4539561881de2"
+    ],
+    [
+      "2026-12-07",
+      "0b25e4aaf786c1f832b1dfc579315ea749cfebb3"
+    ],
+    [
+      "2026-12-07",
+      "600d2bb54e92b8678e79c1cddde6342417a145bf"
+    ],
+    [
+      "2026-12-04",
+      "b083556206f1a8b9450d51b6464bea5a4396f038"
+    ],
+    [
+      "2026-12-04",
+      "73bc2b13dd5d05a0a7256b7023d648b5f7a99cd8"
+    ],
+    [
+      "2026-12-04",
+      "f4d4efa3533387c3a1f1d90ae5c5010ba1d50b9b"
+    ],
+    [
+      "2026-12-04",
+      "4b08250b77fbacc72deaa07cd28c159d17ccc221"
+    ],
+    [
+      "2026-12-04",
+      "a0bb9fe6a42be920e9cddee2b2aa526471feb952"
+    ],
+    [
+      "2026-12-04",
+      "40897591bd0de41392e7def6555d889c715eff4d"
+    ],
+    [
+      "2026-12-04",
+      "520580662b89c18cc7e73e19b23ea755cb32c690"
+    ],
+    [
+      "2026-12-04",
+      "4415a08e94e2fa907b1407dbc12a3899b14d8e7d"
+    ],
+    [
+      "2026-12-03",
+      "2f491b8b5e925fd28f60b9cde2194c0508978686"
+    ],
+    [
+      "2026-12-03",
+      "eee1b8e3f64cdc8b20190f154acdd88a656e62fc"
+    ],
+    [
+      "2026-12-03",
+      "6341bb8247251818e7119c3c9d80755d956b2498"
+    ],
+    [
+      "2026-12-03",
+      "9dbb8e82cc73a011ae12a4cc8cc4799ad1550aa1"
+    ],
+    [
+      "2026-12-03",
+      "97542a77116bf7e90d5093b652c5fe1d44bfbff7"
+    ],
+    [
+      "2026-12-03",
+      "c51584c30e002548b8c5bd0aa84fc4c6b1b35d63"
+    ],
+    [
+      "2026-12-03",
+      "67ff97125e030d64d9e67bf0fac43c2ddf2ea76d"
+    ],
+    [
+      "2026-12-03",
+      "1f669de2a30174e76df0f09d92faa69577e24af5"
+    ],
+    [
+      "2026-12-03",
+      "7dee1698a082fe0889575cd5d7dbae071e9adf41"
+    ],
+    [
+      "2026-12-03",
+      "96cd2fa9a4d78734af1838ac8329a21ebeba5db6"
+    ],
+    [
+      "2026-12-03",
+      "621c5da57b7da6bb1dadcfad88b4ad7503e1e244"
+    ],
+    [
+      "2026-12-03",
+      "925788a21f6abde83869ba8d048a6e6e20e3ee6c"
+    ],
+    [
+      "2026-12-03",
+      "20c3ece3ca2a2e25e4152e6d867b254ea643d5dd"
+    ],
+    [
+      "2026-12-03",
+      "3cc66dceacefed478a49b1749cb0f61322c3541e"
+    ],
+    [
+      "2026-12-03",
+      "675f408bc39a2c895d8b0f996440eb9f4ad52b92"
+    ],
+    [
+      "2026-12-03",
+      "90e3f459a691268c79c311e52f53c867ffe53536"
+    ],
+    [
+      "2026-12-03",
+      "7b6f6a3e10d42403b2d1290c997dc6d4c354619f"
+    ],
+    [
+      "2026-12-03",
+      "c20e3b11865909852b8b4a1cafb03d2710e5bac3"
+    ],
+    [
+      "2026-12-03",
+      "115a542064bfc1ab000bc00ca86ff923045a589e"
+    ],
+    [
+      "2026-12-03",
+      "7ce6ab4d5b81545d8aab3ea3172b86c3785f4062"
+    ],
+    [
+      "2026-12-03",
+      "1dc9aade2ee2e02b8378aabb76b8c48c4e4021f5"
+    ],
+    [
+      "2026-12-03",
+      "1114d4d89e4b878fc7de5905dcc9e9f799d2bf7d"
+    ],
+    [
+      "2026-12-03",
+      "3046f71dca17441b1346dbca5d4550871fc52720"
+    ],
+    [
+      "2026-12-03",
+      "0e8bf42006e2b682a98ee19ce86ed6fb1ffb43e5"
+    ],
+    [
+      "2026-12-03",
+      "5cc3d93bfac9de2969f29264ba7f3f5656fec80b"
+    ],
+    [
+      "2026-12-03",
+      "9632844a41b7ef2747dea59c8ba6abc668a37cca"
+    ],
+    [
+      "2026-12-03",
+      "4bc201dbf99fe013d39a755995db079cda1bd809"
+    ],
+    [
+      "2026-12-03",
+      "c8a4ecc059fb98ac9df69d029e40d82d734a517b"
+    ],
+    [
+      "2026-12-03",
+      "15d184dc04f6f3b945e0e868295a0c9af11e12d8"
+    ],
+    [
+      "2026-12-03",
+      "ba17d3be4bebfcd08fa27cf54afe63b34b90f6ec"
+    ],
+    [
+      "2026-12-03",
+      "b3660370d0d2a47a8eb4a3887393066a4736081a"
+    ],
+    [
+      "2026-12-03",
+      "6e34f941590af5ca8a1da604db17ccf2c706b647"
+    ],
+    [
+      "2026-12-03",
+      "f69acf3fabcbd8ce77964a11e124eed6becc9fcb"
+    ],
+    [
+      "2026-12-03",
+      "700047d8d01efaa63e439c8ebb29d598d9321134"
+    ],
+    [
+      "2026-12-03",
+      "81454e4d61a16c959a67972142291adbb77c8588"
+    ],
+    [
+      "2026-12-03",
+      "8fb8db4eb388e4886a29c736fafe97c438d89363"
+    ],
+    [
+      "2026-12-03",
+      "9564ea2cb3d2399445bf69a9489ce5b28aab9a0f"
+    ],
+    [
+      "2026-12-03",
+      "d3b97a12e190d7f2f1191c771d3863d22c2d5865"
+    ],
+    [
+      "2026-12-02",
+      "4a0a1b727f65523878a124a216c6133891828709"
+    ],
+    [
+      "2026-12-02",
+      "99af13c3278d7a336fea1c3672ba083603bd0ac9"
+    ],
+    [
+      "2026-12-01",
+      "7e43eaa9904e1be95f94225f0908518d9cbd8cd1"
+    ],
+    [
+      "2026-12-01",
+      "785d8e3ced5cd84cd776c931802190d2c8839f31"
+    ],
+    [
+      "2026-12-01",
+      "3dd66f02d100682aa8fbb942adce09dc30c3126d"
+    ],
+    [
+      "2026-12-01",
+      "7b237ecc6799c07f292cc580b7f23df08739c94a"
+    ],
+    [
+      "2026-12-01",
+      "2f28297a96c153eb857abcbe7a79e147a66bd059"
+    ],
+    [
+      "2026-12-01",
+      "3708a083f6db2962117e28381b8a61c012512c62"
+    ],
+    [
+      "2026-12-01",
+      "be24a09a87262d9358bea252a256b732c42ddf88"
+    ],
+    [
+      "2026-12-01",
+      "3c0692dd50f608ac82bcfffaba49f1f4053c8594"
+    ],
+    [
+      "2026-12-01",
+      "b38d95dffe036d4f8253dc04d9e247fe7898dedd"
+    ],
+    [
+      "2026-12-01",
+      "61bd72d1dbc338fd7b9387d2b6d28bfc4ed897e9"
+    ],
+    [
+      "2026-12-01",
+      "17ad378f99f00de8272e6c028b251bd5812f56a5"
+    ],
+    [
+      "2026-12-01",
+      "bc53705114b4c660ae6df10696cf6be6b7eff950"
+    ],
+    [
+      "2026-12-01",
+      "863e07202886724fa5baa9941b049a12ab217175"
+    ],
+    [
+      "2026-12-01",
+      "bdb5860c785224b832cd667af401ac7e6c4dead7"
+    ],
+    [
+      "2026-11-29",
+      "c41b26adcae63d6faf35fd33a88735d5fa5f6bfe"
+    ],
+    [
+      "2026-11-29",
+      "f2f3146e988bf40b1a743ff571b210b4ec7076da"
+    ],
+    [
+      "2026-11-29",
+      "24ef91b0fd9b940159a70c122cc6cc046194e433"
+    ],
+    [
+      "2026-11-29",
+      "f16cdb91da2ba2683e724e6bbe0af7bcf3e34c5c"
+    ],
+    [
+      "2026-11-29",
+      "138a8eeace07ccd305db1c875bab23af8d1661e3"
+    ],
+    [
+      "2026-11-29",
+      "90d63a9932956d94b252e0a5b3e2b2a60b174cae"
+    ],
+    [
+      "2026-11-29",
+      "1bdc5731ed409db8da445e994f519801c724b653"
+    ],
+    [
+      "2026-11-28",
+      "e273d1d4d11a0064fac514f4c18e004f33a75042"
+    ],
+    [
+      "2026-11-28",
+      "f3350f6ad5045a41b2cad9075397f8d80a2b824d"
+    ],
+    [
+      "2026-11-28",
+      "e212c937bea2b98ce3a518ac5f7b1859179ec9df"
+    ],
+    [
+      "2026-11-28",
+      "344bbbd13619ea1176111f466b9c71ac6c0b96e9"
+    ],
+    [
+      "2026-11-26",
+      "c29f2847fd3e69734d1b7fc1c448f42e0e42bf2c"
+    ],
+    [
+      "2026-11-25",
+      "52e9ca43caef91f6c56e55a05650134162c5e8b9"
+    ],
+    [
+      "2026-11-23",
+      "7b3baf0c9f6111f3b197af19a4b4bd557dda2dd8"
+    ],
+    [
+      "2026-11-23",
+      "7de1ed731e640ae1b736e977cc3089ca7577d3ea"
+    ],
+    [
+      "2026-11-23",
+      "0f147870e8802f7c7daf04346dd21a36579264a4"
+    ],
+    [
+      "2026-11-17",
+      "1edf1028584c885b5392c5bf90ab6d8eb60b41d0"
+    ],
+    [
+      "2026-11-17",
+      "19fa82924bde8bcd788f3d60ede823187bde4126"
+    ],
+    [
+      "2026-11-17",
+      "811c8e3ea79e28bbd9203c9e5369d490069046e7"
+    ],
+    [
+      "2026-11-17",
+      "0e56b8ca61b88dbbb6788cc96d5c4a4ae392a8ed"
+    ],
+    [
+      "2026-11-15",
+      "d915964400b6a582e1445a7a7b349a5872f75874"
+    ],
+    [
+      "2026-11-15",
+      "14a3c59929db2afafd847ba8d29cdb5a9a38512e"
+    ],
+    [
+      "2026-11-15",
+      "71f5672017fa553f79f0a1abe321c720b870a4d3"
+    ],
+    [
+      "2026-11-15",
+      "fe8893d37b668910082fef6b4e07386e440bd7e4"
+    ],
+    [
+      "2026-11-14",
+      "6822fc19386e950adc07ecfa0318e97636e8547e"
+    ],
+    [
+      "2026-11-14",
+      "6d6b0e6d4d8392d147550e8e02e87a0fbbff580b"
+    ],
+    [
+      "2026-11-14",
+      "dee7a81a95e5eb66112214a0a3bdfae446bf0dc5"
+    ],
+    [
+      "2026-11-14",
+      "adf46daefdbdcb14a64ce4d1b6708900fc58d1b2"
+    ],
+    [
+      "2026-11-14",
+      "d54143d9a18ba2356e8d6f40ad3e7319f854200c"
+    ],
+    [
+      "2026-11-14",
+      "52d97187dbd3fe1992d955c3cb46c0ef641629c8"
+    ],
+    [
+      "2026-11-14",
+      "ce4264ead466d316f17066e5b4fc639dadd6f89a"
+    ],
+    [
+      "2026-11-14",
+      "f8367d2c7558bd0822b2e9dd148287a324f0021a"
+    ],
+    [
+      "2026-11-11",
+      "8d7addaee394df53871ae2a5db928ec8066f1ac0"
+    ],
+    [
+      "2026-11-11",
+      "94428a2ef370f50fa12e5f7ef04c93ab534148f6"
+    ],
+    [
+      "2026-11-09",
+      "7d512b961aa7e7c3c698d9344fbbd26aefafea4c"
+    ],
+    [
+      "2026-11-09",
+      "4d7cc1ad450f3001590a425146e8371751e8eecc"
+    ],
+    [
+      "2026-11-09",
+      "4c59ff546f39758a6ccf8cb7bfb8024ff683ce12"
+    ],
+    [
+      "2026-11-09",
+      "f16f606110dba86abb96987f8bb377f1123f660d"
+    ],
+    [
+      "2026-11-09",
+      "b67a08224e7377d4eed97528cf04d02e3681597e"
+    ],
+    [
+      "2026-11-09",
+      "b7a25d8b772dc8c47b0fcb3cdcd3bf6b8dc31079"
+    ],
+    [
+      "2026-11-06",
+      "b24afa714763439db01daf39dc6a781750843c3b"
+    ],
+    [
+      "2026-11-06",
+      "8aaba6962835e8943f599b51d6e13928c1b6ac7e"
+    ],
+    [
+      "2026-11-06",
+      "1b8ce16bb21ccd769540a175d5caaa2a1ad14845"
+    ],
+    [
+      "2026-11-06",
+      "2a07b2cb0af6683d946dc25c60d72043ff98fd4e"
+    ],
+    [
+      "2026-11-06",
+      "0393adab0deb1489f6fd8dd2623bc600994450a1"
+    ],
+    [
+      "2026-11-06",
+      "169d85382a4039be52ff08cb84a67013ce191f43"
+    ],
+    [
+      "2026-11-06",
+      "f54831d5ed569a54aa4c87f0f56a14f7b810d179"
+    ],
+    [
+      "2026-11-05",
+      "7f9e4f81067825c305e888939d3a3886c6f973df"
+    ],
+    [
+      "2026-11-05",
+      "17c701a70c4c71cbea9b5b48b710b8dae1bd2e1d"
+    ],
+    [
+      "2026-11-05",
+      "39c8429a3fcc69f16fd6d52f24da291451833139"
+    ],
+    [
+      "2026-11-05",
+      "431918452c7e605ee4f7ce836b1142280bd0ca09"
+    ],
+    [
+      "2026-11-04",
+      "20a3aa92b8288921525b076a90b48e83d2e294ea"
+    ],
+    [
+      "2026-11-04",
+      "7eaf87b78724d0bf1968408d50078313b119eb75"
+    ],
+    [
+      "2026-11-04",
+      "f822afbdca631f23241af31546397eef74b1c2c6"
+    ],
+    [
+      "2026-11-04",
+      "39677c9a84bb6a6f7d8e4266903d519726563a47"
+    ],
+    [
+      "2026-11-04",
+      "044d1ea6e803abb5e37a9c6e957cb71cf5210f2a"
+    ],
+    [
+      "2026-11-04",
+      "12cfc5bd6dc9d205ba5b03ff7d8c77ed88d3f132"
+    ],
+    [
+      "2026-11-04",
+      "e60ecad6c7b27fe7f603c15bd79a43415b55ad17"
+    ],
+    [
+      "2026-11-03",
+      "f81f7d405be7868aad03184fb818ae2f5c78a588"
+    ],
+    [
+      "2026-11-03",
+      "875638aa7cbb2f808995a518158a12084fbb9d26"
+    ],
+    [
+      "2026-11-03",
+      "672746f23c1ce6ca9b34abce55e34a1c21121ce6"
+    ],
+    [
+      "2026-11-02",
+      "740a70122569f3863f35afb26ce6270624a33d08"
+    ],
+    [
+      "2026-11-01",
+      "769d1c1117768633c7a7383ca1f280ed6435e01e"
+    ],
+    [
+      "2026-11-01",
+      "2cf0d64fb85d734aa486e7cf1bb9ab836e2a9d7a"
+    ],
+    [
+      "2026-11-01",
+      "911c0dec4fdc9160fdfe957aea657820edc9a518"
+    ],
+    [
+      "2026-11-01",
+      "b8e70c9bcbe489746e2c5575787d0be0fcf61f19"
+    ],
+    [
+      "2026-11-01",
+      "e0569f39ccedbe2e4b674a98be2b0b1788d09587"
+    ],
+    [
+      "2026-11-01",
+      "3119e2f2a6d078df1d02fe83658300bebc21c3ae"
+    ],
+    [
+      "2026-11-01",
+      "901fddafc1376bfb97c4c590f7412f2e4f799528"
+    ],
+    [
+      "2026-10-31",
+      "d215e05297356c8f9a1acbf12c3cdea1a065df42"
+    ],
+    [
+      "2026-10-30",
+      "a527dc8383b6dcfd99a520f7c04e0aea2aa3056f"
+    ],
+    [
+      "2026-10-30",
+      "db8a500112161face7fbd77ea5496952523d3696"
+    ],
+    [
+      "2026-10-30",
+      "ad0db2b87d0fc6929147926a88c6c43b718cb462"
+    ],
+    [
+      "2026-10-30",
+      "3f7e31966027c62fab8ccd4261803c329bc185bf"
+    ],
+    [
+      "2026-10-30",
+      "be48bb00048bac6bdc8cd3526c7d73c3f3f38564"
+    ],
+    [
+      "2026-10-30",
+      "857c07449d9787c5bcd46d5fd81ff45c03c3eafa"
+    ],
+    [
+      "2026-10-30",
+      "cdfc46f0e1bbe982c17ca0d490073b116de2767b"
+    ],
+    [
+      "2026-10-30",
+      "7500b6cc55d86ad3cdf3eb5b48b82f2378e608c7"
+    ],
+    [
+      "2026-10-30",
+      "d6d7b24c2ccf95983d42e6425647b8b51f5f15cb"
+    ],
+    [
+      "2026-10-28",
+      "d8c6b6dce9935fe9ceb7a5e9f764f9b00e6a60e5"
+    ],
+    [
+      "2026-10-27",
+      "f8d972168c01e75aef523d42b8755614b331e6c5"
+    ],
+    [
+      "2026-10-27",
+      "1a657500027b8b3f3d3f504c62cad489ef2ae32e"
+    ],
+    [
+      "2026-10-27",
+      "990679402baf2f7524bae5940ec924731e586d1e"
+    ],
+    [
+      "2026-10-27",
+      "548b07b7fcb3ef6cc81ba366c5ee0d7e753a493c"
+    ],
+    [
+      "2026-10-27",
+      "fc1e853e6f8ab1bf19748b68487ec25a90d00658"
+    ],
+    [
+      "2026-10-27",
+      "e7908954032ca49cd527b653c02304bd84cc9b9e"
+    ],
+    [
+      "2026-10-27",
+      "21797dc8fe079b45e8c75b4978777f2f88083503"
+    ],
+    [
+      "2026-10-27",
+      "e1223449d9653c48d2627782a82203bef0fddcd4"
+    ],
+    [
+      "2026-10-27",
+      "67c3967040d73adecfe300f3f80b4f7bd2d65112"
+    ],
+    [
+      "2026-10-27",
+      "98b00ddcd87305f51fcd2f862b300e1e828b79ac"
+    ],
+    [
+      "2026-10-27",
+      "f81e4010b16a464f206c36d7d5635b15062cdaaa"
+    ],
+    [
+      "2026-10-27",
+      "1008c9382bdefc5bc0f2132c39130baf800dfafa"
+    ],
+    [
+      "2026-10-27",
+      "d714636b36d4bd98b1dfbcce6e3eb3cb632ab43a"
+    ],
+    [
+      "2026-10-27",
+      "c5f25d0377006e1f4b3e6771378af5440597bfce"
+    ],
+    [
+      "2026-10-27",
+      "f058952f62cb981659a21aed26dc287edffaaf4e"
+    ],
+    [
+      "2026-10-27",
+      "d8b0284253092ff2f011a8969cb476dfed002703"
+    ],
+    [
+      "2026-10-27",
+      "d85f6b95bb52100357051e16878220a0d4d5595e"
+    ],
+    [
+      "2026-10-27",
+      "cd84c0a95147d2458690bfef86d1e050e302b0ab"
+    ],
+    [
+      "2026-10-27",
+      "0945c0ddcda5558ad4539559aac14ebf5418c6d3"
+    ],
+    [
+      "2026-10-27",
+      "de4e7741b038c1a57dc111ffc7a4018618230bfb"
+    ],
+    [
+      "2026-10-27",
+      "6628e6f16ed7e6ce7382ef2f1644fbf32d9e8889"
+    ],
+    [
+      "2026-10-27",
+      "bd73e34731966fe056e326648fbdad0bdb2a74cf"
+    ],
+    [
+      "2026-10-27",
+      "d60a806cc82b2c9eb5000d72a38a90cc2a6377ae"
+    ],
+    [
+      "2026-10-25",
+      "aac74e0708a5c807ddfaf28a5bddef289c319141"
+    ],
+    [
+      "2026-10-25",
+      "7104adc6ca82b79f86c089cd9196554b8673c2c7"
+    ],
+    [
+      "2026-10-25",
+      "10f3b5103eed01022e0108235e0cd8741d920bbf"
+    ],
+    [
+      "2026-10-25",
+      "1b909922a4c433200f8b040de88f438d1a0c3cb1"
+    ],
+    [
+      "2026-10-25",
+      "0bd723c6148d41c7ce19f8d28b0fb5b5731128a6"
+    ],
+    [
+      "2026-10-25",
+      "3221582dd757515321f42e928be84788d56de252"
+    ],
+    [
+      "2026-10-25",
+      "831b11d609194b5197d9c7b7a06cc03e269ddfb3"
+    ],
+    [
+      "2026-10-25",
+      "65b4eea780d331db9b2524fbac2114cc49ce1341"
+    ],
+    [
+      "2026-10-25",
+      "1ce48c7826341e03c443de5457dfd072040a42f4"
+    ],
+    [
+      "2026-10-25",
+      "020cf8628ce53aa1e11555a0b110836e47629422"
+    ],
+    [
+      "2026-10-25",
+      "ed71954930ff724e0bbec6d82d651c1deaf80298"
+    ],
+    [
+      "2026-10-24",
+      "474534a964f0ac49246e348b3cc9daadb1d3630f"
+    ],
+    [
+      "2026-10-24",
+      "4d1f813ccf43da759f677c7e4d969f0099037acb"
+    ],
+    [
+      "2026-10-24",
+      "22f01d4f04495705b716410f898429f9c9d680bf"
+    ],
+    [
+      "2026-10-24",
+      "babd84c56e3129f0ce926020eb9975e89dc4c083"
+    ],
+    [
+      "2026-10-24",
+      "dc9adb0ce9183a9342da22fb894056be740b8af0"
+    ],
+    [
+      "2026-10-24",
+      "406dbc8c9ff18458868711de110e26796dc73196"
+    ],
+    [
+      "2026-10-24",
+      "e34e2a0c4097649838a7d376576c14a0bd93619a"
+    ],
+    [
+      "2026-10-24",
+      "2f36b86ce36a9f3f21a5222210087d6e748f57d9"
+    ],
+    [
+      "2026-10-24",
+      "9a710a082062f58620493523116ba5118b530f33"
+    ],
+    [
+      "2026-10-22",
+      "6ca92dfee74835cff1fe120b47d926eaf975e636"
+    ],
+    [
+      "2026-10-19",
+      "13c496cdc753468eb669f134c9c3f208b6436f6b"
+    ],
+    [
+      "2026-10-19",
+      "1fcb1e201f8a66a5c5a64c73e5563eaa4d6d388b"
+    ],
+    [
+      "2026-10-19",
+      "73931add354a66be548b292f5f4378ebeb03f2f0"
+    ],
+    [
+      "2026-10-19",
+      "7dacec3dcc2917f7699f5ec3d6e9be03cd9dce8f"
+    ],
+    [
+      "2026-10-19",
+      "b28c09edbfccda111d6eeb3fd5bab33f77d44c69"
+    ],
+    [
+      "2026-10-19",
+      "d9d1857c3a87014b48fcd5209a38c376dfae19e5"
+    ],
+    [
+      "2026-10-19",
+      "659a4c11fb5a1036bb4bf0fb6705f9d8084e78d8"
+    ],
+    [
+      "2026-10-19",
+      "5593b365e3b9db5a941af19579ddbd85c23973b2"
+    ],
+    [
+      "2026-10-19",
+      "1fc5818d8f48f284bbfbb0546429ef2db4ad9f87"
+    ],
+    [
+      "2026-10-19",
+      "a807f32db543eca9cb4b19771bdae729fccaa8ea"
+    ],
+    [
+      "2026-10-19",
+      "bdce946a98484ff5caef976bba7dc902f8130174"
+    ],
+    [
+      "2026-10-19",
+      "5de6f5dc91494335cfb1482f33986d5f3b919975"
+    ],
+    [
+      "2026-10-19",
+      "30401475e0ae2796967cba4fc0cf8959ec2bc071"
+    ],
+    [
+      "2026-10-19",
+      "ad13e2b50667b0d2e714bb95b116f7c407fb47e9"
+    ],
+    [
+      "2026-10-17",
+      "9ddb096b25ee9b1ab0d37f730c504b7b13bea626"
+    ],
+    [
+      "2026-10-17",
+      "2e0100c2a49239e02414a4b5c66a32d2eba1a671"
+    ],
+    [
+      "2026-10-17",
+      "a8c243a2946327051c6e1840fd9ce046aeb00e06"
+    ]
+  ],
+  "releases": [],
+  "languages": {
+    "en": [
+      "Development journal",
+      "Published artifacts",
+      "Code changes",
+      "Search by date, commit or version",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Backtesting an alerting strategy",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "A dashboard for investigating alerts",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Previewing application and cluster telemetry from workload definitions"
+      }
+    ],
+    "zh-CN": [
+      "开发日志",
+      "已发布的组件与数据",
+      "代码提交",
+      "按日期、提交或版本搜索",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "回测告警策略",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "用于排查告警的控制台",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "从工作负载定义预览应用和集群遥测"
+      }
+    ],
+    "zh-TW": [
+      "開發日誌",
+      "已發布的元件與資料",
+      "程式碼提交",
+      "依日期、提交或版本搜尋",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "警示回測",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "警示調查",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "遙測預覽"
+      }
+    ],
+    "ja": [
+      "開発記録",
+      "公開済みの成果物",
+      "コミット",
+      "日付・コミット・バージョンで検索",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "アラートの過去検証",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "アラート調査",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "テレメトリーのプレビュー"
+      }
+    ],
+    "ko": [
+      "개발 기록",
+      "배포된 구성 요소와 데이터",
+      "커밋",
+      "날짜, 커밋 또는 버전 검색",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "알림 백테스트",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "알림 조사",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "원격 측정 미리 보기"
+      }
+    ],
+    "es": [
+      "Diario de desarrollo",
+      "Componentes y datos publicados",
+      "Cambios de código",
+      "Buscar fecha, commit o versión",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Pruebas históricas de alertas",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Investigación de alertas",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Vista previa de telemetría"
+      }
+    ],
+    "fr": [
+      "Journal de développement",
+      "Composants et données publiés",
+      "Modifications du code",
+      "Rechercher une date, un commit ou une version",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Tests rétrospectifs des alertes",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Analyse des alertes",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Aperçu de la télémétrie"
+      }
+    ],
+    "de": [
+      "Entwicklungsprotokoll",
+      "Veröffentlichte Komponenten und Daten",
+      "Codeänderungen",
+      "Datum, Commit oder Version suchen",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Rücktests für Warnungen",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Analyse von Warnungen",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Telemetrievorschau"
+      }
+    ],
+    "pt-BR": [
+      "Diário de desenvolvimento",
+      "Componentes e dados publicados",
+      "Alterações de código",
+      "Buscar data, commit ou versão",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Teste retrospectivo de alertas",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Investigação de alertas",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Prévia da telemetria"
+      }
+    ],
+    "it": [
+      "Diario di sviluppo",
+      "Componenti e dati pubblicati",
+      "Modifiche al codice",
+      "Cerca data, commit o versione",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Test retrospettivi degli avvisi",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Analisi degli avvisi",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Anteprima della telemetria"
+      }
+    ],
+    "nl": [
+      "Ontwikkellogboek",
+      "Gepubliceerde onderdelen en gegevens",
+      "Codewijzigingen",
+      "Zoek datum, commit of versie",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Historische meldingstests",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Onderzoek van meldingen",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Telemetrievoorbeeld"
+      }
+    ],
+    "pl": [
+      "Dziennik rozwoju",
+      "Opublikowane składniki i dane",
+      "Zmiany kodu",
+      "Szukaj daty, commitu lub wersji",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Testy historyczne alertów",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Analiza alertów",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Podgląd telemetrii"
+      }
+    ],
+    "ru": [
+      "Дневник разработки",
+      "Опубликованные компоненты и данные",
+      "Изменения кода",
+      "Поиск по дате, коммиту или версии",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Проверка оповещений на истории",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Анализ оповещений",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Просмотр телеметрии"
+      }
+    ],
+    "uk": [
+      "Щоденник розробки",
+      "Опубліковані компоненти й дані",
+      "Зміни коду",
+      "Пошук дати, коміту або версії",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Перевірка сповіщень на історичних даних",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Аналіз сповіщень",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Перегляд телеметрії"
+      }
+    ],
+    "tr": [
+      "Geliştirme günlüğü",
+      "Yayımlanan bileşenler ve veriler",
+      "Kod değişiklikleri",
+      "Tarih, commit veya sürüm ara",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Geçmiş uyarı testleri",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Uyarı inceleme",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Telemetri önizlemesi"
+      }
+    ],
+    "id": [
+      "Catatan pengembangan",
+      "Komponen dan data yang dirilis",
+      "Perubahan kode",
+      "Cari tanggal, commit, atau versi",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Uji peringatan historis",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Analisis peringatan",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Pratinjau telemetri"
+      }
+    ],
+    "ms": [
+      "Log pembangunan",
+      "Komponen dan data yang diterbitkan",
+      "Perubahan kod",
+      "Cari tarikh, komit atau versi",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Ujian amaran terdahulu",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Siasatan amaran",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Pratonton telemetri"
+      }
+    ],
+    "vi": [
+      "Nhật ký phát triển",
+      "Thành phần và dữ liệu đã phát hành",
+      "Thay đổi mã",
+      "Tìm ngày, commit hoặc phiên bản",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Kiểm thử cảnh báo trên dữ liệu cũ",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Điều tra cảnh báo",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Xem trước dữ liệu đo từ xa"
+      }
+    ],
+    "fil": [
+      "Talaan ng pagbuo",
+      "Mga inilabas na bahagi at datos",
+      "Mga pagbabago sa code",
+      "Maghanap ng petsa, commit o bersyon",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Pagsubok sa mga dating alerto",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Pagsisiyasat ng alerto",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Silip sa telemetry"
+      }
+    ],
+    "sw": [
+      "Kumbukumbu za maendeleo",
+      "Vipengele na data zilizotolewa",
+      "Mabadiliko ya msimbo",
+      "Tafuta tarehe, commit au toleo",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "Majaribio ya arifa za awali",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "Uchunguzi wa arifa",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "Muhtasari wa telemetria"
+      }
+    ],
+    "ar": [
+      "سجل التطوير",
+      "المكونات والبيانات المنشورة",
+      "تغييرات الشفرة",
+      "ابحث بالتاريخ أو الإصدار أو معرّف التغيير",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "اختبار التنبيهات بأثر رجعي",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "تحليل التنبيهات",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "معاينة بيانات القياس"
+      }
+    ],
+    "fa": [
+      "گزارش توسعه",
+      "اجزا و داده‌های منتشرشده",
+      "تغییرات کد",
+      "جستجو بر اساس تاریخ، شناسه یا نسخه",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "آزمون هشدارهای گذشته",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "بررسی هشدارها",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "پیش‌نمایش داده‌های سنجش"
+      }
+    ],
+    "he": [
+      "יומן פיתוח",
+      "רכיבים ונתונים שפורסמו",
+      "שינויי קוד",
+      "חיפוש לפי תאריך, מזהה שינוי או גרסה",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "בדיקת התראות היסטוריות",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "חקירת התראות",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "תצוגה מקדימה של מדדי מערכת"
+      }
+    ],
+    "hi": [
+      "विकास विवरण",
+      "जारी घटक और डेटा",
+      "कोड में बदलाव",
+      "तारीख, कमिट या संस्करण खोजें",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "पुराने डेटा पर अलर्ट परीक्षण",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "अलर्ट की जाँच",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "टेलीमेट्री पूर्वावलोकन"
+      }
+    ],
+    "bn": [
+      "উন্নয়ন নথি",
+      "প্রকাশিত উপাদান ও তথ্য",
+      "কোডের পরিবর্তন",
+      "তারিখ, কমিট বা সংস্করণ খুঁজুন",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "পুরোনো তথ্যে সতর্কতা পরীক্ষা",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "সতর্কতা তদন্ত",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "টেলিমেট্রি প্রাকদর্শন"
+      }
+    ],
+    "ur": [
+      "ترقیاتی ریکارڈ",
+      "جاری کردہ اجزا اور ڈیٹا",
+      "کوڈ میں تبدیلیاں",
+      "تاریخ، کمیٹ یا ورژن تلاش کریں",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "سابقہ ڈیٹا پر انتباہات کی جانچ",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "انتباہ کی تفتیش",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "پیمائش کے ڈیٹا کا پیش منظر"
+      }
+    ],
+    "th": [
+      "บันทึกการพัฒนา",
+      "ส่วนประกอบและข้อมูลที่เผยแพร่",
+      "การเปลี่ยนแปลงโค้ด",
+      "ค้นหาวันที่ คอมมิต หรือเวอร์ชัน",
+      {
+        "4b014023bf99b61c91abb1561a1c82cc9c46c767": "ทดสอบการแจ้งเตือนย้อนหลัง",
+        "758de2b78586536ba17e63ce3e5d98f0fad8c840": "ตรวจสอบการแจ้งเตือน",
+        "9991bdcc5e3d72bc178bbe8bef8532cb61f2628a": "ดูข้อมูลการวัดล่วงหน้า"
+      }
+    ]
+  },
+  "summary": {
+    "en": "How do you investigate a noisy alert? The first change tests alert behavior against history. The next two show where to investigate a signal and how to preview telemetry from a workload definition.",
+    "zh-CN": "告警频繁出现时，如何判断是否值得跟进？先看历史数据上的告警回测，再看排查面板，最后从工作负载定义预览应用和集群的遥测信息。"
+  }
+}

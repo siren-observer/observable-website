@@ -4,6 +4,8 @@ permissions:
   contents: read
 
 on:
+  schedule:
+    - cron: '25 3 * * *'
   workflow_dispatch:
   push:
     branches:
@@ -14,9 +16,9 @@ jobs:
     name: Cloudflare Pages global
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: npm
@@ -29,6 +31,9 @@ jobs:
           ANALYTICS_POSTHOG_PROJECT_TOKEN: ${{ vars.ANALYTICS_POSTHOG_PROJECT_TOKEN }}
           ANALYTICS_POSTHOG_HOST: ${{ vars.ANALYTICS_POSTHOG_HOST }}
 
+      - name: Render public development journal
+        run: python3 journal/journal.py dist --refresh
+
       - name: Deploy observable.re8ch.com
         run: npx wrangler pages deploy dist --project-name=observable-website --branch=main --commit-dirty=true
         env:
@@ -36,13 +41,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   deploy-china:
+    if: github.event_name != 'schedule'
     name: Tencent COS cn.observable.re8ch.com
     runs-on: ubuntu-latest
     environment: china-production
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '22'
           cache: npm

@@ -48,3 +48,11 @@ if (selector) {
     window.location.href = `/${locale}/`;
   });
 }
+
+if (location.hostname === 'observable.re8ch.com') {
+  for (const link of document.querySelectorAll('a[href^="https://re8ch.com/inquire?site=srn.observer&"]')) {
+    const target = new URL(link.href);
+    target.searchParams.set('site', location.hostname);
+    link.href = target.href;
+  }
+}

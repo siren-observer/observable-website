@@ -19,6 +19,40 @@ npm run build
 python3 -m http.server 4182 --directory dist
 ```
 
+## Pages
+
+`/<locale>/` is one page of three full screens that only show; there is nothing to set.
+`src/home.js` plays the cut between them; without scripts they stack.
+
+| Screen | What it draws | Source | View |
+| --- | --- | --- | --- |
+| tower | every alert rule that fired in the last 6 hours, one wire each | `src/terminal/live.js`, `src/lanes.mjs` | `alerts` |
+| yarn ball | every line is one live series; eyes open where lines move together | `src/nerve.js`, `src/moments.mjs` | `strands`, `alerts` |
+| stag | scheduling as a Penrose tiling: a tile is a running pod, a patch is a machine | `src/tiles.js`, `src/tiling.mjs` | `scheduling` |
+
+When a view cannot be read, the screen plays a recording from `src/data/` and says so
+with its date. Text is in `src/home-copy.mjs`, `src/organism-copy.mjs`,
+`src/terminal/live-copy.mjs` and `src/alert-names.mjs`. `/?view=live` moves to
+this page in the reader's language.
+
+`/?view=over` (source in `src/terminal/`) holds all the data: overview, single
+metric, heat map, screener, multi chart, alert calendar and definitions. Older
+`view=` links open the closest of these.
+
+Both read `/api/siren/views/*` only: hashed names without a session, real names
+with one. `src/theme.css` carries the shared colours and lettering.
+
+`/?view=boards` (`src/boards.*`) shows the visitor's own Grafana boards through
+the signed-in bridge window.
+
+`src/terminal/qingke.woff2` is a subset of ZCOOL QingKe HuangYou under the SIL
+Open Font License (`qingke-OFL.txt`).
+
+```bash
+for t in terminal live live-bridge stream native-view lanes tiling moments; do node scripts/test-$t.mjs; done
+npm run verify:i18n
+```
+
 ## Deployment
 
 ```bash

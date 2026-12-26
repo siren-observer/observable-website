@@ -1,6 +1,16 @@
 (() => {
   const config = __RE8CH_ANALYTICS_CONFIG__;
-  if (!config.enabled || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  if (!config.enabled) return;
+  if (document.getElementById && !document.getElementById('re8ch-journey-script') &&
+      ['pilrs.org','srn.observer','stsil.com','cluster.re8ch.com','observable.re8ch.com','image.re8ch.com'].includes(location.hostname) &&
+      /^\/(?:[a-z]{2,3}(?:-[a-z]{2,4})?\/?)?$/i.test(location.pathname)) {
+    const journey = document.createElement('script');
+    journey.id = 're8ch-journey-script';
+    journey.src = 'https://re8ch.com/cdn/analytics/journey-v1.js';
+    journey.referrerPolicy = 'no-referrer';
+    document.head.append(journey);
+  }
+  if ( navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
 
   if (config.cloudflareToken) {
     const beacon = document.createElement('script');
@@ -32,19 +42,21 @@
       const tag = document.createElement('script');
       tag.async = true;
       tag.referrerPolicy = 'no-referrer';
-      tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.ga4MeasurementId);
+      tag.src = location.hostname === 'srn.observer' && config.ga4MeasurementId === 'G-C567NVK2ZQ'
+        ? '/ga4/'
+        : 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.ga4MeasurementId);
       document.head.append(tag);
     }
 
     function capture(event) {
       if (!posthog) return;
-      fetch(config.posthogHost.replace(/\/$/, '') + '/capture/', {
-        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+      fetch('https://metrics.re8ch.com/capture/', {
+        method: 'POST', credentials: 'omit', redirect:'error', referrerPolicy: 'no-referrer', keepalive: true,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           api_key: config.posthogToken, event,
           properties: {
-            ...fields, distinct_id: pageId, $process_person_profile: false,
+            ...fields, $session_id:pageId, distinct_id: pageId, $process_person_profile: false,
             $geoip_disable: true, $host: location.host, $pathname: location.pathname, $current_url: page,
           },
         }),

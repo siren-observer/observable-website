@@ -1,0 +1,50 @@
+name: Signal evidence
+
+# The organism section only draws correlations that siren_verify grades L1+.
+# This job recomputes src/data/signal-evidence.json with the pinned siren_verify
+# and fails when the committed file no longer matches the snapshot or the page.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  check:
+    name: siren_verify evidence is current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Check out siren_verify at the pinned commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: siren-observer/observability-gitops
+          ref: c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1
+          path: .siren-verify
+          sparse-checkout: analysis/siren_verify
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install numpy and scipy
+        run: python3 -m pip install --user --break-system-packages numpy==2.5.3 scipy==1.18.1
+
+      - name: Pinned commit matches the script
+        run: grep -q 'SIREN_VERIFY_COMMIT = "c61c4f4d1e3e07532e37686b6bf2bc8653e0ecf1"' scripts/signal_evidence.py
+
+      - name: Recompute and compare
+        env:
+          SIREN_VERIFY_PATH: ${{ github.workspace }}/.siren-verify/analysis/siren_verify
+        run: python3 scripts/signal_evidence.py --check
+
+      - run: npm ci
+      - name: Build uses the evidence
+        run: npm run build

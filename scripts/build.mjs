@@ -1,20 +1,24 @@
+import { plansFor, renderPlans } from '../src/plans.mjs';
 import { cpSync, readdirSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { product as productConfig } from '../src/product.config.mjs';
-import { correlate, orderByCorrelation } from '../src/signal-correlation.mjs';
+import { createHash } from 'node:crypto';
+import { correlate, applyEvidence } from '../src/signal-correlation.mjs';
 import { organismCopyFor } from '../src/organism-copy.mjs';
 import { homeCopy } from '../src/home-copy.mjs';
+import { liveCopyFor } from '../src/terminal/live-copy.mjs';
+import { alertNamesFor } from '../src/alert-names.mjs';
 
 const root = process.cwd();
 const sourceDir = join(root, 'src');
 const isChina = process.argv.includes('--china') || process.env.BRAND_ASSETS_REGION === 'zh';
 const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
-const sharedShellRelease = '20261217-0325ea1';
+const sharedShellRelease = '20261225-0de5be3';
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261205-organism-1';
+const assetVersion = '20261224-views-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -23,7 +27,7 @@ const analyticsConfig = {
   ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
   cloudflareToken: process.env.ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN || '',
   posthogToken: process.env.ANALYTICS_POSTHOG_PROJECT_TOKEN || '',
-  posthogHost: process.env.ANALYTICS_POSTHOG_HOST || '',
+  posthogHost: 'https://metrics.re8ch.com',
 };
 
 const languages = [
@@ -69,22 +73,6 @@ function faviconLinks() {
 
 function localeUrl(locale, path = '') {
   return `${siteUrl}/${locale}/${path}`.replace(/\/+$/, '/');
-}
-
-function accountPath(locale) {
-  return `/${locale}/account/`;
-}
-
-function accountUrl(locale) {
-  return `${siteUrl}${accountPath(locale)}`;
-}
-
-function authStartUrl() {
-  return 'https://auth.re8ch.com/#home';
-}
-
-function accountAuthScript() {
-  return `(function(){var status=document.querySelector('[data-auth-status]');var login=document.querySelector('[data-auth-login]');var logout=document.querySelector('[data-auth-logout]');if(status)status.textContent='Account and sign-in are managed by pg-identity in RE8CH User Hub';if(login){login.href='https://auth.re8ch.com/#home';login.classList.remove('hidden')}if(logout)logout.classList.add('hidden')})();`;
 }
 
 function alternateLinks(path = '') {
@@ -135,171 +123,67 @@ function brandName(value) {
 function homeFor(locale) {
   if (homeCopy[locale]) return brandName(homeCopy[locale]);
   const [shortTitle, heroTitle, heroLead] = localized[locale];
-  return brandName({ ...homeCopy.en, title: `Siren | ${shortTitle}`, description: heroLead, h1: [heroTitle], lead: heroLead, leadStrong: '' });
+  return brandName({ ...homeCopy.en, title: `Siren | ${shortTitle}`, description: heroLead, h1: [heroTitle] });
 }
 
+// The China site is static files only: it plays the snapshot at home and links to the main site for the rest.
+const dataHref = `${isChina ? 'https://srn.observer' : ''}/?view=over`;
 function pageLinks(locale) {
   const n = homeFor(locale).nav;
   return [
-    { label: n.overview, href: `/${locale}/` },
-    { label: n.organism, href: `/${locale}/#organism` },
+    { label: n.live, href: `/${locale}/` },
     { label: n.moments, href: `/${locale}/#moments` },
-    { label: n.privacy, href: `/${locale}/#privacy` },
+    { label: n.data, href: dataHref },
+    { label: plansFor(locale).title, href: `/${locale}/pricing/` },
   ];
 }
 
-const signalSnapshot = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'), 'utf8'));
-const organism = correlate(signalSnapshot);
-const organismDashboards = JSON.parse(readFileSync(join(sourceDir, 'data', 'organism-dashboards.json'), 'utf8')).dashboards;
-const corrOrder = orderByCorrelation(organism.pairs, organism.series.length);
-const organismOrder = ['heart', 'skin', 'ear'];
-const hourWord = { en: 'h', 'zh-CN': ' 小时', 'zh-TW': ' 小時', ja: ' 時間' };
-
-function organismGap(locale) {
-  const ts = organism.events.map((e) => e.t);
-  if (ts.length < 2) return '';
-  const gaps = ts.slice(1).map((v, i) => ((v - ts[i]) * signalSnapshot.stepSeconds) / 3600);
-  const same = gaps.every((g) => g === gaps[0]);
-  const word = hourWord[locale] || hourWord.en;
-  return `${same ? '' : '~'}${Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)}${word}`;
+const snapshotBytes = readFileSync(join(sourceDir, 'data', 'signal-snapshot.json'));
+const signalSnapshot = JSON.parse(snapshotBytes.toString('utf8'));
+const signalEvidence = JSON.parse(readFileSync(join(sourceDir, 'data', 'signal-evidence.json'), 'utf8'));
+// Every correlation on the page is graded by siren_verify; refuse to build on
+// evidence computed for a different snapshot.
+if (signalEvidence.snapshotSha256 !== createHash('sha256').update(snapshotBytes).digest('hex')) {
+  throw new Error('src/data/signal-evidence.json was computed for another snapshot: run scripts/signal_evidence.py');
 }
+const rawOrganism = correlate(signalSnapshot);
+const organism = applyEvidence(rawOrganism, signalEvidence);
+// the recorded day of the second screen, played when the live view cannot be read
+const recordedDay = new Date(JSON.parse(readFileSync(join(sourceDir, 'data', 'day-strands.json'), 'utf8')).window.start * 1000).toISOString().slice(0, 10);
 
-function organismFill(template, values) {
-  return template.replace(/\{(\w+)\}/g, (_, key) => (values[key] ?? `{${key}}`));
-}
+const embed = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 
-// 2D fallback and alternate view: the same strips laid flat, one per row, with
-// the stitched moments drawn as vertical seams. Rendered at build time.
-function organismSvg(o) {
-  const rows = organismOrder.flatMap((organ) => organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ));
-  const W = 1100; const L = 210; const RH = 44; const TOP = 26;
-  const H = TOP + rows.length * RH + 24;
-  const x = (ti) => L + (ti / (signalSnapshot.points - 1)) * (W - L - 10);
-  const parts = [`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${htmlEscape(o.mode2d)}">`];
-  for (let h = 0; h <= 24; h += 6) {
-    const ti = Math.min(signalSnapshot.points - 1, Math.round((h * 3600) / signalSnapshot.stepSeconds));
-    parts.push(`<line class="o-grid" x1="${x(ti).toFixed(1)}" x2="${x(ti).toFixed(1)}" y1="${TOP - 8}" y2="${H - 18}"/>`);
-    parts.push(`<text class="o-axis" x="${x(ti).toFixed(1)}" y="${H - 4}" text-anchor="middle">${htmlEscape(h === 24 ? o.now : organismFill(o.hoursAgo, { h: 24 - h }))}</text>`);
-  }
-  organism.events.forEach((e) => {
-    const ys = e.hits.map((hit) => rows.findIndex((r) => r.k === hit.k));
-    const y1 = TOP + Math.min(...ys) * RH + 4;
-    const y2 = TOP + Math.max(...ys) * RH + RH - 4;
-    parts.push(`<line class="o-seam" x1="${x(e.t).toFixed(1)}" x2="${x(e.t).toFixed(1)}" y1="${y1}" y2="${y2}"/>`);
-  });
-  rows.forEach(({ s, k }, row) => {
-    const mid = TOP + row * RH + RH / 2;
-    const y = (z) => mid - Math.tanh(z / 5) * (RH * 0.46);
-    const d = s.z.map((z, ti) => `${ti ? 'L' : 'M'}${x(ti).toFixed(1)} ${y(z).toFixed(1)}`).join('');
-    parts.push(`<g class="o-row o-${s.organ}"><text class="o-label" x="0" y="${mid + 4}">${htmlEscape(o.labels[s.id])}</text><line class="o-base" x1="${L}" x2="${W - 10}" y1="${mid}" y2="${mid}"/><path d="${d}"/>`);
-    organism.events.forEach((e) => {
-      const hit = e.hits.find((h) => h.k === k);
-      if (hit) parts.push(`<circle class="o-knot" cx="${x(e.t).toFixed(1)}" cy="${y(s.z[e.t]).toFixed(1)}" r="3.2"/>`);
-    });
-    parts.push('</g>');
-  });
-  parts.push('</svg>');
-  return parts.join('');
-}
-
-// Correlation matrix, rows and columns in correlation order so blocks of
-// signals that move together read as squares on the diagonal.
-function organismMatrix(o) {
-  const n = corrOrder.length;
-  const C = 30; const L = 190; const T = 12;
-  const r = (a, b) => (a === b ? 1 : (organism.pairs.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a)) || { r: 0 }).r);
-  const cells = [];
-  corrOrder.forEach((a, i) => {
-    cells.push(`<text class="o-label" x="${L - 8}" y="${T + i * C + C / 2 + 4}" text-anchor="end">${htmlEscape(o.labels[organism.series[a].id])}</text>`);
-    corrOrder.forEach((b, j) => {
-      const v = r(a, b);
-      const fillc = v >= 0 ? `rgba(255,${Math.round(214 - 120 * v)},${Math.round(140 - 80 * v)},${(Math.abs(v) * 0.9).toFixed(2)})` : `rgba(125,211,252,${(Math.abs(v) * 0.9).toFixed(2)})`;
-      cells.push(`<rect x="${L + j * C}" y="${T + i * C}" width="${C - 2}" height="${C - 2}" rx="3" fill="${fillc}"><title>${htmlEscape(`${o.labels[organism.series[a].id]} ↔ ${o.labels[organism.series[b].id]}: r ${v.toFixed(2)}`)}</title></rect>`);
-      if (i !== j && Math.abs(v) >= 0.4) cells.push(`<text class="o-cell" x="${L + j * C + (C - 2) / 2}" y="${T + i * C + C / 2 + 3}" text-anchor="middle">${v.toFixed(1).replace('0.', '.')}</text>`);
-    });
-  });
-  return `<svg class="o-matrix" viewBox="0 0 ${L + n * C + 10} ${T + n * C + 10}" role="img" aria-label="${htmlEscape(o.inside)}">${cells.join('')}</svg>`;
-}
-
+// The second screen: a picture, one sentence about it, and how to read it.
 function renderOrganism(locale) {
-  const o = organismFill(JSON.stringify(organismCopyFor(locale)), { name: JSON.stringify(product.name).slice(1, -1) });
-  const t = JSON.parse(o);
-  const gap = organismGap(locale);
-  const top = organism.pairs[0];
-  const label = (k) => t.labels[organism.series[k].id];
-  const date = signalSnapshot.start.slice(0, 10);
-  const summary = organism.events.length ? organismFill(t.summary, { events: organism.events.length, gap }) : t.summaryNone;
-  const strongest = top ? organismFill(t.strongest, { a: label(top.a), b: label(top.b), r: `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}` }) : '';
-  const clientData = {
-    name: product.name,
-    start: signalSnapshot.start,
-    stepSeconds: signalSnapshot.stepSeconds,
-    points: signalSnapshot.points,
-    series: organism.series.map(({ id, organ, unit, query, values, median, z, beat }) => ({ id, organ, unit, query, values, median, z, beat })),
-    pairs: organism.pairs.filter((p) => Math.abs(p.r) >= 0.3),
-    events: organism.events,
-    dashboards: organismDashboards,
-    corrOrder,
-    t,
-  };
-  const organChips = organismOrder.map((organ) => {
-    const ks = organism.series.map((s, k) => ({ s, k })).filter(({ s }) => s.organ === organ);
-    return `<div class="o-chip-group o-${organ}"><span class="o-chip-head"><i class="sw"></i>${htmlEscape(t.organs[organ][0])}</span>${ks.map(({ s, k }) => `<button type="button" class="o-chip" data-organism-focus="strip:${k}" aria-pressed="false">${htmlEscape(t.labels[s.id])}</button>`).join('')}</div>`;
-  }).join('');
-  const dashChips = organismDashboards.map((d, i) => `<button type="button" class="o-chip" data-organism-focus="dash:${i}" aria-pressed="false"><i class="sw eye"></i>${htmlEscape(t.dashboards[d.id] || d.id)}<span>${d.signals.length}</span></button>`).join('');
-  const momentChips = organism.events.map((e, i) => {
-    const d = new Date(e.at);
-    const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
-    return `<button type="button" class="o-chip o-moment" data-organism-focus="event:${i}" aria-pressed="false"><i class="sw stitch"></i>${hhmm}<span>${e.hits.length}</span></button>`;
-  }).join('');
-  return `<section class="organism" id="organism" data-organism data-mode="2d" aria-label="${htmlEscape(t.nav)}">
-          <div class="wrap">
-            <div class="organism-tools"><p class="organism-attention" data-organism-attention aria-live="polite"></p><span class="o-tool-buttons"><button class="o-mode" type="button" data-organism-layout data-label-organ="${htmlEscape(t.layoutOrgan)}" data-label-corr="${htmlEscape(t.layoutCorr)}" aria-pressed="false" hidden>${htmlEscape(t.layoutCorr)}</button><button class="o-mode" type="button" data-organism-mode data-label2d="${htmlEscape(t.mode2d)}" data-label3d="${htmlEscape(t.mode3d)}" hidden>${htmlEscape(t.mode2d)}</button></span></div>
-            <div class="organism-stage" data-organism-stage>
-              <canvas tabindex="0" role="img" aria-label="${htmlEscape(`${summary} ${strongest}`)}"></canvas>
-              <div class="organism-zoom">
-                <button type="button" data-organism-action="zoom-in" aria-label="${htmlEscape(t.zoomIn)}">+</button>
-                <button type="button" data-organism-action="zoom-out" aria-label="${htmlEscape(t.zoomOut)}">−</button>
-                <button type="button" data-organism-action="reset" aria-label="${htmlEscape(t.reset)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
-              </div>
-            </div>
-            <figure class="organism-2d">${organismSvg(t)}${organismMatrix(t)}</figure>
-            <div class="organism-panel" data-organism-panel>
-              <div class="o-intro"><p class="big">${htmlEscape(summary)}</p><p>${htmlEscape(strongest)}</p></div>
-              <p class="o-hint">${htmlEscape(t.hint)}</p>
-            </div>
-            <div class="organism-chips">
-              ${organChips}
-              <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.eyesHead)}</span>${dashChips}</div>
-              <div class="o-chip-group o-moments"><span class="o-chip-head">${htmlEscape(t.chips)}</span>${momentChips}</div>
-            </div>
-            <ul class="organism-legend">
-              <li><i class="sw stitch"></i>${htmlEscape(t.legendStitch)}</li>
-              <li><i class="sw nerve"></i>${htmlEscape(t.legendNerve)}</li>
-            </ul>
-            <p class="organism-source">${htmlEscape(organismFill(t.source, { date }))} <a href="/api/public/organism.json">organism.json</a></p>
-          </div>
-          <script type="application/json" data-organism-data>${JSON.stringify(clientData).replaceAll('<', '\\u003c')}</script>
-        </section>`;
+  const { alt, how, still, tiles, ...t } = brandName(organismCopyFor(locale));
+  const home = homeFor(locale);
+  return `<section class="organism" id="organism" data-organism aria-labelledby="moments">
+        <div class="say"><h2 id="moments" dir="auto">${home.momentsTitle.map(htmlEscape).join('<br>')}</h2></div>
+        <div class="organism-stage"><canvas role="img" aria-label="${htmlEscape(alt)}"></canvas></div>
+        <div class="o-now" dir="auto"><p class="status" data-organism-source></p><b data-organism-clock></b><p data-organism-say>${htmlEscape(still)}</p></div>
+        <details class="o-how"><summary>${htmlEscape(home.how)}</summary>${how.map((p) => `<p dir="auto">${htmlEscape(p.replace('{date}', recordedDay))}</p>`).join('')}</details>
+        <script type="application/json" data-organism-data>${embed({ recording: `/day-strands.json?v=${assetVersion}`, rules: alertNamesFor(locale), t })}</script>
+      </section>`;
 }
+
+// The tiling on the last screen, next to the invitation.
+function renderTiles(locale) {
+  const { alt, key, still, ...t } = brandName(organismCopyFor(locale)).tiles;
+  return `<div class="tiles" data-tiles><canvas data-tiles-canvas role="img" aria-label="${htmlEscape(alt)}"></canvas>
+          <div class="t-now" dir="auto"><p class="status" data-tiles-source></p><p data-tiles-say>${htmlEscape(still)}</p><ul>${key.map((k, i) => `<li data-k="${i}">${htmlEscape(k)}</li>`).join('')}</ul></div>
+          <script type="application/json" data-tiles-data>${embed({ recording: `/hours-scheduling.json?v=${assetVersion}`, t })}</script>
+        </div>`;
+}
+
+// The first screen reads its words from the page.
+const liveCopy = (locale) => embed({ ...brandName(liveCopyFor(locale)), rules: alertNamesFor(locale), recording: `/hours-alerts.json?v=${assetVersion}` });
 
 function renderPage(locale) {
   const t = homeFor(locale);
-  const o = organismCopyFor(locale);
   const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
   const lines = (parts) => parts.map(htmlEscape).join('<br>');
-  const fill = organismFill;
-  const top = organism.pairs[0];
-  const r = top ? `${top.r > 0 ? '+' : ''}${top.r.toFixed(2)}` : '';
-  const label = (k) => o.labels[organism.series[k].id];
   const contact = `mailto:contact@re8ch.com?subject=${encodeURIComponent(product.emailSubject)}`;
-  const moments = organism.events.length >= 2 ? `
-        <section class="chapter" id="moments">
-          <h2>${lines(t.momentsTitle.map((line) => fill(line, { n: organism.events.length, gap: organismGap(locale) })))}</h2>
-          <p class="lede">${htmlEscape(t.momentsLead)}</p>
-          ${top ? `<p class="figure big"><span>r = ${r}</span></p><p class="note">${htmlEscape(fill(t.strongestNote, { a: label(top.a), b: label(top.b) }))}</p>` : ''}
-        </section>` : '';
-  const eyes = organismDashboards.map((d) => `<div><strong>${htmlEscape(o.dashboards[d.id] || d.id)}</strong><p>${htmlEscape(fill(t.watches, { n: d.signals.length }))} · ${htmlEscape(d.signals.map((id) => o.labels[id]).join(', '))}</p></div>`).join('');
+  const inquire = `https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/`;
   return `<!doctype html>
 <html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}" data-theme="dark" data-theme-lock="dark">
   <head>
@@ -319,104 +203,34 @@ function renderPage(locale) {
     <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
     ${alternateLinks()}
     ${faviconLinks()}
-    <link rel="stylesheet" href="/stage.css?v=${assetVersion}">
-    <link rel="stylesheet" href="/organism.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/theme.css?v=${assetVersion}">
+    <link rel="stylesheet" href="/home.css?v=${assetVersion}">
     <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
-  </head>
+  <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
+</head>
   <body class="stage" data-product="${product.id}">
-    <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
+    <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>
     <main>
       <header class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">${htmlEscape(product.name)}</p>
-          <h1>${lines(t.h1)}</h1>
-          <p class="lede">${htmlEscape(t.lead)}${t.leadStrong ? ` <b>${htmlEscape(t.leadStrong)}</b>` : ''}</p>
-          <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="#moments">${htmlEscape(t.more)}</a></div>
-          ${feedback(locale, contact)}
-        </div>
-        ${renderOrganism(locale)}
+        <div class="intro"><h1>${lines(t.h1)}</h1><a class="cta" href="/${locale}/pricing/">${plansFor(locale).title}</a></div>
+        <div id="v"><noscript>${htmlEscape(t.noscript)}</noscript></div>
       </header>
-      ${moments}
-      <section class="chapter">
-        <h2>${htmlEscape(t.eyesTitle)}</h2>
-        <p class="lede">${htmlEscape(t.eyesLead)}</p>
-        <div class="figure trio">${eyes}</div>
-      </section>
-      <section class="chapter paper" id="privacy">
-        <h2>${htmlEscape(t.privacyTitle)}</h2>
-        <p class="lede">${htmlEscape(t.privacyLead)} <b>${htmlEscape(t.privacyStrong)}</b></p>
-        <div class="figure trio">${t.privacy.map(([h, p]) => `<div><strong>${htmlEscape(h)}</strong><p>${htmlEscape(p)}</p></div>`).join('')}</div>
-      </section>
+      ${renderOrganism(locale)}
       <section class="end">
-        <h2>${lines(t.finalTitle)}</h2>
-        <div class="ctas"><a class="pill" href="${contact}">${htmlEscape(t.contact)}</a><a class="more" href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></div>
+        <canvas id="endscene" aria-hidden="true"></canvas>
+        ${renderTiles(locale)}
+        <div class="say"><h2 dir="auto">${lines(t.finalTitle)}</h2><p id="privacy" dir="auto">${htmlEscape(t.privacy)}</p>
+        <a class="cta" href="${inquire}">${htmlEscape(t.contact)}</a>
+        <p class="links"><a href="${dataHref}">${htmlEscape(t.data)}</a><a href="https://github.com/siren-observer/observability-gitops" rel="noopener">${htmlEscape(t.details)}</a></p>
+        ${feedback(locale, contact)}</div>
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=${assetVersion}" defer></script>
-    <script src="/organism-3d.js?v=${assetVersion}" defer></script>
-  </body>
-</html>`;
-}
-
-function renderAccountPage(locale) {
-  const dir = rtlLocales.has(locale) ? 'rtl' : 'ltr';
-  const links = [...pageLinks(locale), { label: 'Account', href: accountPath(locale) }];
-  return `<!doctype html>
-<html lang="${htmlEscape(locale)}" dir="${dir}" data-product="${product.id}">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Account | ${product.name}</title>
-    <meta name="description" content="Shared RE8CH login and service link status for ${product.name}.">
-    <meta name="theme-color" content="#f7f9fc">
-    <link rel="canonical" href="${accountUrl(locale)}">
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="${siteUrl}/sitemap.xml">
-    ${alternateLinks('account/')}
-    ${faviconLinks()}
-    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
-    <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
-    ${sharedAssetLoader()}
-    <style>:root{color-scheme:light;--ink:#06101f;--muted:#56647a;--line:#dce4ef;--soft:#f6f8fb;--paper:#fff;--accent:#d50c14}*{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:0}.shell{min-height:100svh}.account{margin:0 auto;max-width:1040px;padding:clamp(84px,10vw,126px) clamp(18px,5vw,56px) 48px}.eyebrow{color:var(--accent);font-size:13px;font-weight:950;text-transform:uppercase}h1{font-size:clamp(42px,7vw,78px);line-height:.95;margin:16px 0}.lead{color:#26354a;font-size:clamp(19px,2.5vw,26px);font-weight:800;line-height:1.25;max-width:760px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);margin-top:30px}.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}.card h2{font-size:22px;margin:0 0 14px}.kv{display:grid;gap:10px}.kv div{border-top:1px solid var(--line);display:grid;gap:4px;padding-top:10px}.kv span{color:var(--muted);font-size:12px;font-weight:900;text-transform:uppercase}.kv strong{font-size:16px;overflow-wrap:anywhere}.button{align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);display:inline-flex;font-weight:900;justify-content:center;min-height:44px;padding:0 16px;text-decoration:none}.primary{background:var(--ink);border-color:var(--ink);color:#fff}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.hidden{display:none}.status{background:#edf9f2;border:1px solid #bfe8cd;border-radius:8px;color:#14532d;font-weight:900;margin-top:16px;padding:12px 14px}@media(max-width:820px){.grid{grid-template-columns:1fr}}</style>
-  </head>
-  <body>
-    <div class="shell">
-      <re8ch-navigator product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(links)}' language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" extra-actions='${jsonAttr([{ label: 'Sign in', href: authStartUrl(locale) }])}'></re8ch-navigator>
-      <main class="account">
-        <p class="eyebrow">RE8CH Account</p>
-        <h1>${product.name} account</h1>
-        <p class="lead">Use one RE8CH login across product sites. ${product.name} uses this identity for observability access and support-scoped permissions.</p>
-        <div class="grid">
-          <section class="card">
-            <h2>Identity</h2>
-            <div class="kv">
-              <div><span>Status</span><strong data-auth-status>Checking session</strong></div>
-              <div><span>Email</span><strong data-auth-email>--</strong></div>
-              <div><span>Name</span><strong data-auth-name>--</strong></div>
-              <div><span>Provider</span><strong data-auth-provider>--</strong></div>
-              <div><span>Subject</span><strong data-auth-subject>--</strong></div>
-            </div>
-            <div class="actions">
-              <a class="button primary" data-auth-login href="${authStartUrl(locale)}">Sign in with RE8CH</a>
-              <button class="button hidden" data-auth-logout type="button">Sign out</button>
-            </div>
-          </section>
-          <aside class="card">
-            <h2>Service Link</h2>
-            <div class="kv">
-              <div><span>Service</span><strong>${product.id}</strong></div>
-              <div><span>Data Plane</span><strong>Public observable snapshots stay anonymous</strong></div>
-              <div><span>Access Scope</span><strong>Operational identity, support, and future service requests</strong></div>
-            </div>
-            <p class="status">This account is shared at the identity layer. Product data remains service-local.</p>
-          </aside>
-        </div>
-      </main>
-      <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions('account/'))}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    </div>
-    <script>${accountAuthScript()}</script>
+    <script src="/client.js?v=${assetVersion}-journey" defer></script>
+    <script type="application/json" id="live-copy">${liveCopy(locale)}</script>
+    ${['terminal/legend.js', 'terminal/live.js', 'nerve.js', 'tiles.js', 'home.js'].map((f) => `<script ${['terminal/live.js', 'nerve.js', 'tiles.js'].includes(f) ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
   </body>
 </html>`;
 }
@@ -427,7 +241,7 @@ function renderIndex() {
 
 function renderSitemap() {
   const urls = [];
-  for (const path of ['', 'account/']) {
+  for (const path of ['']) {
     const alternates = [
       ...languages.map(([code]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(code, path)}"/>`),
       `    <xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl('en', path)}"/>`,
@@ -441,10 +255,28 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stage.css', 'organism.css', 'organism-3d.js', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'plans.css', 'home.css', 'home.js', 'nerve.js', 'moments.mjs', 'lanes.mjs', 'tiles.js', 'tiling.mjs', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
+for (const file of ['day-strands.json', 'hours-alerts.json', 'hours-scheduling.json']) copyFileSync(join(sourceDir, 'data', file), join(outputDir, file));
+mkdirSync(join(outputDir, 'terminal'));
+for (const file of ['app.css', 'base.js', 'app.js', 'views.js', 'live.js', 'legend.js', 'data.mjs', 'qingke.woff2', 'qingke-OFL.txt']) {
+  copyFileSync(join(sourceDir, 'terminal', file), join(outputDir, 'terminal', file));
+}
+for (const [source, target] of [['terminal/index.html', 'live.html'], ['boards.html', 'boards.html']]) {
+  writeFileSync(join(outputDir, target), readFileSync(join(sourceDir, source), 'utf8')
+    .replaceAll('__V__', assetVersion)
+    .replaceAll('__SITE__', isChina ? 'https://srn.observer' : '')
+    .replace('<!--icons-->', faviconLinks())
+    .replace('<!--shell-->', ['navigator','footer'].map(name =>
+      `<link rel="stylesheet" href="${sharedShellAsset(name,'re8ch-'+name+'.css')}"><script defer src="${sharedShellAsset(name,'re8ch-'+name+'.js')}"></script>`).join(''))
+    .replace('<!--navigator-->', `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>`)
+    .replace('<!--footer-->', `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>`));
+}
+const chartPackage = join(root, 'node_modules/lightweight-charts');
+copyFileSync(join(chartPackage,'dist/lightweight-charts.standalone.production.js'),join(outputDir,'lightweight-charts-5.3.js'));
+copyFileSync(join(chartPackage,'LICENSE'),join(outputDir,'lightweight-charts-license.txt'));
 const analyticsSource = isChina
   ? ''
   : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
@@ -454,11 +286,11 @@ writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
 writeFileSync(join(outputDir, '404.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found · ${product.name}</title><h1>Not found</h1><p>The requested ${product.name} page does not exist.</p></html>\n`);
 mkdirSync(join(outputDir, 'api', 'public'), { recursive: true });
-writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringify({ product: product.id, ...signalSnapshot, correlation: { pairs: organism.pairs, events: organism.events } }, null, 1)}\n`);
+writeFileSync(join(outputDir, 'api', 'public', 'organism.json'), `${JSON.stringify({ product: product.id, ...signalSnapshot, correlation: { pairs: organism.pairs, events: organism.events, moments: organism.moments, evidence: { tool: signalEvidence.tool, params: signalEvidence.params, method: signalEvidence.method } } }, null, 1)}\n`);
 const sourceRepo = 'https://github.com/siren-observer/observability-gitops';
 writeFileSync(join(outputDir, 'llms.txt'), `# ${product.name}
 
-> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.
+Product inquiries and demos: https://re8ch.com/inquire?site=srn.observer&page=/llms.txt\n\n> Observability tools from RE8CH that correlate metrics, logs, traces and alerts as one body instead of separate dashboards.
 
 - Website: ${siteUrl}/en/ (Simplified Chinese: ${siteUrl}/zh-CN/; all ${languages.length} languages in ${siteUrl}/sitemap.xml)
 - Product status: Public product information; operational data remains access-controlled.
@@ -479,9 +311,13 @@ for (const [locale] of languages) {
   const localeDir = join(outputDir, locale);
   mkdirSync(localeDir, { recursive: true });
   writeFileSync(join(localeDir, 'index.html'), renderPage(locale));
+  const pricingDir = join(localeDir, 'pricing');
+  mkdirSync(pricingDir, { recursive: true });
+  writeFileSync(join(pricingDir, 'index.html'), renderPlans(locale, htmlEscape(product.name),
+    htmlEscape(homeFor(locale).contact), `https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/pricing/`, faviconLinks()));
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
-  writeFileSync(join(accountDir, 'index.html'), renderAccountPage(locale));
+  writeFileSync(join(accountDir, 'index.html'), '<meta http-equiv="refresh" content="0;url=https://auth.re8ch.com/#home">');
 }
 
 console.log(`Built ${languages.length} localized ${product.name} pages into ${outputDir}`);
@@ -518,20 +354,15 @@ function feedback(locale, mail) {
   };
   const [title, ask, bug, email] = labels[locale] || labels.en;
   const community = 'https://github.com/siren-observer/observability-gitops';
-  return `<details style="margin:1rem auto;text-align:center;font-size:1rem;line-height:1.5">
-    <summary style="cursor:pointer;padding:.6rem;color:var(--accent)">${title}</summary>
-    <div style="display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;justify-content:center">
-      <a class="more" href="${community}/discussions">${ask} · GitHub ↗</a>
-      <a class="more" href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
-      <a class="more" href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
+  return `<details class="feedback">
+    <summary>${title}</summary>
+    <div class="links">
+      <a href="${community}/discussions">${ask} · GitHub ↗</a>
+      <a href="${community}/issues/new/choose">${bug} · GitHub ↗</a>
+      <a href="${mail}">${email} · <bdi>contact@re8ch.com</bdi></a>
     </div>
   </details>`;
 }
 
-// Ship the same first-party assets in global and China builds.
-cpSync(join(root, 'exhibit'), join(outputDir, 'exhibit'), {recursive:true});
-for (const path of readdirSync(outputDir, {recursive:true})) {
-  if (!path.endsWith('/index.html')) continue;
-  const file = join(outputDir, path);
-  writeFileSync(file, readFileSync(file, 'utf8').replace('</body>', '<script type="module" src="/exhibit/stage.js?v=stream1"></script></body>'));
-}
+// Siren's hero is its own organism (real signals, eyes = dashboards); the shared
+// decorative exhibit stage is not injected here.

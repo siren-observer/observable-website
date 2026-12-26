@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {stream} from '../src/stream.mjs';
+globalThis.document={createElement:()=>({})};
+let data=[],range=null,drag,sets=0;
+const box={querySelector:()=>({append(){},addEventListener(event,f){drag=f;}})};
+const chart={timeScale:()=>({getVisibleLogicalRange:()=>range,setVisibleLogicalRange:r=>range=r})};
+const line={setData(d){sets++;data=d;},update(d){
+  if(data.at(-1).time===d.time)data.pop();
+  data.push(d);
+}};
+const row=values=>({values,unit:'ms'});
+const feed=stream(chart,line,box,row([[1,2],[2,3]]),String,true,()=>feed.follow(false));
+feed.update(row([[1,2],[2,4],[3,8]]));
+assert.equal(sets,1);
+assert.deepEqual(data.map(p=>p.value),[2,4,8]);
+drag();
+feed.update(row([[2,5],[3,8],[4,9]]));
+assert.equal(data.at(-1).time,3);
+range={from:1,to:8};
+feed.follow(true);
+assert.deepEqual(data.map(p=>p.value),[5,8,9]);
+assert.equal(range.to-range.from,7);
