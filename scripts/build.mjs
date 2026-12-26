@@ -22,6 +22,7 @@ const assetVersion = '20261224-views-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
+  pricingHandoff: !isChina && process.env.SIREN_PRICING_HANDOFF === "1",
   siteId: 'siren-observability-tools',
   brand: productConfig.name,
   ga4MeasurementId: process.env.ANALYTICS_GA4_MEASUREMENT_ID || '',
@@ -228,7 +229,7 @@ function renderPage(locale) {
       </section>
     </main>
     <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
-    <script src="/client.js?v=${assetVersion}-journey" defer></script>
+    <script src="/client.js?v=${assetVersion}-journey-v2" defer></script>
     <script type="application/json" id="live-copy">${liveCopy(locale)}</script>
     ${['terminal/legend.js', 'terminal/live.js', 'nerve.js', 'tiles.js', 'home.js'].map((f) => `<script ${['terminal/live.js', 'nerve.js', 'tiles.js'].includes(f) ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
   </body>
@@ -281,6 +282,7 @@ const analyticsSource = isChina
   ? ''
   : readFileSync(join(sourceDir, 'analytics.js'), 'utf8')
     .replace('__RE8CH_ANALYTICS_CONFIG__', JSON.stringify(analyticsConfig));
+if (!isChina) writeFileSync(join(outputDir, 'pricing-analytics.js'), analyticsSource);
 writeFileSync(join(outputDir, 'client.js'), `${readFileSync(join(sourceDir, 'client.js'), 'utf8')}\n${analyticsSource}\n`);
 writeFileSync(join(outputDir, 'index.html'), renderIndex());
 writeFileSync(join(outputDir, '_redirects'), `/ /en/ 302\n`);
@@ -314,7 +316,7 @@ for (const [locale] of languages) {
   const pricingDir = join(localeDir, 'pricing');
   mkdirSync(pricingDir, { recursive: true });
   writeFileSync(join(pricingDir, 'index.html'), renderPlans(locale, htmlEscape(product.name),
-    htmlEscape(homeFor(locale).contact), `https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/pricing/`, faviconLinks()));
+    htmlEscape(homeFor(locale).contact), `https://re8ch.com/inquire?site=srn.observer&amp;page=/${locale}/pricing/`, faviconLinks(), !isChina));
   const accountDir = join(localeDir, 'account');
   mkdirSync(accountDir, { recursive: true });
   writeFileSync(join(accountDir, 'index.html'), '<meta http-equiv="refresh" content="0;url=https://auth.re8ch.com/#home">');

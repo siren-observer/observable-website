@@ -43,7 +43,7 @@ const copy = {
 
 export const plansFor = locale => copy[locale] || copy.en;
 
-export function renderPlans(locale, name, contact, inquiry, icons) {
+export function renderPlans(locale, name, contact, inquiry, icons, analytics = true) {
   const p = plansFor(locale);
   const card = (title, price, unit, description, limit, label, plan) => `
     <article>
@@ -61,6 +61,7 @@ export function renderPlans(locale, name, contact, inquiry, icons) {
   ${icons}
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/plans.css">
+  ${analytics ? '<script defer src="/pricing-analytics.js"></script>' : ''}
 </head>
 <body>
 <main>

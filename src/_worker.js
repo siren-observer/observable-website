@@ -157,6 +157,8 @@ function jsonResponse(request, body, init = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.origin === site && ["/api/siren/pricing-intent","/api/siren/pricing-arrival"].includes(url.pathname))
+      return pricingIntent(request, env, url).catch(() => new Response(null, {status:503,headers:secure}));
     if (url.origin===site && url.pathname.startsWith('/auth/')) {
       try {return await auth(request,url);}
       catch {return new Response('Identity provider unavailable. Retry from srn.observer.',{status:503,headers:secure});}
@@ -218,3 +220,41 @@ export default {
     }
   },
 };
+
+// Optional, anonymous checkout arrival measurement. Only a digest is persisted.
+// A receipt proves a single visit, never payment, identity, or entitlement.
+async function pricingIntent(request, env, url) {
+  const hub = 'https://auth.re8ch.com';
+  const redeem = url.pathname === '/api/siren/pricing-arrival';
+  const origin = redeem ? hub : site;
+  const headers = {...secure, Vary:'Origin', 'Access-Control-Allow-Origin':origin,
+    'Access-Control-Allow-Headers':'Content-Type', 'Access-Control-Allow-Methods':'POST'};
+  const empty = status => new Response(null,{status,headers});
+  if (url.search || request.headers.get('Origin') !== origin ||
+      request.headers.get('Sec-GPC') === '1' || request.headers.get('DNT') === '1') return empty(403);
+  if (request.method === 'OPTIONS') return empty(204);
+  if (request.method !== 'POST' || request.headers.get('content-type') !== 'application/json' ||
+      !/^[1-9]\d{0,2}$/.test(request.headers.get('content-length') || '')) return empty(400);
+  const db = env.SIREN_PRICING_INTENTS;
+  if (!db) return empty(503);
+  const body = await request.json().catch(()=>null);
+  if (!body || !['siren-monthly-v1','siren-usage-v1'].includes(body.plan)) return empty(400);
+  const now = Math.floor(Date.now()/1000);
+  if (redeem) {
+    if (Object.keys(body).length !== 2 || typeof body.receipt !== 'string' ||
+        !/^[A-Za-z0-9_-]{43}$/.test(body.receipt)) return empty(400);
+    const update = await db.prepare('UPDATE pricing_intents SET arrived=? WHERE token_hash=? AND plan=? AND expires>? AND arrived IS NULL')
+      .bind(now, await digest(body.receipt), body.plan, now).run();
+    return empty(update.meta.changes === 1 ? 204 : 409);
+  }
+  const tagged = Object.keys(body).length > 1;
+  if (tagged && (Object.keys(body).length !== 5 || !['google','reddit','linkedin','chatgpt'].includes(body.source) ||
+      body.medium !== 'cpc' || body.campaign !== 'siren_us_v1' || !['timeline_A','timeline_B'].includes(body.creative))) return empty(400);
+  const receipt = random();
+  await db.batch([
+    db.prepare('DELETE FROM pricing_intents WHERE expires <= ?').bind(now-86400),
+    db.prepare('INSERT INTO pricing_intents(token_hash,plan,source,campaign,creative,issued,expires) VALUES(?,?,?,?,?,?,?)')
+      .bind(await digest(receipt),body.plan,body.source ?? null,body.campaign ?? null,body.creative ?? null,now,now+60),
+  ]);
+  return Response.json({receipt},{headers});
+}
