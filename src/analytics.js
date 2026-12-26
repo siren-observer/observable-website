@@ -12,7 +12,8 @@
   }
   if ( navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
 
-  if (config.cloudflareToken) {
+  const pricing = /\/pricing\/$/.test(location.pathname);
+  if (!pricing && config.cloudflareToken) {
     const beacon = document.createElement('script');
     beacon.defer = true;
     beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -27,6 +28,31 @@
     const page = location.origin + location.pathname;
     const fields = { site_id: config.siteId, page_locale: document.documentElement.lang };
     const pageId = crypto.randomUUID();
+    const slot = 'siren.campaign.v1';
+    function approved({source, medium, campaign, creative}) {
+      if (['google','reddit','linkedin','chatgpt'].includes(source) && medium === 'cpc' &&
+          campaign === 'siren_us_v1' && ['timeline_A','timeline_B'].includes(creative))
+        return {source, medium, campaign, creative};
+    }
+    function campaignTags() {
+      if (location.hostname !== 'srn.observer') return;
+      const p = location.searchParams || new URLSearchParams(location.search);
+      const keys = ['source','medium','campaign','content'].map(k => p.getAll('utm_' + k));
+      const [[source],[medium],[campaign],[creative]] = keys;
+      let tags = keys.every(k => k.length === 1) && approved({source,medium,campaign,creative});
+      try {
+        const prior = sessionStorage.getItem(slot);
+        sessionStorage.removeItem(slot);
+        if (pricing && !location.search && prior) {
+          const saved = JSON.parse(prior);
+          if (saved.expires > Date.now() && saved.expires <= Date.now() + 900000) tags = approved(saved);
+        }
+        if (!pricing && tags) sessionStorage.setItem(slot, JSON.stringify({...tags,expires:Date.now()+900000}));
+      } catch { /* Optional session storage may be disabled. */ }
+      return tags || {};
+    }
+    const tags = campaignTags() || {};
+    Object.assign(fields, tags);
     if (config.ga4MeasurementId) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
@@ -48,7 +74,7 @@
       document.head.append(tag);
     }
 
-    function capture(event) {
+    function capture(event, extra = {}) {
       if (!posthog) return;
       fetch('https://metrics.re8ch.com/capture/', {
         method: 'POST', credentials: 'omit', redirect:'error', referrerPolicy: 'no-referrer', keepalive: true,
@@ -56,26 +82,62 @@
         body: JSON.stringify({
           api_key: config.posthogToken, event,
           properties: {
-            ...fields, $session_id:pageId, distinct_id: pageId, $process_person_profile: false,
+            ...fields, ...extra, $session_id:pageId, distinct_id: pageId, $process_person_profile: false,
             $geoip_disable: true, $host: location.host, $pathname: location.pathname, $current_url: page,
           },
         }),
       }).catch(() => {});
     }
     capture('$pageview');
+    function signal(name, extra = {}) {
+      if (config.ga4MeasurementId) window.gtag('event', name, {...fields, ...extra});
+      capture(name, extra);
+    }
+    if (pricing) signal('pricing_viewed');
     document.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.target.closest?.('a[href]')?.protocol !== 'mailto:') return;
-      if (config.ga4MeasurementId) window.gtag('event', 'contact_intent', fields);
-      capture('contact_intent');
+      if (event.defaultPrevented || navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+      const target = event.target.closest?.('a[href]');
+      if (target?.protocol === 'mailto:') return signal('contact_intent');
+      if (!pricing || !target) return;
+      const plan = ['siren-monthly-v1','siren-usage-v1'].find(p => target.href === 'https://auth.re8ch.com/?plan=' + p);
+      if (!plan) return;
+      signal('plan_selected', {plan});
+      // The opaque, single-use receipt is never an identity or payment claim.
+      if (!config.pricingHandoff || location.origin !== 'https://srn.observer' ||
+          !event.isTrusted || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey ||
+          event.metaKey || !event.cancelable || (target.target && target.target !== '_self')) return;
+      event.preventDefault();
+      handoff(plan);
     });
+    let pending = false;
+    async function handoff(plan) {
+      if (pending) return;
+      pending = true;
+      let url = 'https://auth.re8ch.com/?plan=' + plan;
+      try {
+        const result = await fetch('/api/siren/pricing-intent', {
+          method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+          headers: {'Content-Type':'application/json'}, body: JSON.stringify({plan, ...tags}),
+          signal: AbortSignal.timeout(900),
+        });
+        const receipt = result.ok && (await result.json()).receipt;
+        if (/^[a-zA-Z0-9_-]{43}$/.test(receipt) && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1')
+          url += '#siren-intent=' + receipt;
+      } catch { /* Optional measurement must not block a purchase. */ }
+      pending = false;
+      location.assign(url);
+    }
   }
 
   function addControl() {
     const button = document.createElement('button');
     button.type = 'button';
     button.lang = 'en';
-    button.textContent = 'Allow Google Analytics and PostHog for this page view and contact clicks';
+    button.textContent = pricing
+      ? 'Allow Google Analytics and PostHog for pricing and plan clicks, and confirm arrival at User Hub'
+      : 'Allow Google Analytics and PostHog for this page and contacts; keep approved campaign tags in this tab for 15 minutes';
     button.addEventListener('click', () => {
+      if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
       button.disabled = true;
       button.textContent = 'Optional analytics enabled for this page only';
       enable();
