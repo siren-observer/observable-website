@@ -19,10 +19,10 @@ async function run(){
   const post=(path,body,origin=site)=>worker.fetch(new Request(site+'/api/siren/pricing-'+path,{
     method:'POST',headers:{Origin:origin,'Content-Type':'application/json','Content-Length':String(Buffer.byteLength(body))},body}),env);
   let target, request;
-  function page(path,navigator={}) {
+  function page(path,navigator={},measured=false) {
     let button,click;
     const location=Object.assign(new URL(site+path),{assign:url=>{target=url}});
-    const captures=[],window={};
+    const captures=[],window={re8chPageMeasured:measured};
     const document={head:{append(){}},body:{append:b=>button=b},documentElement:{lang:'en'},
       createElement:()=>({addEventListener(name,fn){this[name]=fn}}),addEventListener:(name,fn)=>click=fn};
     vm.runInNewContext(src,{window,document,navigator,crypto,location,sessionStorage,AbortSignal,
@@ -38,6 +38,14 @@ async function run(){
   }
   assert.equal(page('/en/pricing/',{globalPrivacyControl:true}),null);
   assert.equal(page('/en/pricing/',{doNotTrack:'1'}),null);
+  assert.deepEqual(page('/en/',{},true).captures,[]);
+  const qa=page('/en/pricing/?re8ch_qa=1');
+  qa.select();
+  assert.equal(target,undefined);
+  assert.equal(qa.window.dataLayer,undefined);
+  assert.deepEqual(qa.captures.map(c=>c.event),['$pageview','pricing_viewed','plan_selected']);
+  assert.ok(qa.captures.every(c=>c.properties.is_test===true));
+  assert.doesNotMatch(JSON.stringify(qa.captures),/re8ch_qa/);
   page('/en/'+attrs);
   assert.doesNotMatch(JSON.stringify([...storage.values()]),/private/);
   const page2=page('/en/pricing/');
@@ -45,6 +53,8 @@ async function run(){
   for(let i=0;!target&&i<100;i++)await new Promise(r=>setTimeout(r,5));
   assert.ok(target.startsWith(original+'#siren-intent='));
   assert.deepEqual(page2.captures.map(x=>x.event),['$pageview','pricing_viewed','plan_selected']);
+  assert.ok(page2.captures.every(c=>c.properties.is_test===false && c.properties.measurement_version==='siren-page-v2'));
+  assert.equal(new Set(page2.captures.map(c=>c.properties.$session_id)).size,1);
   assert.equal(page2.window.dataLayer.at(-1)[1],'plan_selected');
   assert.equal(page2.captures.at(-1).properties.plan,plan);
   assert.equal(page2.captures.at(-1).properties.creative,'timeline_A');

@@ -1,6 +1,16 @@
 (() => {
   const config = __RE8CH_ANALYTICS_CONFIG__;
   if (!config.enabled) return;
+  const test = (location.searchParams || new URLSearchParams(location.search)).has('re8ch_qa');
+  if (test) {
+    for (const link of document.querySelectorAll?.('a[href$="/pricing/"]') || []) {
+      const url = new URL(link.href);
+      if (url.origin !== location.origin) continue;
+      url.searchParams.set('re8ch_qa', '1');
+      link.href = url.href;
+    }
+  }
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
   if (document.getElementById && !document.getElementById('re8ch-journey-script') &&
       ['pilrs.org','srn.observer','stsil.com','cluster.re8ch.com','observable.re8ch.com','image.re8ch.com'].includes(location.hostname) &&
       /^\/(?:[a-z]{2,3}(?:-[a-z]{2,4})?\/?)?$/i.test(location.pathname)) {
@@ -10,10 +20,9 @@
     journey.referrerPolicy = 'no-referrer';
     document.head.append(journey);
   }
-  if ( navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
 
   const pricing = /\/pricing\/$/.test(location.pathname);
-  if (!pricing && config.cloudflareToken) {
+  if (!test && !pricing && config.cloudflareToken) {
     const beacon = document.createElement('script');
     beacon.defer = true;
     beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -51,9 +60,9 @@
       } catch { /* Optional session storage may be disabled. */ }
       return tags || {};
     }
-    const tags = campaignTags() || {};
+    const tags = test ? {} : campaignTags() || {};
     Object.assign(fields, tags);
-    if (config.ga4MeasurementId) {
+    if (!test && config.ga4MeasurementId) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
       window.gtag('consent', 'default', {
@@ -82,15 +91,20 @@
         body: JSON.stringify({
           api_key: config.posthogToken, event,
           properties: {
-            ...fields, ...extra, $session_id:pageId, distinct_id: pageId, $process_person_profile: false,
+            ...fields, ...extra, is_test: test, measurement_version: 'siren-page-v2',
+            $session_id:pageId, distinct_id: pageId, $process_person_profile: false,
             $geoip_disable: true, $host: location.host, $pathname: location.pathname, $current_url: page,
           },
         }),
       }).catch(() => {});
     }
-    capture('$pageview');
+    // The shared journey widget may have measured this page under its own opt-in.
+    if (posthog && !window.re8chPageMeasured) {
+      window.re8chPageMeasured = true;
+      capture('$pageview');
+    }
     function signal(name, extra = {}) {
-      if (config.ga4MeasurementId) window.gtag('event', name, {...fields, ...extra});
+      if (!test && config.ga4MeasurementId) window.gtag('event', name, {...fields, ...extra});
       capture(name, extra);
     }
     if (pricing) signal('pricing_viewed');
@@ -103,7 +117,7 @@
       if (!plan) return;
       signal('plan_selected', {plan});
       // The opaque, single-use receipt is never an identity or payment claim.
-      if (!config.pricingHandoff || location.origin !== 'https://srn.observer' ||
+      if (test || !config.pricingHandoff || location.origin !== 'https://srn.observer' ||
           !event.isTrusted || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey ||
           event.metaKey || !event.cancelable || (target.target && target.target !== '_self')) return;
       event.preventDefault();
