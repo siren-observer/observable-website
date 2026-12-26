@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的 Grafana 看板 · Siren</title><!--icons--><link rel="stylesheet" href="/boards.css?v=__V__"><!--shell--></head>
+<body><!--navigator-->
+<main><p><a href="/?view=live">← Siren 直播</a></p><h1>我的 Grafana 看板</h1><p class="lead">登录后，按你在 Grafana 里的权限读取自己组织的看板。数据只在你的浏览器里显示。</p>
+<section class="bar"><button id="connect">连接 Grafana</button><button id="disconnect" hidden>断开</button><select id="board" hidden aria-label="Grafana 看板"></select>
+<select id="hours" aria-label="时间范围"><option value="1h">最近 1 小时</option><option selected value="6h">最近 6 小时</option><option value="12h">最近 12 小时</option><option value="24h">最近 24 小时</option></select>
+<button id="refresh" disabled>刷新</button><a id="native" href="https://grafana.service.re8ch.com/grafana/dashboards" target="_blank" rel="noopener noreferrer">在 Grafana 打开 ↗</a><button id="logout" hidden>退出登录</button></section>
+<div id="status" role="status"></div>
+<section id="options" hidden><input id="filter" type="search" placeholder="筛选指标或名称" aria-label="筛选指标或名称"><select id="limit" aria-label="图表数量"><option>4</option><option selected>8</option><option>12</option></select><button id="follow">跟随最新</button><span id="count"></span></section>
+<div id="view"></div><footer><a href="https://www.tradingview.com/" rel="noreferrer">TradingView Lightweight Charts™ © TradingView, Inc.</a></footer>
+</main><!--footer--><script src="/lightweight-charts-5.3.js"></script><script type="module" src="/boards.mjs?v=__V__"></script></body></html>

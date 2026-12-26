@@ -4,6 +4,8 @@ permissions:
   contents: read
 
 on:
+  schedule:
+    - cron: '25 3 * * *'
   workflow_dispatch:
   push:
     branches:
@@ -23,9 +25,49 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          ANALYTICS_GA4_MEASUREMENT_ID: ${{ vars.ANALYTICS_GA4_MEASUREMENT_ID }}
+          ANALYTICS_CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+          ANALYTICS_POSTHOG_PROJECT_TOKEN: ${{ vars.ANALYTICS_POSTHOG_PROJECT_TOKEN }}
+          ANALYTICS_POSTHOG_HOST: ${{ vars.ANALYTICS_POSTHOG_HOST }}
+
+      - name: Render public development journal
+        run: python3 journal/journal.py dist --refresh
 
       - name: Deploy observable.re8ch.com
         run: npx wrangler pages deploy dist --project-name=observable-website --branch=main --commit-dirty=true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  deploy-china:
+    if: github.event_name != 'schedule'
+    name: Tencent COS cn.observable.re8ch.com
+    runs-on: ubuntu-latest
+    environment: china-production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build:china
+
+      - name: Verify China static output
+        run: |
+          test -f dist-cn/index.html
+          test -f dist-cn/en/index.html
+          test -f dist-cn/zh-CN/index.html
+          test -f dist-cn/brand-icon.png
+          grep -q 'Siren' dist-cn/en/index.html
+          grep -q 'zh-brand-assets.re8ch.com' dist-cn/en/index.html
+          ! grep -Eq 'googletagmanager|cloudflareinsights|posthog' dist-cn/client.js
+
+      - name: Deploy cn.observable.re8ch.com
+        run: npm run upload:china
+        env:
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siren · 全部数据</title><meta name="description" content="最近 7 天的集群信号：大盘和单指标图，另有热力图、筛选器、多图同屏、事件日历和定义。"><meta name="theme-color" content="#050106">
+<!--icons--><link rel="preload" href="/terminal/qingke.woff2?v=3" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/theme.css?v=__V__"><link rel="stylesheet" href="/terminal/app.css?v=__V__"><!--shell--></head><body><!--navigator-->
+<div id="term">
+<header id="top"><h1><a id="home" href="/zh-CN/" data-boards="__SITE__/?view=boards"><canvas id="logo" aria-hidden="true"></canvas>Siren</a></h1><nav id="views" aria-label="视图"></nav><div id="find"><input id="q" type="search" placeholder="搜索对象、指标或告警规则（按 / 聚焦）" autocomplete="off" aria-label="搜索对象、指标或告警规则"><div id="hits" hidden></div></div><span class="mut" id="asof"></span></header>
+<main id="app">
+<section id="v" aria-live="off"></section>
+<nav id="watch" aria-label="对象列表"></nav>
+<section id="mid"><div id="head"></div>
+<div class="bar"><span id="ranges"></span><select id="cmp" aria-label="叠加对比"></select><select id="mode" aria-label="纵轴"><option value="raw">原值</option><option value="pct">相对起点 %</option><option value="z">稳健 Z 分数</option></select><button id="i-band">正常范围</button><button id="i-prev">叠加前一天</button><button id="i-dev">偏离度</button><button id="back" class="gap" disabled>← 返回上一个</button></div>
+<div id="leg"></div><div id="plot"></div><canvas id="lanes" aria-label="事件泳道，与上方图表共用时间轴"></canvas></section>
+<aside id="side" aria-label="详情"></aside>
+<section id="dock"><div class="bar" id="tabs" role="tablist"></div><div class="bar" id="tools"></div><div class="scroll" id="body"></div></section>
+</main></div><!--footer-->
+<script defer src="/lightweight-charts-5.3.js"></script><script defer src="/siren-verify.js"></script><script type="module" src="/terminal/data.mjs?v=__V__"></script><script defer src="/terminal/base.js?v=__V__"></script><script defer src="/terminal/legend.js?v=__V__"></script><script defer src="/terminal/views.js?v=__V__"></script><script defer src="/terminal/app.js?v=__V__"></script></body></html>
