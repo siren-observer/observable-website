@@ -1,6 +1,12 @@
 // The first screen as data: every alert rule that fired in the last hours is one lane, and a lane is up while its rule
 // fires. The same code reads the live view (/api/siren/views/alerts) and the recorded hours (src/data/hours-alerts.json).
 export const HOURS = 6;
+// Older samples may carry the previous paging severity. Keep raw telemetry intact.
+const nodeEvidence = new Set(['Re8chNodeInventoryNotReady', 'SirenNodeAnomaly', 'SirenNodeAnomalySevere', 'SirenNotReadyNodeFilesystemCritical']);
+export function displaySeverity({alertname, severity}) {
+  if (nodeEvidence.has(alertname)) return 'info';
+  return severity === 'high' ? 'critical' : severity || 'warning';
+}
 const RANK = { critical: 2, warning: 1, info: 0 };
 const REST = 1800; // quiet for less than this and it still counts as the same alert
 
@@ -13,7 +19,7 @@ export function lanes(docs) {
     for (const r of rules.values()) for (const t of r.on.keys()) if (t >= start) r.on.delete(t);
     for (let t = start; t <= end; t += stepSeconds) times.push(t);
     for (const s of doc.series) {
-      const { alertname: name, severity } = s.labels;
+      const name = s.labels.alertname, severity = displaySeverity(s.labels);
       // the watchdog fires all the time to prove that alerting works
       if (!name || name.endsWith('Watchdog')) continue;
       if (!rules.has(name)) rules.set(name, { name, severity: severity in RANK ? severity : 'warning', on: new Map() });

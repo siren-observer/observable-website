@@ -1,3 +1,4 @@
+import { displaySeverity } from './lanes.mjs';
 // The ball of yarn: every line is one measured series, read live, and there is nothing to operate. It only shows.
 // What is data: how each line bends (its last SPAN minutes), when a machine goes, when lines burst together, and
 // Siren's own critical alerts. What is worked out from the data: where the lines lie, how tall they swing, and where
@@ -50,7 +51,7 @@ function take(doc, isLive) {
 // the critical alerts that are on right now. One that began inside the hour is news; one that was already on is not
 function takeAlerts(doc) {
   const { start, end, stepSeconds } = doc.window;
-  alerts = doc.series.filter((s) => s.labels.severity === 'critical').flatMap((s) => {
+  alerts = doc.series.filter((s) => displaySeverity(s.labels) === 'critical').flatMap((s) => {
     const on = s.values.filter((p) => p[1] > 0).map((p) => p[0]), to = on.at(-1);
     if (!on.length || to < end - 2 * stepSeconds) return [];
     let from = to; for (const x of [...on].reverse()) if (from - x <= 5 * stepSeconds) from = x;
