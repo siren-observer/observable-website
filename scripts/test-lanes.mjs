@@ -25,3 +25,13 @@ const flap = lanes([doc(0, 6000, 300, [['Flap', 'warning', [300, 600, 1800, 3000
 assert.equal(since(flap, 3000), 300, 'short breaks belong to the same alert');
 assert.deepEqual(lanes([doc(0, 600, 300, [])]).lanes, []);
 console.log('lanes: ok');
+
+const impact = lanes([doc(0, 600, 300, [
+  ['Re8chNodeInventoryNotReady', 'high', [0,300]],
+  ['SirenNodeAnomalySevere', 'critical', [300]],
+  ['SirenCoreNodeNotReady', 'warning', [300]],
+  ['SirenNodeTookServicesDown', 'warning', [300]],
+  ['SirenServiceDown', 'critical', [300]],
+])]);
+assert.deepEqual(impact.lanes.map(l => l.severity), ['critical','warning','warning','info','info']);
+assert.equal(impact.lanes.filter(l => runAt(l, 600)).length, 0);

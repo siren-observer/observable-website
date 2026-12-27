@@ -1,3 +1,4 @@
+import { displaySeverity } from '../lanes.mjs';
 // The terminal's only data source: the Siren views on this origin.
 // Turns the 7-day and 24-hour views into one model of objects, series and events.
 import { fetchView, facts, total } from '../siren-data.mjs';
@@ -60,7 +61,7 @@ export function buildModel(week, day, triage) {
   for (const s of week.alerts.series) {
     if (quiet(s.labels)) continue;
     const name = clean(s.labels.alertname);
-    const sev = clean(s.labels.severity) || 'warning';
+    const sev = displaySeverity({ alertname: name, severity: clean(s.labels.severity) });
     const a = place(s.values, t0, step, n, 1);
     rules[name] = { sev };
     if (sev !== 'info') a.forEach((v, i) => { sum[i] += v || 0; });

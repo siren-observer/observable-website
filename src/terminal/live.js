@@ -15,9 +15,10 @@ const title = (name) => L.rules?.[name] || name.replace(/^(Siren|Re8ch)/, '').re
 let wide = null, fine = null, data = null, live = false, resting = false, quick = false, sharp = 1.5, pace = 0, drawn = 0, eye = null, hover = null, from = 0, beat = 0;
 const life = LEGEND.life(), look = [-1, 0], shown = new Map();
 $('v').innerHTML = `<div id="lv"><div class="lvstage"><canvas id="lvmain" role="img"></canvas><p id="lvmsg" role="status"></p></div>
- <div class="lvctl"><span id="lvdot"></span><span id="lvclock"></span><span id="lvsum"></span></div><ul id="lvlist" class="unseen"></ul></div>`;
+ <div class="lvctl"><span id="lvdot"></span><span id="lvclock"></span><span id="lvsum"></span><span id="lvnotes"></span><span id="lvpolicy"></span></div><ul id="lvlist" class="unseen"></ul></div>`;
 const cv = $('lvmain'), x = cv.getContext('2d');
 $('lvmsg').textContent = L.connecting;
+$('lvpolicy').textContent = L.policy;
 
 // ---- the readings: six hours in steps of five minutes, the last hour of it minute by minute
 let timer = 0, turn = 0;
@@ -50,10 +51,11 @@ function list() {
   $('lvlist').replaceChildren(...on.map((l) => { const li = document.createElement('li'); li.textContent = `${L.level[l.severity]}: ${title(l.name)}`; return li; }));
 }
 function text(t) {
-  const on = firing(t), late = live && secs() - data.times.at(-1) > 420, crit = on.filter((l) => l.severity === 'critical');
+  const active = firing(t), on = active.filter(l => l.severity !== 'info'), late = live && secs() - data.times.at(-1) > 420, crit = on.filter((l) => l.severity === 'critical');
   $('lvdot').className = live && !late ? 'live' : ''; $('lvdot').textContent = live ? (late ? L.late : L.live) : fill(L.recorded, { day: new Date(t * 1000).toISOString().slice(0, 10) });
   $('lvclock').textContent = new Date((live ? secs() : t) * 1000).toISOString().slice(11, live ? 19 : 16) + ' UTC';
   $('lvsum').textContent = on.length ? fill(L.firing, { n: on.length }) + (crit.length ? fill(L.critical, { n: crit.length }) : '') : L.silent;
+  $('lvnotes').textContent = fill(L.notes, { n: active.length - on.length });
   cv.setAttribute('aria-label', fill(L.aria, { n: data.lanes.length, h: HOURS }));
 }
 
@@ -113,7 +115,7 @@ function scene(dt) {
   const mark = slim ? 7200 : 3600; for (let t = Math.ceil(t0 / mark) * mark; t < t1; t += mark) { const q = X(t); if (q > 24 && q < E - 24) { const s = new Date(t * 1000).toISOString().slice(11, 16); x.strokeText(s, q, H - 10); x.fillText(s, q, H - 10); } }
   const lane = hover && all[hover.i]; if (!lane) return;
   const run = runAt(lane, t0 + hover.f * SPAN), hm = (t) => new Date(t * 1000).toISOString().slice(11, 16);
-  const s = run ? fill(run.to && run.to <= t1 ? L.ran : L.runs, { a: hm(run.from), b: run.to ? hm(run.to) : '' }) : L.quiet;
+  const s = run && lane.severity === 'info' ? L.level.info : run ? fill(run.to && run.to <= t1 ? L.ran : L.runs, { a: hm(run.from), b: run.to ? hm(run.to) : '' }) : L.quiet;
   x.font = '600 13px Inter,"PingFang SC",system-ui,sans-serif'; const w = x.measureText(s).width + 20, q = Math.max(8, Math.min(E - w, hover.f * E - w / 2)), y = base(hover.i) + 5; x.fillStyle = INK; x.fillRect(q, y, w, 24); x.fillStyle = `rgb(${HUE[lane.severity]})`; x.fillRect(q, y + 22, w, 2); x.textAlign = 'left'; x.fillStyle = '#fff3ec'; x.fillText(s, q + 10, y + 16);
 }
 let slow = 0;
