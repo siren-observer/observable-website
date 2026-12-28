@@ -55,3 +55,12 @@ main:has(.o-how[open]) #dots{visibility:hidden}
  .t-now{left:18px;bottom:auto;top:calc(30% + 14px);width:calc(100% - 62px);transform:none;text-align:start}.t-now p+p{font-size:15px}.t-now ul{justify-content:start;gap:2px 14px}
  h1:not(:lang(en),:lang(zh)){font-size:27px!important}.cta{font-size:15px;padding-block:8px}}
 @media(prefers-reduced-motion:reduce){#dots .next::before{animation:none}}
+
+#tieropen,#tiers button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:2em;padding:.3em .85em;cursor:pointer}
+#tiers{width:min(420px,80vw);max-height:75dvh;padding:24px;background:#130d16;color:#f3ece9;border:1px solid #574452;border-radius:16px;line-height:1.55;overflow:auto;overflow-wrap:anywhere;margin:auto}
+#tiers::backdrop{background:#050106bc}
+#tiers form{float:right}
+#tiers h3{margin:16px 0 4px;font:600 16px/1.5 system-ui;color:#a8c8ed}
+#tiers h3:first-of-type{color:#ff8989}
+#tiers h3:nth-of-type(2){color:#ffd097}
+#tiers p,#tiers section{font-size:14px;margin-top:12px}

@@ -40,7 +40,12 @@ async function verify(surface) {
       const times = view.series.flatMap((s) => s.values.filter((p) => Number.isFinite(p[1])).map((p) => p[0]));
       const age = Math.round(Date.now() / 1000 - Math.max(...times));
       console.log(`${name}: ${view.series.length} series, newest sample ${age} s old`);
-      if (name === 'signals') assert.ok(age < 600);
+      assert.ok(age >= -60 && age < 600);
+      if (name === 'alerts') {
+        const fresh = s => s.values.some(([t,v]) => v > 0 && Math.abs(Date.now()/1000 - t) < 600);
+        assert.ok(view.series.some(s => s.labels.alertname.endsWith('Watchdog') && fresh(s)));
+        assert.ok(!view.series.some(s => s.labels.alertname === 'SirenDeliveryUnavailable' && s.values.some(([t,v]) => t === view.window.end && v > 0)));
+      }
     }
     return;
   }
