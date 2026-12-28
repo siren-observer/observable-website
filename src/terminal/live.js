@@ -2,7 +2,7 @@
 // A wire lies flat while its rule is quiet and stands up while it fires. There is nothing to operate.
 // Its text comes from live-copy.mjs, embedded in the page by build.mjs. LEGEND is terminal/legend.js.
 // When the live interface cannot be read it plays recorded hours instead, and says so.
-import { lanes, runAt, since, HOURS } from '../lanes.mjs';
+import { priority, lanes, runAt, since, HOURS } from '../lanes.mjs';
 import { fetchView } from '../siren-data.mjs';
 
 const $ = (id) => document.getElementById(id), L = JSON.parse($('live-copy').textContent), fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
@@ -15,10 +15,39 @@ const title = (name) => L.rules?.[name] || name.replace(/^(Siren|Re8ch)/, '').re
 let wide = null, fine = null, data = null, live = false, resting = false, quick = false, sharp = 1.5, pace = 0, drawn = 0, eye = null, hover = null, from = 0, beat = 0;
 const life = LEGEND.life(), look = [-1, 0], shown = new Map();
 $('v').innerHTML = `<div id="lv"><div class="lvstage"><canvas id="lvmain" role="img"></canvas><p id="lvmsg" role="status"></p></div>
- <div class="lvctl"><span id="lvdot"></span><span id="lvclock"></span><span id="lvsum"></span><span id="lvnotes"></span><span id="lvpolicy"></span></div><ul id="lvlist" class="unseen"></ul></div>`;
+ <div class="lvctl"><span id="lvdot"></span><span id="lvclock"></span><span id="lvsum"></span><span id="lvnotes"></span><span id="lvpolicy"></span><button id="tieropen"></button></div><ul id="lvlist" class="unseen"></ul></div>`;
 const cv = $('lvmain'), x = cv.getContext('2d');
 $('lvmsg').textContent = L.connecting;
 $('lvpolicy').textContent = L.policy;
+
+const panel = document.createElement('dialog');
+panel.id = 'tiers';
+panel.setAttribute('aria-labelledby', 'tierheading');
+panel.innerHTML = '<form method="dialog"><button></button></form><h2 id="tierheading"></h2><p></p><section></section>';
+document.body.append(panel);
+$('tieropen').textContent = $('tierheading').textContent = L.tiers[0];
+panel.querySelector('p').textContent = L.tiers[5];
+panel.querySelector('button').textContent = L.tiers[6];
+function updatePanel() {
+  const rows = data ? firing(edge()) : [];
+  const content = panel.querySelector('section');
+  content.replaceChildren();
+  const source = document.createElement('small');
+  source.textContent = $('lvdot').textContent || L.connecting;
+  content.append(source);
+  for (let i = 0; i < 4; i++) {
+    const subset = rows.filter(l => priority(l) === 'P' + i);
+    const h = document.createElement('h3');
+    h.textContent = 'P' + i + ' · ' + L.tiers[i + 1] + ' (' + (data ? subset.length : '—') + ')';
+    content.append(h);
+    for (const l of subset) {
+      const row = document.createElement('div');
+      row.textContent = title(l.name) + ' · ' + new Date(since(l, edge()) * 1000).toISOString().slice(11,16) + ' UTC';
+      content.append(row);
+    }
+  }
+}
+$('tieropen').onclick = () => { updatePanel(); panel.showModal(); };
 
 // ---- the readings: six hours in steps of five minutes, the last hour of it minute by minute
 let timer = 0, turn = 0;
@@ -35,7 +64,7 @@ async function connect() {
     // a missed answer leaves the picture as it is; without any, the recorded hours play
     if (!data) try { data = lanes([await (await fetch(L.recording)).json()]); from = secs(); } catch { $('lvmsg').textContent = L.nothing; }
   }
-  if (data) { $('lvmsg').textContent = ''; list(); }
+  if (data) { $('lvmsg').textContent = ''; list(); if (panel.open) updatePanel(); }
   if (!document.hidden) timer = setTimeout(connect, live ? POLL : POLL * 4);
 }
 // the moment at the right edge. The recording runs through its last three hours in a minute, over and over

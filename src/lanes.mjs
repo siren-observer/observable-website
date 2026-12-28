@@ -3,9 +3,17 @@
 export const HOURS = 6;
 // Older samples may carry the previous paging severity. Keep raw telemetry intact.
 const nodeEvidence = new Set(['Re8chNodeInventoryNotReady', 'SirenNodeAnomaly', 'SirenNodeAnomalySevere', 'SirenNotReadyNodeFilesystemCritical']);
+const urgent = new Set(['SirenP0ServiceDown', 'SirenClusterOutputLow', 'SirenDnsQuorumLost']);
+const action = new Set(['SirenP1ServiceDown', 'SirenDeliveryUnavailable', 'SirenErrorBudgetBurnFast', 'Re8chApplicationHighErrorRatio']);
 export function displaySeverity({alertname, severity}) {
-  if (nodeEvidence.has(alertname)) return 'info';
-  return severity === 'high' ? 'critical' : severity || 'warning';
+  if (urgent.has(alertname) && ['critical', 'high'].includes(severity)) return 'critical';
+  if (action.has(alertname) && ['warning', 'critical', 'high'].includes(severity)) return 'warning';
+  return 'info';
+}
+export function priority(lane) {
+  if (lane.severity === 'critical') return 'P0';
+  if (lane.severity === 'warning') return 'P1';
+  return nodeEvidence.has(lane.name) || lane.name === 'SirenCoreNodeNotReady' ? 'P3' : 'P2';
 }
 const RANK = { critical: 2, warning: 1, info: 0 };
 const REST = 1800; // quiet for less than this and it still counts as the same alert

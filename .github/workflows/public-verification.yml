@@ -2,7 +2,7 @@ name: Siren public verification
 on:
   workflow_dispatch:
   schedule:
-    - cron: '27 */6 * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_run:
     workflows: [Deploy Observable Website]
     types: [completed]
@@ -29,7 +29,12 @@ jobs:
         with:
           persist-credentials: false
       - id: probe
-        run: node scripts/verify-public.mjs "${{ matrix.surface }}"
+        run: |
+          for attempt in 1 2 3; do
+            node scripts/verify-public.mjs "${{ matrix.surface }}" && exit 0
+            if [ "$attempt" != 3 ]; then sleep 15; fi
+          done
+          exit 1
       - name: Track gaps until the same probe recovers
         if: always() && (steps.probe.outcome == 'failure' || steps.probe.outcome == 'success')
         env:

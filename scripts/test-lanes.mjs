@@ -16,7 +16,7 @@ const six = doc(0, 21600, 300, [['Slow', 'warning', [300, 600, 18600, 18900]], [
 const one = doc(18000, 21600, 60, [['Slow', 'warning', [18600, 18660, 21540, 21600]], ['Fresh', 'info', [21600]]]);
 const both = lanes([six, one]), of = Object.fromEntries(both.lanes.map((l) => [l.name, l]));
 assert.deepEqual(both.times.slice(58, 63), [17400, 17700, 18000, 18060, 18120], 'the last hour is read minute by minute');
-assert.deepEqual(Object.keys(of), ['Slow', 'Fresh'], 'an alert that only the coarse answer saw inside the last hour is gone');
+assert.deepEqual(Object.keys(of), ['Fresh', 'Slow'], 'an alert that only the coarse answer saw inside the last hour is gone');
 assert.deepEqual(of.Slow.runs, [{ from: 300, to: 900 }, { from: 18600, to: 18720 }, { from: 21540, to: null }]);
 assert.equal(runAt(of.Slow, 700).from, 300); assert.equal(runAt(of.Slow, 5000), null);
 assert.equal(since(of.Slow, 21600), 21540, 'a long rest starts a new alert');
@@ -32,6 +32,8 @@ const impact = lanes([doc(0, 600, 300, [
   ['SirenCoreNodeNotReady', 'warning', [300]],
   ['SirenNodeTookServicesDown', 'warning', [300]],
   ['SirenServiceDown', 'critical', [300]],
+  ['SirenP0ServiceDown', 'critical', [300]],
+  ['SirenErrorBudgetBurnFast', 'warning', [300]],
 ])]);
-assert.deepEqual(impact.lanes.map(l => l.severity), ['critical','warning','warning','info','info']);
+assert.deepEqual(impact.lanes.map(l => l.severity), ['critical','warning','info','info','info','info','info']);
 assert.equal(impact.lanes.filter(l => runAt(l, 600)).length, 0);
