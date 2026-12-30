@@ -71,3 +71,109 @@ jobs:
         env:
           TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
           TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
+
+  delivery-check-deploy-global:
+    name: Public delivery Hot Check · observable.re8ch.com
+    needs: deploy-global
+    if: always() && !cancelled() && needs.deploy-global.result != 'skipped'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Check live HTML and write the deployment receipt
+        shell: bash
+        env:
+          DEPLOY_RESULT: ${{ needs.deploy-global.result }}
+          SITE: https://observable.re8ch.com/
+        run: |
+          set -eu
+          status=not_checked
+          result=failed
+          route=/
+          if [[ "$DEPLOY_RESULT" == success ]]; then
+            page="$(mktemp)"
+            trap 'rm -f "$page"' EXIT
+            for attempt in 1 2 3 4; do
+              if response=$(curl --disable --silent --show-error --proto '=https' --connect-timeout 5 --max-time 20 --max-filesize 8388608 --compressed --output "$page" --write-out '%{http_code} %{redirect_url}' "${SITE%/}${route}?revision=${GITHUB_SHA}-${attempt}"); then
+                status="${response%% *}"
+                if [[ "$status" == 30[1278] && "${response#* }" == "${SITE}en/"* && "$route" == / ]]; then
+                  route=/en/
+                  continue
+                fi
+                if [[ "$status" == 200 ]] && grep -Eiq '<html([[:space:]>])' "$page"; then
+                  result=passed
+                  break
+                fi
+              else
+                status=transport_error
+              fi
+              sleep 5
+            done
+          fi
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
+            --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg site "${SITE%/}$route" --arg deployment "$DEPLOY_RESULT" --arg http "$status" \
+            --arg availability "$result" --arg at "$(date -u +%FT%TZ)" \
+            '{repository:$repository,workflow_sha:$sha,run:$run,attempt:$attempt,site:$site,deployment:$deployment,http:$http,html_availability:$availability,checked_at:$at}' > receipt.json
+          cat receipt.json >> "$GITHUB_STEP_SUMMARY"
+          test "$result" = passed
+      - name: Save this attempt, including failures
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: delivery-deploy-global-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipt.json
+          if-no-files-found: error
+
+  delivery-check-deploy-china:
+    name: Public delivery Hot Check · cn.observable.re8ch.com
+    needs: deploy-china
+    if: always() && !cancelled() && needs.deploy-china.result != 'skipped'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Check live HTML and write the deployment receipt
+        shell: bash
+        env:
+          DEPLOY_RESULT: ${{ needs.deploy-china.result }}
+          SITE: https://cn.observable.re8ch.com/
+        run: |
+          set -eu
+          status=not_checked
+          result=failed
+          route=/
+          if [[ "$DEPLOY_RESULT" == success ]]; then
+            page="$(mktemp)"
+            trap 'rm -f "$page"' EXIT
+            for attempt in 1 2 3 4; do
+              if response=$(curl --disable --silent --show-error --proto '=https' --connect-timeout 5 --max-time 20 --max-filesize 8388608 --compressed --output "$page" --write-out '%{http_code} %{redirect_url}' "${SITE%/}${route}?revision=${GITHUB_SHA}-${attempt}"); then
+                status="${response%% *}"
+                if [[ "$status" == 30[1278] && "${response#* }" == "${SITE}en/"* && "$route" == / ]]; then
+                  route=/en/
+                  continue
+                fi
+                if [[ "$status" == 200 ]] && grep -Eiq '<html([[:space:]>])' "$page"; then
+                  result=passed
+                  break
+                fi
+              else
+                status=transport_error
+              fi
+              sleep 5
+            done
+          fi
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" \
+            --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            --arg site "${SITE%/}$route" --arg deployment "$DEPLOY_RESULT" --arg http "$status" \
+            --arg availability "$result" --arg at "$(date -u +%FT%TZ)" \
+            '{repository:$repository,workflow_sha:$sha,run:$run,attempt:$attempt,site:$site,deployment:$deployment,http:$http,html_availability:$availability,checked_at:$at}' > receipt.json
+          cat receipt.json >> "$GITHUB_STEP_SUMMARY"
+          test "$result" = passed
+      - name: Save this attempt, including failures
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: delivery-deploy-china-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipt.json
+          if-no-files-found: error
