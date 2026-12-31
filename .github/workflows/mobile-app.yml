@@ -3,13 +3,19 @@ on:
   pull_request:
     paths: ['mobile/**', 'src/lanes.mjs', 'src/alert-names.mjs', 'src/data/hours-alerts.json', '.github/workflows/mobile-app.yml']
   workflow_dispatch:
+    inputs:
+      apk_run:
+        description: Open the APK of this earlier run instead of building one
+        required: false
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: mobile-app-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   android:
+    if: ${{ !inputs.apk_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     defaults:
@@ -44,6 +50,7 @@ jobs:
   # A machine of its own: the build leaves no room for a system image.
   android-screens:
     needs: android
+    if: ${{ !cancelled() && (inputs.apk_run || needs.android.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -52,8 +59,14 @@ jobs:
         with:
           name: siren-android
           path: /tmp/apk
+          run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Start an emulator
+        env:
+          # avdmanager and the emulator otherwise look in different directories.
+          ANDROID_AVD_HOME: /home/runner/.android/avd
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           sudo rm -rf $ANDROID_HOME/ndk
           df -h /
           sudo chmod 666 /dev/kvm
@@ -62,6 +75,7 @@ jobs:
           echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "$image" -d pixel_7
           echo $ANDROID_HOME/platform-tools >> $GITHUB_PATH
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
+          sleep 10; kill -0 $! || { cat /tmp/emulator.log; exit 1; }
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 /tmp/emulator.log; exit 1; }
       - run: mobile/scripts/android-smoke.sh /tmp/apk/app-release.apk /tmp/shots
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
