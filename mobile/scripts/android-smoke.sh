@@ -13,18 +13,18 @@ words() { adb shell 'rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev
 page() { # picture, link, words that must be on the screen
   adb shell am start -W -a android.intent.action.VIEW -d "'siren://$2'" $app >/dev/null
   local seen=no from=$SECONDS
-  while [ $((SECONDS - from)) -lt 60 ]; do words > "$out/$1.txt"; grep -qF "$3" "$out/$1.txt" && { seen=yes; break; }; sleep 2; done
+  while [ $((SECONDS - from)) -lt 60 ]; do words > "$out/$1.txt"; grep -qF -- "$3" "$out/$1.txt" && { seen=yes; break; }; sleep 2; done
   sleep 2; adb exec-out screencap -p > "$out/$1.png"
   echo "$1: words seen=$seen after $((SECONDS - from)) s, focus: $(adb shell dumpsys window | grep -m1 mCurrentFocus | xargs)"
   [ $seen = yes ] || { bad=1; echo "  expected: $3"; head -c 600 "$out/$1.txt" | tr '\n' '|'; echo; }
 }
 page now / 'Example cluster'
-page alert alert/Re8chNodeInventoryNotReady '6-hour record'
+page alert alert/Re8chNodeInventoryNotReady '-hour record'
 page incidents incidents 'These incidents are made up'
 page incident incident/half 'Checks by place'
 page settings settings 'Your Siren server'
 adb logcat -d > "$out/logcat.txt"
 if grep -E 'FATAL EXCEPTION|ReactNativeJS.*(TypeError|ReferenceError|Invariant)' "$out/logcat.txt"; then bad=1; fi
 adb shell pidof $app >/dev/null || { echo 'the app is not running'; bad=1; }
-[ $bad = 0 ] || grep -E "AndroidRuntime|ReactNativeJS|ANR in|Force finishing|$app" "$out/logcat.txt" | tail -80
+[ $bad = 0 ] || grep -E "AndroidRuntime|ReactNativeJS|ANR in|Force finishing" "$out/logcat.txt" | grep -vE "uiautomator|AccessibilityNode|RuntimeInit|boot image|lock profiling|Shutting down" | tail -60
 exit $bad

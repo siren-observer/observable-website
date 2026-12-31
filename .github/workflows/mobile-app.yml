@@ -53,6 +53,14 @@ jobs:
     if: ${{ !cancelled() && (inputs.apk_run || needs.android.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { gpu: swiftshader, api: 36 }
+          - { gpu: lavapipe, api: 36 }
+          - { gpu: swiftshader_indirect, api: 36 }
+          - { gpu: swiftshader_indirect, api: 35 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -70,20 +78,22 @@ jobs:
           sudo rm -rf $ANDROID_HOME/ndk
           df -h /
           sudo chmod 666 /dev/kvm
-          image='system-images;android-36;google_apis;x86_64'
+          image='system-images;android-${{ matrix.api }};google_apis;x86_64'
           (yes || true) | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install emulator "$image" >/dev/null
           echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "$image" -d pixel_7
           echo $ANDROID_HOME/platform-tools >> $GITHUB_PATH
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -cores 4 -gpu ${{ matrix.gpu }} >/tmp/emulator.log 2>&1 &
           sleep 10; kill -0 $! || { cat /tmp/emulator.log; exit 1; }
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 /tmp/emulator.log; exit 1; }
       - run: mobile/scripts/android-smoke.sh /tmp/apk/app-release.apk /tmp/shots
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: siren-android-screens
+          name: siren-android-screens-${{ matrix.gpu }}-${{ matrix.api }}
           path: /tmp/shots
           retention-days: 30
+      - if: always()
+        run: tail -40 /tmp/emulator.log
       - name: Small copies of the screens, readable from the log
         if: always()
         run: |
