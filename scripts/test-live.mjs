@@ -2,7 +2,22 @@ import assert from 'node:assert/strict';
 import worker from '../src/_worker.js';
 const base='https://srn.observer';
 const req=(path,opt)=>worker.fetch(new Request(base+path,opt),{});
-const r=await req('/auth/login?view=corr');
+// Signing in starts at the BiziOps picker, which returns to /auth/start with a source.
+const cookieOf=(res,key)=>res.headers.getSetCookie().find(v=>v.startsWith('__Host-srn-'+key+'=')).split(';')[0];
+const chosen=async(path,opt={})=>{
+  const asked=await req(path,opt);
+  const to=new URL(asked.headers.get('location'));
+  assert.equal(to.origin+to.pathname,'https://bzops.net/login/');
+  assert.equal(to.searchParams.get('client'),'siren-web');
+  return req('/auth/start?source=re8ch&return_to=/',{headers:{Cookie:cookieOf(asked,'dest')}});
+};
+const asked=await req('/auth/login?view=corr',{headers:{'Accept-Language':'zh-CN'}});
+assert.equal(new URL(asked.headers.get('location')).searchParams.get('lang'),'zh-CN');
+for(const bad of ['','?source=other','?source=__proto__','?source=constructor']){
+  const refused=await req('/auth/start'+bad);
+  assert.equal(refused.status,400);assert.equal(refused.headers.get('location'),null);
+}
+const r=await chosen('/auth/login?view=corr');
 const target=new URL(r.headers.get('location'));
 assert.equal(target.origin,'https://db-rw.re8ch.com');
 assert.equal(target.searchParams.get('redirect_uri'),base+'/auth/callback');
@@ -35,13 +50,18 @@ assert.equal(direct.headers.get('location'),'/?view=heat&board=abc');
 assert.equal(direct.headers.get('set-cookie'),null);
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 assert.equal((await req('/auth/login?continue=bridge',existing)).headers.get('location'),bridge);
-const start=await req('/auth/login?continue=bridge');
+const start=await chosen('/auth/login?continue=bridge');
 const state=new URL(start.headers.get('location')).searchParams.get('state');
 const authFetch=globalThis.fetch;
 globalThis.fetch=(url,opts)=>url.endsWith('/token')?Response.json({access_token:'opaque',expires_in:300}):authFetch(url,opts);
 const bridged=await req('/auth/callback?code=test&state='+state,{headers:{Cookie:start.headers.get('set-cookie').split(';')[0]}});
 assert.equal(bridged.headers.get('location'),bridge);
 assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-session')));
+// A tampered or missing destination falls back to the live view.
+for(const Cookie of ['','__Host-srn-dest=//evil.test..site']){
+  const plain=await req('/auth/start?source=re8ch',{headers:{Cookie}});
+  assert.equal(cookieOf(plain,'flow').split('.')[2],'live');
+}
 // Siren views proxy: anonymous requests go without credentials and may be
 // cached; signed-in requests carry the session and are never shared.
 {

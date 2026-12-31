@@ -98,7 +98,7 @@ async function checkedSession(){
 }
 function signedOut(){
   stop();user=null;$('logout').hidden=true;
-  status('请重新登录 UserHub。');
+  status('请重新登录。');
 }
 function signedIn(u){
   user=u;
@@ -189,7 +189,7 @@ function connect(){
   target.searchParams.set('continue','bridge');
   popup=window.open(target.href,'_blank','popup,width=650,height=720');
   if(!popup){stop();status('浏览器阻止了登录窗口，请允许本站弹窗后重新连接。');return;}
-  status('请在授权窗口完成 RE8CH 登录。连接后可最小化该窗口。');
+  status('请在授权窗口选择身份提供方并完成登录。连接后可最小化该窗口。');
 }
 $('connect').onclick=connect;
 $('board').onchange=selectBoard;
