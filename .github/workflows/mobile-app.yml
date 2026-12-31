@@ -41,19 +41,43 @@ jobs:
           name: siren-android
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
-      - name: Open every screen on an emulator
+  # A machine of its own: the build leaves no room for a system image.
+  android-screens:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: siren-android
+          path: /tmp/apk
+      - name: Start an emulator
         run: |
+          sudo rm -rf $ANDROID_HOME/ndk
+          df -h /
           sudo chmod 666 /dev/kvm
-          bin=$ANDROID_HOME/cmdline-tools/latest/bin
-          export PATH=$ANDROID_HOME/platform-tools:$PATH
-          yes | $bin/sdkmanager --install emulator 'system-images;android-36;google_apis;x86_64' >/dev/null
-          echo no | $bin/avdmanager create avd -n t -k 'system-images;android-36;google_apis;x86_64' -d pixel_7
-          $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
-          scripts/android-smoke.sh android/app/build/outputs/apk/release/app-release.apk /tmp/shots
+          image='system-images;android-36;google_apis;x86_64'
+          (yes || true) | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install emulator "$image" >/dev/null
+          echo no | $ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n t -k "$image" -d pixel_7
+          echo $ANDROID_HOME/platform-tools >> $GITHUB_PATH
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >/tmp/emulator.log 2>&1 &
+          timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 /tmp/emulator.log; exit 1; }
+      - run: mobile/scripts/android-smoke.sh /tmp/apk/app-release.apk /tmp/shots
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
           name: siren-android-screens
           path: /tmp/shots
           retention-days: 30
+      - name: Small copies of the screens, readable from the log
+        if: always()
+        run: |
+          python3 -m pip install -q 'pillow==12.0.0'
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob('/tmp/shots/*.png')):
+              i = Image.open(f).convert('RGB'); i.thumbnail((420, 940)); b = io.BytesIO(); i.save(b, 'JPEG', quality=60)
+              print('SCREEN', f.split('/')[-1], base64.b64encode(b.getvalue()).decode())
+          PY
