@@ -1,8 +1,14 @@
 const site='https://srn.observer';
 // The alias answers the same data; its pages and sign-in move to the main site.
 const alias='https://observable.re8ch.com';
-const issuer='https://db-rw.re8ch.com/auth/v1';
-const client='c48dfaa0-de0e-45c2-b213-1d60776874ef';
+// BiziOps asks which identity provider to use, then sends the browser to
+// /auth/start?source=<id>. This site keeps its own PKCE state, callback and session.
+const picker='https://bzops.net/login/';
+const pickerClient='siren-web';
+// Providers registered for this site. The session cookie does not name its provider,
+// and ops-lens accepts RE8CH tokens only: a second entry has to settle both first.
+const sources={re8ch:{issuer:'https://db-rw.re8ch.com/auth/v1',client:'c48dfaa0-de0e-45c2-b213-1d60776874ef'}};
+const {issuer}=sources.re8ch;
 const callback=site+'/auth/callback';
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
@@ -58,27 +64,37 @@ async function auth(request,url) {
   const set=(key,value,ttl)=>headers.append('Set-Cookie',cookie(key,value,ttl));
   const go=to=>{headers.set('Location',to);return new Response(null,{status:303,headers});};
   if (url.pathname==='/auth/logout' && request.method==='POST' && request.headers.get('Origin')===site) {
-    set('session','',0);set('flow','',0);return new Response(null,{status:204,headers});
+    set('session','',0);set('flow','',0);set('dest','',0);return new Response(null,{status:204,headers});
   }
   if (request.method!=='GET') return new Response(null,{status:405,headers});
   const q=url.searchParams;
   if (url.pathname==='/auth/login') {
-    const verifier=random(),state=random();
     const view=views.includes(q.get('view'))?q.get('view'):'live';
     const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
     const mode=q.get('continue')==='bridge'?'bridge':'site';
     if(await profile(get('session')))return go(destination(view,board,mode));
+    // The picker carries no destination, so it waits here until the browser is back.
+    set('dest',[view,board,mode].join('.'),600);
+    const lang=/^zh/i.test(request.headers.get('Accept-Language')||'')?'zh-CN':'en';
+    return go(picker+'?'+new URLSearchParams({client:pickerClient,lang}));
+  }
+  if (url.pathname==='/auth/start') {
+    const id=q.get('source')||'';
+    if(!Object.hasOwn(sources,id))return Response.json({error:'unknown_source'},{status:400,headers});
+    const source=sources[id],verifier=random(),state=random();
+    const kept=(get('dest')||'').split('.');
+    const [view,board,mode]=views.includes(kept[0])?kept:['live','','site'];
     set('flow',[state,verifier,view,board,mode].join('.'),600);
-    return go(issuer+'/oauth/authorize?'+new URLSearchParams({client_id:client,redirect_uri:callback,
+    return go(source.issuer+'/oauth/authorize?'+new URLSearchParams({client_id:source.client,redirect_uri:callback,
       response_type:'code',scope:'openid profile email',state,code_challenge_method:'S256',code_challenge:await digest(verifier)}));
   }
   if (url.pathname==='/auth/callback') {
     const [state,verifier,view,board,mode]=(get('flow')||'').split('.');
-    set('flow','',0);
+    set('flow','',0);set('dest','',0);
     if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
       return go('/?view=live&error=authorization');
     const token=await fetch(issuer+'/oauth/token',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({grant_type:'authorization_code',client_id:client,code_verifier:verifier,
+      body:new URLSearchParams({grant_type:'authorization_code',client_id:sources.re8ch.client,code_verifier:verifier,
         redirect_uri:callback,code:q.get('code')}).toString()});
     if (!token.ok) return go('/?view='+view+'&error=exchange');
     const {access_token,expires_in}=await token.json();
