@@ -1,3 +1,4 @@
+import {planStaticDelta, publishStaticDelta} from './static-delta.mjs';
 import COS from 'cos-nodejs-sdk-v5';
 import dotenv from 'dotenv';
 import { createHash } from 'node:crypto';
@@ -112,22 +113,9 @@ const localFiles = filesIn(buildDir).map((filePath) => {
 });
 
 const remoteFiles = await getBucket();
-const remoteHashes = new Map(remoteFiles.map((file) => [file.Key, String(file.ETag || '').replaceAll('"', '')]));
-const localKeys = new Set(localFiles.map((file) => file.key));
-const obsoleteKeys = remoteFiles.map((file) => file.Key).filter((key) => !localKeys.has(key));
-const filesToUpload = forceUpload ? localFiles : localFiles.filter((file) => remoteHashes.get(file.key) !== file.hash);
 
-console.log(`COS target: ${bucket} (${region})`);
-console.log(`Local files: ${localFiles.length}`);
-console.log(`Changed files: ${filesToUpload.length}`);
-console.log(`Obsolete files: ${obsoleteKeys.length}`);
-
-await deleteObjects(obsoleteKeys);
-
-for (let index = 0; index < filesToUpload.length; index += 8) {
-  const batch = filesToUpload.slice(index, index + 8);
-  await Promise.all(batch.map((file) => putObject(file.filePath, file.key, file.contentType)));
-  console.log(`Uploaded ${Math.min(index + batch.length, filesToUpload.length)}/${filesToUpload.length}`);
-}
-
+const plan = planStaticDelta(localFiles, remoteFiles, forceUpload);
+console.log('Local files:', localFiles.length);
+console.log('Changed files:', plan.phases.flat().length);
+await publishStaticDelta(plan, file => putObject(file.filePath, file.key, file.contentType), deleteObjects);
 console.log('COS upload complete.');
