@@ -24,6 +24,14 @@ async function verify(surface) {
     assert.match(old.headers.get('location'), /^\/[a-zA-Z-]+\/$/);
     const data = await check('https://srn.observer/?view=over', 200, 'text/html');
     assert.ok((await data.text()).includes('/terminal/app.js'));
+    // Sign-in goes to the BiziOps picker, and the picker's answer starts PKCE here.
+    const login = new URL((await check('https://srn.observer/auth/login?view=over', 303)).headers.get('location'));
+    assert.equal(login.origin + login.pathname, 'https://bzops.net/login/');
+    const script = await (await check('https://bzops.net/login/login.js', 200)).text();
+    assert.ok(script.includes(`'${login.searchParams.get('client')}', 'srn.observer'`));
+    const authorize = new URL((await check('https://srn.observer/auth/start?source=re8ch', 303)).headers.get('location'));
+    assert.equal(authorize.origin + authorize.pathname, 'https://db-rw.re8ch.com/auth/v1/oauth/authorize');
+    assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
     // The anonymous live view must be hashed: no IPv4 address anywhere.
     for (const host of ['srn.observer', 'observable.re8ch.com']) {
       const view = await check(`https://${host}/api/siren/views/triage?range=24h`, 200, 'application/json');
