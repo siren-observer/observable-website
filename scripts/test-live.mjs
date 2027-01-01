@@ -25,7 +25,9 @@ const flow=r.headers.get('set-cookie');
 assert.match(flow,/HttpOnly; SameSite=Lax/);
 const headers={Cookie:flow.split(';')[0]};
 assert.match((await req('/auth/callback?code=123&state=invalid',{headers})).headers.get('location'),/error/);
-assert.equal((await req('/auth/session')).status,401);
+assert.deepEqual(await (await req('/auth/session')).json(),{defaultSource:'biziops',user:null});
+// The navigator's own link opens the picker too, never a provider.
+assert.equal(new URL((await req('/auth/start?source=biziops&return_to=/en/')).headers.get('location')).origin,'https://bzops.net');
 assert.equal((await req('/auth/logout',{method:'POST',headers:{Origin:'https://other.test'}})).status,405);
 globalThis.fetch=async (url,opts)=>{
   assert.equal(opts.redirect,'manual');
@@ -35,7 +37,7 @@ globalThis.fetch=async (url,opts)=>{
     return Response.json({access_token:'opaque',expires_in:300});
   }
   assert.equal(opts.headers.Authorization,'Bearer opaque');
-  return Response.json({sub:'subject',email:'sample@example.test',email_verified:true});
+  return Response.json({sub:'upstream-id',email:'sample@example.test',email_verified:true});
 };
 const cb=await req('/auth/callback?code=test&state='+target.searchParams.get('state'),{headers});
 assert.equal(cb.headers.get('location'),'/?view=corr');
@@ -43,7 +45,10 @@ const session=cb.headers.getSetCookie().find(v=>v.startsWith('__Host-srn-session
 assert.match(session,/Secure; HttpOnly/);
 const who=await req('/auth/session',{headers:{Cookie:session.split(';')[0]}});
 assert.equal(who.status,200);
-assert.doesNotMatch(await who.text(),/opaque|subject/);
+const shown=await who.text();
+assert.doesNotMatch(shown,/opaque|upstream-id/);
+assert.equal(JSON.parse(shown).user.subject,JSON.parse(shown).id);
+assert.equal(JSON.parse(shown).user.name,'sample@example.test');
 const existing={headers:{Cookie:session.split(';')[0]}};
 const direct=await req('/auth/login?view=heat&board=abc&continue=https://other.test',existing);
 assert.equal(direct.headers.get('location'),'/?view=heat&board=abc');

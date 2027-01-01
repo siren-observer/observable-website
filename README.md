@@ -137,6 +137,8 @@ Sign-in on srn.observer starts at the BiziOps identity provider picker
 (`https://bzops.net/login/?client=siren-web`). The picker returns to
 `/auth/start?source=<id>`; `sources` in `src/_worker.js` lists the accepted
 providers. This site keeps its own PKCE state, callback and session.
+Opening a page never contacts `auth.re8ch.com`: the shared navigator gets
+`site-account` and `sign-on="popup"`, so its account link is this site's own sign-in.
 From the workspace root, verify all product declarations with:
 
 ```bash
