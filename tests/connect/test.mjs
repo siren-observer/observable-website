@@ -78,7 +78,7 @@ const spare = await listen(() => {}), dataPort = spare.address().port; await new
 const data = 'http://localhost:' + dataPort;
 const endpoint = spawn('python3', ['-B', process.env.SIREN_DATA_PY], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, SIREN_PORT: dataPort, SIREN_BIND: '127.0.0.1',
   SIREN_PROMETHEUS_URL: at(prometheus), SIREN_OIDC_ISSUER: issuer, SIREN_OIDC_CLIENT_ID: 'siren', SIREN_PUBLIC_URL: data, SIREN_ALLOWED_SUBJECTS: 'ada', SIREN_ALLOWED_SITES: at(site) } });
-await new Promise((r) => endpoint.stdout.once('data', r));
+await new Promise((ok, fail) => { endpoint.stdout.once('data', ok); endpoint.once('exit', (code) => fail(new Error('siren_data.py stopped with ' + code))); });
 
 // --- a data endpoint that wants the visitor's token for the real one
 const caught = [];
