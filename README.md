@@ -116,6 +116,9 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/observable/SVG/icon.svg
   `/4790e3784bdc45bf85e11ff304b3868f.txt`; run
   `npm run indexnow:submit` for global and `npm run indexnow:submit:china`
   for the China sitemap after deployment.
+- `npm run build` uses the plain navigator and footer in `src/shell.css` and loads
+  nothing from RE8CH to draw a page. `SITE_SHELL=re8ch`, set for the official
+  deployments, uses the shared ones instead.
 - `<re8ch-navigator>` and `<re8ch-footer>` receive the same locale and language
   options with `language-mode="available"`, so footer language follows the
   navigator.

@@ -4,7 +4,7 @@
 // and it comes back out through the stag's mouth. Without this script they are plain stacked sections.
 {
 const $ = (s) => document.querySelector(s);
-const root = document.documentElement, main = $('main'), nav = $('re8ch-navigator');
+const root = document.documentElement, main = $('main'), nav = $('re8ch-navigator,.site-nav');
 const pages = [$('.hero'), $('.organism'), $('.end')], ids = ['', 'moments', 'privacy'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // the shared header may leave a gap below itself, so measure where the page really starts
