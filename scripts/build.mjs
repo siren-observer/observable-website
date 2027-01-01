@@ -19,6 +19,9 @@ const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${
 // The official site shares its navigator, footer and contact card with the other RE8CH products.
 // Any other build uses the plain ones below and loads nothing from RE8CH to draw a page.
 const sharedShell = process.env.SITE_SHELL === 're8ch';
+// The account link is this site's own sign-in. Without these two attributes the shared navigator
+// sends a first visit to auth.re8ch.com to look for a session. The China site has no sign-in service.
+const ownAccount = isChina ? '' : ' site-account="/?view=over" sign-on="popup"';
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20270101-connect-1';
@@ -231,7 +234,7 @@ ${sharedShell ? `    <link rel="stylesheet" href="${sharedShellAsset('navigator'
   <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
 ` : `    ${shellHead()}\n`}</head>
   <body class="stage" data-product="${product.id}">
-    ${sharedShell ? `<re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>` : plainNavigator(locale, true)}
+    ${sharedShell ? `<re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'${ownAccount}></re8ch-navigator>` : plainNavigator(locale, true)}
     <main>
       <header class="hero">
         <div class="intro"><h1>${lines(t.h1)}</h1><a class="cta" href="/${locale}/pricing/">${plansFor(locale).title}</a></div>
@@ -290,7 +293,7 @@ for (const [source, target] of [['terminal/index.html', 'live.html'], ['boards.h
     .replaceAll('__SITE__', isChina ? 'https://srn.observer' : '')
     .replace('<!--icons-->', faviconLinks())
     .replace('<!--shell-->', shellHead())
-    .replace('<!--navigator-->', sharedShell ? `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>` : plainNavigator('zh-CN', false))
+    .replace('<!--navigator-->', sharedShell ? `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'${ownAccount}></re8ch-navigator>` : plainNavigator('zh-CN', false))
     .replace('<!--footer-->', sharedShell ? `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>` : plainFooter));
 }
 // The data page again, read from the visitor's own endpoint. No shared navigator or footer:

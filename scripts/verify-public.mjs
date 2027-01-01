@@ -19,6 +19,8 @@ async function verify(surface) {
       const page = await check(`https://srn.observer/${locale}/`, 200, 'text/html');
       const html = await page.text();
       assert.ok(html.includes('/terminal/live.js'));
+      // Opening the page must not send the visitor to auth.re8ch.com.
+      assert.match(html, /<re8ch-navigator [^>]*site-account="[^"]+" sign-on="popup"/);
     }
     const old = await check('https://srn.observer/?view=live', 302);
     assert.match(old.headers.get('location'), /^\/[a-zA-Z-]+\/$/);
@@ -29,6 +31,9 @@ async function verify(surface) {
     assert.equal(login.origin + login.pathname, 'https://bzops.net/login/');
     const script = await (await check('https://bzops.net/login/login.js', 200)).text();
     assert.ok(script.includes(`'${login.searchParams.get('client')}', 'srn.observer'`));
+    const session = await (await check('https://srn.observer/auth/session', 200, 'application/json')).json();
+    const nav = await check(`https://srn.observer/auth/start?source=${session.defaultSource}`, 303);
+    assert.equal(new URL(nav.headers.get('location')).origin, 'https://bzops.net');
     const authorize = new URL((await check('https://srn.observer/auth/start?source=re8ch', 303)).headers.get('location'));
     assert.equal(authorize.origin + authorize.pathname, 'https://db-rw.re8ch.com/auth/v1/oauth/authorize');
     assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');

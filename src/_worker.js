@@ -8,6 +8,8 @@ const pickerClient='siren-web';
 // Providers registered for this site. The session cookie does not name its provider,
 // and ops-lens accepts RE8CH tokens only: a second entry has to settle both first.
 const sources={re8ch:{issuer:'https://db-rw.re8ch.com/auth/v1',client:'c48dfaa0-de0e-45c2-b213-1d60776874ef'}};
+// Not a provider itself: it opens the picker, so no provider is chosen for the visitor.
+const defaultSource='biziops';
 const {issuer}=sources.re8ch;
 const callback=site+'/auth/callback';
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
@@ -68,7 +70,8 @@ async function auth(request,url) {
   }
   if (request.method!=='GET') return new Response(null,{status:405,headers});
   const q=url.searchParams;
-  if (url.pathname==='/auth/login') {
+  // The shared navigator signs in with the default source that /auth/session names.
+  if (url.pathname==='/auth/login' || (url.pathname==='/auth/start' && q.get('source')===defaultSource)) {
     const view=views.includes(q.get('view'))?q.get('view'):'live';
     const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
     const mode=q.get('continue')==='bridge'?'bridge':'site';
@@ -104,7 +107,7 @@ async function auth(request,url) {
   }
   if (url.pathname==='/auth/session') {
     const user=await profile(get('session'));
-    return Response.json(user||{},{status:user?200:401,headers});
+    return Response.json({...user,defaultSource,user:user&&{subject:user.id,name:user.name,email:user.email}},{headers});
   }
   return new Response(null,{status:404,headers});
 }
