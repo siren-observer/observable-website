@@ -2,31 +2,22 @@ import assert from 'node:assert/strict';
 import worker from '../src/_worker.js';
 const base='https://srn.observer';
 const req=(path,opt)=>worker.fetch(new Request(base+path,opt),{});
-// Signing in starts at the BiziOps picker, which returns to /auth/start with a source.
 const cookieOf=(res,key)=>res.headers.getSetCookie().find(v=>v.startsWith('__Host-srn-'+key+'=')).split(';')[0];
-const chosen=async(path,opt={})=>{
-  const asked=await req(path,opt);
-  const to=new URL(asked.headers.get('location'));
-  assert.equal(to.origin+to.pathname,'https://bzops.net/login/');
-  assert.equal(to.searchParams.get('client'),'siren-web');
-  return req('/auth/start?source=re8ch&return_to=/',{headers:{Cookie:cookieOf(asked,'dest')}});
-};
-const asked=await req('/auth/login?view=corr',{headers:{'Accept-Language':'zh-CN'}});
-assert.equal(new URL(asked.headers.get('location')).searchParams.get('lang'),'zh-CN');
-for(const bad of ['','?source=other','?source=__proto__','?source=constructor']){
+for(const bad of ['','?source=re8ch','?source=other','?source=__proto__']){
   const refused=await req('/auth/start'+bad);
   assert.equal(refused.status,400);assert.equal(refused.headers.get('location'),null);
 }
-const r=await chosen('/auth/login?view=corr');
+const r=await req('/auth/login?view=corr');
 const target=new URL(r.headers.get('location'));
-assert.equal(target.origin,'https://db-rw.re8ch.com');
-assert.equal(target.searchParams.get('redirect_uri'),base+'/auth/callback');
+assert.equal(target.origin+target.pathname,'https://bzops.net/oauth/authorize');
+assert.equal(target.searchParams.get('client_id'),'siren-web');
+assert.equal(target.searchParams.get('redirect_uri'),base+'/auth/callback/biziops');
 const flow=r.headers.get('set-cookie');
 assert.match(flow,/HttpOnly; SameSite=Lax/);
 const headers={Cookie:flow.split(';')[0]};
-assert.match((await req('/auth/callback?code=123&state=invalid',{headers})).headers.get('location'),/error/);
+assert.match((await req('/auth/callback/biziops?code=123&state=invalid',{headers})).headers.get('location'),/error/);
 assert.deepEqual(await (await req('/auth/session')).json(),{defaultSource:'biziops',user:null});
-// The navigator's own link opens the picker too, never a provider.
+// The navigator's own link goes to bzops.net too, never to a provider.
 assert.equal(new URL((await req('/auth/start?source=biziops&return_to=/en/')).headers.get('location')).origin,'https://bzops.net');
 assert.equal((await req('/auth/logout',{method:'POST',headers:{Origin:'https://other.test'}})).status,405);
 globalThis.fetch=async (url,opts)=>{
@@ -37,11 +28,11 @@ globalThis.fetch=async (url,opts)=>{
     return Response.json({access_token:'opaque',expires_in:300});
   }
   assert.equal(opts.headers.Authorization,'Bearer opaque');
-  return Response.json({sub:'upstream-id',email:'sample@example.test',email_verified:true});
+  return Response.json({sub:'upstream-id',idp_iss:'https://idp.test',email:'sample@example.test',email_verified:true});
 };
-const cb=await req('/auth/callback?code=test&state='+target.searchParams.get('state'),{headers});
+const cb=await req('/auth/callback/biziops?code=test&state='+target.searchParams.get('state'),{headers});
 assert.equal(cb.headers.get('location'),'/?view=corr');
-const session=cb.headers.getSetCookie().find(v=>v.startsWith('__Host-srn-session'));
+const session=cb.headers.getSetCookie().find(v=>v.startsWith('__Host-srn-bz='));
 assert.match(session,/Secure; HttpOnly/);
 const who=await req('/auth/session',{headers:{Cookie:session.split(';')[0]}});
 assert.equal(who.status,200);
@@ -55,18 +46,15 @@ assert.equal(direct.headers.get('location'),'/?view=heat&board=abc');
 assert.equal(direct.headers.get('set-cookie'),null);
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 assert.equal((await req('/auth/login?continue=bridge',existing)).headers.get('location'),bridge);
-const start=await chosen('/auth/login?continue=bridge');
+const start=await req('/auth/login?continue=bridge');
 const state=new URL(start.headers.get('location')).searchParams.get('state');
 const authFetch=globalThis.fetch;
 globalThis.fetch=(url,opts)=>url.endsWith('/token')?Response.json({access_token:'opaque',expires_in:300}):authFetch(url,opts);
-const bridged=await req('/auth/callback?code=test&state='+state,{headers:{Cookie:start.headers.get('set-cookie').split(';')[0]}});
+const bridged=await req('/auth/callback/biziops?code=test&state='+state,{headers:{Cookie:start.headers.get('set-cookie').split(';')[0]}});
 assert.equal(bridged.headers.get('location'),bridge);
-assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-session')));
-// A tampered or missing destination falls back to the live view.
-for(const Cookie of ['','__Host-srn-dest=//evil.test..site']){
-  const plain=await req('/auth/start?source=re8ch',{headers:{Cookie}});
-  assert.equal(cookieOf(plain,'flow').split('.')[2],'live');
-}
+assert.ok(bridged.headers.getSetCookie().some(v=>v.startsWith('__Host-srn-bz=')));
+// A session from before the move to bzops.net is not sent anywhere.
+assert.equal((await (await req('/auth/session',{headers:{Cookie:'__Host-srn-session=old'}})).json()).user,null);
 // Siren views proxy: anonymous requests go without credentials and may be
 // cached; signed-in requests carry the session and are never shared.
 {
@@ -83,7 +71,7 @@ for(const Cookie of ['','__Host-srn-dest=//evil.test..site']){
   assert.match(anon.headers.get('cache-control'),/public/);
   assert.equal(seen[0][0],'https://siren.service.re8ch.com/v1/views/triage?range=24h');
   assert.equal(seen[0][1].headers.Authorization,undefined);
-  const mine=await req('/api/siren/views/nodes?range=6h',{headers:{Cookie:'__Host-srn-session=opaque'}});
+  const mine=await req('/api/siren/views/nodes?range=6h',{headers:{Cookie:'__Host-srn-bz=opaque'}});
   assert.equal(mine.headers.get('x-siren-mode'),'private');
   assert.match(mine.headers.get('cache-control'),/private, no-store/);
   assert.equal(seen[1][1].headers.Authorization,'Bearer opaque');

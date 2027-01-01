@@ -1,17 +1,12 @@
 const site='https://srn.observer';
 // The alias answers the same data; its pages and sign-in move to the main site.
 const alias='https://observable.re8ch.com';
-// BiziOps asks which identity provider to use, then sends the browser to
-// /auth/start?source=<id>. This site keeps its own PKCE state, callback and session.
-const picker='https://bzops.net/login/';
-const pickerClient='siren-web';
-// Providers registered for this site. The session cookie does not name its provider,
-// and ops-lens accepts RE8CH tokens only: a second entry has to settle both first.
-const sources={re8ch:{issuer:'https://db-rw.re8ch.com/auth/v1',client:'c48dfaa0-de0e-45c2-b213-1d60776874ef'}};
-// Not a provider itself: it opens the picker, so no provider is chosen for the visitor.
-const defaultSource='biziops';
-const {issuer}=sources.re8ch;
-const callback=site+'/auth/callback';
+// bzops.net signs people in and lets them choose their identity provider there.
+// This site keeps its own PKCE state, callback and session.
+const issuer='https://bzops.net';
+const client='siren-web';
+const source='biziops';
+const callback=site+'/auth/callback/'+source;
 const bridge='https://grafana.service.re8ch.com/grafana/public/siren/index.html?view=live-v1';
 const destination=(view,board,mode)=>mode==='bridge'?bridge:'/?view='+view+(board?'&board='+encodeURIComponent(board):'');
 // The second line is the previous pages; the data page maps them to a view.
@@ -31,7 +26,7 @@ async function sirenView(request,url){
   const range=url.searchParams.get('range')||'6h';
   if(request.method!=='GET'||!sirenViews.includes(view)||!sirenRanges.includes(range))
     return Response.json({error:'unknown view'},{status:400,headers:secure});
-  const token=request.headers.get('Cookie')?.split(/;\s*/).find(v=>v.startsWith('__Host-srn-session='))?.split('=')[1];
+  const token=request.headers.get('Cookie')?.split(/;\s*/).find(v=>v.startsWith('__Host-srn-bz='))?.split('=')[1];
   const target=sirenApi+'/v1/views/'+view+'?range='+range;
   let upstream;
   try{
@@ -57,8 +52,9 @@ async function profile(token) {
   const res=await fetch(issuer+'/oauth/userinfo',{headers:{Authorization:'Bearer '+token,'Cache-Control':'no-store'},redirect:'manual'});
   if (!res.ok) return null;
   const u=await res.json();
-  if (!u.sub || !u.email || u.email_verified===false) return null;
-  return {id:await digest('siren:'+issuer+':'+u.sub),email:u.email,name:u.name||u.email};
+  // idp_iss says whose subject this is. The id is built from it, so it stays the one people had before.
+  if (!u.sub || !u.idp_iss) return null;
+  return {id:await digest('siren:'+u.idp_iss+':'+u.sub),email:u.email,name:u.name||u.email||'Account'};
 }
 async function auth(request,url) {
   const headers=new Headers(secure);
@@ -66,48 +62,39 @@ async function auth(request,url) {
   const set=(key,value,ttl)=>headers.append('Set-Cookie',cookie(key,value,ttl));
   const go=to=>{headers.set('Location',to);return new Response(null,{status:303,headers});};
   if (url.pathname==='/auth/logout' && request.method==='POST' && request.headers.get('Origin')===site) {
-    set('session','',0);set('flow','',0);set('dest','',0);return new Response(null,{status:204,headers});
+    set('bz','',0);set('flow','',0);return new Response(null,{status:204,headers});
   }
   if (request.method!=='GET') return new Response(null,{status:405,headers});
   const q=url.searchParams;
-  // The shared navigator signs in with the default source that /auth/session names.
-  if (url.pathname==='/auth/login' || (url.pathname==='/auth/start' && q.get('source')===defaultSource)) {
+  // The shared navigator opens /auth/start with the source that /auth/session names.
+  if (url.pathname==='/auth/login' || url.pathname==='/auth/start') {
+    if(url.pathname==='/auth/start' && q.get('source')!==source)return Response.json({error:'unknown_source'},{status:400,headers});
     const view=views.includes(q.get('view'))?q.get('view'):'live';
     const board=/^[-_a-zA-Z0-9]{1,80}$/.test(q.get('board')||'')?q.get('board'):'';
     const mode=q.get('continue')==='bridge'?'bridge':'site';
-    if(await profile(get('session')))return go(destination(view,board,mode));
-    // The picker carries no destination, so it waits here until the browser is back.
-    set('dest',[view,board,mode].join('.'),600);
-    const lang=/^zh/i.test(request.headers.get('Accept-Language')||'')?'zh-CN':'en';
-    return go(picker+'?'+new URLSearchParams({client:pickerClient,lang}));
-  }
-  if (url.pathname==='/auth/start') {
-    const id=q.get('source')||'';
-    if(!Object.hasOwn(sources,id))return Response.json({error:'unknown_source'},{status:400,headers});
-    const source=sources[id],verifier=random(),state=random();
-    const kept=(get('dest')||'').split('.');
-    const [view,board,mode]=views.includes(kept[0])?kept:['live','','site'];
+    if(await profile(get('bz')))return go(destination(view,board,mode));
+    const verifier=random(),state=random();
     set('flow',[state,verifier,view,board,mode].join('.'),600);
-    return go(source.issuer+'/oauth/authorize?'+new URLSearchParams({client_id:source.client,redirect_uri:callback,
+    return go(issuer+'/oauth/authorize?'+new URLSearchParams({client_id:client,redirect_uri:callback,
       response_type:'code',scope:'openid profile email',state,code_challenge_method:'S256',code_challenge:await digest(verifier)}));
   }
-  if (url.pathname==='/auth/callback') {
+  if (url.pathname==='/auth/callback/'+source) {
     const [state,verifier,view,board,mode]=(get('flow')||'').split('.');
-    set('flow','',0);set('dest','',0);
+    set('flow','',0);
     if (!state || !verifier || state!==q.get('state') || !views.includes(view) || !q.get('code'))
       return go('/?view=live&error=authorization');
     const token=await fetch(issuer+'/oauth/token',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({grant_type:'authorization_code',client_id:sources.re8ch.client,code_verifier:verifier,
+      body:new URLSearchParams({grant_type:'authorization_code',client_id:client,code_verifier:verifier,
         redirect_uri:callback,code:q.get('code')}).toString()});
     if (!token.ok) return go('/?view='+view+'&error=exchange');
     const {access_token,expires_in}=await token.json();
     if (!await profile(access_token)) return go('/?view='+view+'&error=profile');
-    set('session',access_token,Math.min(3600,Number(expires_in)||900));
+    set('bz',access_token,Math.min(3600,Number(expires_in)||900));
     return go(destination(view,board,mode));
   }
   if (url.pathname==='/auth/session') {
-    const user=await profile(get('session'));
-    return Response.json({...user,defaultSource,user:user&&{subject:user.id,name:user.name,email:user.email}},{headers});
+    const user=await profile(get('bz'));
+    return Response.json({...user,defaultSource:source,user:user&&{subject:user.id,name:user.name,email:user.email}},{headers});
   }
   return new Response(null,{status:404,headers});
 }

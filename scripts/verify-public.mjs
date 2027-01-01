@@ -26,17 +26,20 @@ async function verify(surface) {
     assert.match(old.headers.get('location'), /^\/[a-zA-Z-]+\/$/);
     const data = await check('https://srn.observer/?view=over', 200, 'text/html');
     assert.ok((await data.text()).includes('/terminal/app.js'));
-    // Sign-in goes to the BiziOps picker, and the picker's answer starts PKCE here.
-    const login = new URL((await check('https://srn.observer/auth/login?view=over', 303)).headers.get('location'));
-    assert.equal(login.origin + login.pathname, 'https://bzops.net/login/');
-    const script = await (await check('https://bzops.net/login/login.js', 200)).text();
-    assert.ok(script.includes(`'${login.searchParams.get('client')}', 'srn.observer'`));
+    // Sign-in goes to bzops.net, from this site's own links and from the shared navigator.
     const session = await (await check('https://srn.observer/auth/session', 200, 'application/json')).json();
-    const nav = await check(`https://srn.observer/auth/start?source=${session.defaultSource}`, 303);
-    assert.equal(new URL(nav.headers.get('location')).origin, 'https://bzops.net');
-    const authorize = new URL((await check('https://srn.observer/auth/start?source=re8ch', 303)).headers.get('location'));
-    assert.equal(authorize.origin + authorize.pathname, 'https://db-rw.re8ch.com/auth/v1/oauth/authorize');
-    assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
+    for (const path of ['login?view=over', `start?source=${session.defaultSource}`]) {
+      const authorize = new URL((await check(`https://srn.observer/auth/${path}`, 303)).headers.get('location'));
+      assert.equal(authorize.origin + authorize.pathname, 'https://bzops.net/oauth/authorize');
+      assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
+      // bzops.net knows this site and its callback: it asks the visitor to choose, and does not pick for them.
+      const asked = await check(authorize, 303);
+      const page = await fetch(new URL(asked.headers.get('location'), authorize), {
+        headers: { Cookie: asked.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') }, signal: AbortSignal.timeout(15000) });
+      assert.equal(page.status, 200);
+      const html = await page.text();
+      assert.ok(html.includes('value="auto"') && !/ checked/.test(html));
+    }
     // The anonymous live view must be hashed: no IPv4 address anywhere.
     for (const host of ['srn.observer', 'observable.re8ch.com']) {
       const view = await check(`https://${host}/api/siren/views/triage?range=24h`, 200, 'application/json');

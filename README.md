@@ -133,10 +133,9 @@ https://zh-brand-assets.re8ch.com/PRODUCTS/observable/SVG/icon.svg
 database, Harbor project, Observable space, K3S namespace, and product-local
 account store. Email and phone login stay on the shared RE8CH auth backend.
 
-Sign-in on srn.observer starts at the BiziOps identity provider picker
-(`https://bzops.net/login/?client=siren-web`). The picker returns to
-`/auth/start?source=<id>`; `sources` in `src/_worker.js` lists the accepted
-providers. This site keeps its own PKCE state, callback and session.
+srn.observer signs people in at `https://bzops.net` (client `siren-web`, code with
+PKCE, callback `/auth/callback/biziops`). People choose their identity provider there.
+This site keeps its own PKCE state and session, and knows no other issuer.
 Opening a page never contacts `auth.re8ch.com`: the shared navigator gets
 `site-account` and `sign-on="popup"`, so its account link is this site's own sign-in.
 From the workspace root, verify all product declarations with:
