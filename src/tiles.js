@@ -11,7 +11,7 @@ if (c) start();
 function start() {
 const { t, recording } = JSON.parse(root.querySelector('[data-tiles-data]').textContent), say = root.querySelector('[data-tiles-say]'), source = root.querySelector('[data-tiles-source]');
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-const TILES = penrose(6), clamp = (v) => Math.max(0, Math.min(1, v)), mix = (a, b, u) => a + (b - a) * u;
+const TILES = penrose(6), mix = (a, b, u) => a + (b - a) * u;
 const OPEN = [[214, 150, 66], [232, 184, 104], [190, 122, 52], [226, 164, 92]], SHUT = [122, 24, 28], OUT = [44, 36, 34], WAIT = [255, 106, 94], POLL = 30000;
 let data = null, live = false, at = 0, shown = -1, map = null, flights = [], knocks = [], owed = 0, W = 0, H = 0, ox = 0, oy = 0, R = 1, time = 0, inView = false, raf = 0, last = 0;
 const ink = new Map(); // colour of each patch, eased

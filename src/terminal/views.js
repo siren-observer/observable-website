@@ -55,7 +55,6 @@ function run(){let r=pool(X.kind);const q=X.q.replace('#','').trim();if(q)r=r.fi
 const tally=p=>{const s={...X};Object.assign(X,{kind:p[1],m:p[2],fs:p[3],q:''});const n=run().length;Object.assign(X,s);return n};
 // ---- colour
 const DIV=['#0b6fd0','#164f8c','#1d3553','#3b2a30','#6e232b','#a01c25','#d81f2a'],SEQ=['#263244','#24466d','#225a96','#2169b8','#2b7cd8'];
-let bins;
 function scale(k,rows){const s=F[k]?.s||'seq';if(s!=='seq'){const b=s==='z'?[-5,-3,-1,1,3,5]:[-50,-20,-5,5,20,50];return{b,c:DIV,l:['≤ '+b[0],...b.slice(1,3).map((v,i)=>b[i]+' ~ '+v),b[2]+' ~ '+b[3],...b.slice(4).map((v,i)=>b[i+3]+' ~ '+v),'≥ '+b[5]]}}
  const v=[...new Set(rows.map(o=>get(o,k)).filter(x=>x!=null))].sort((a,b)=>a-b),pct=['node_cpu'].includes(k==='m'?X.m:k)||k==='pos';let b=pct?[20,40,60,80]:v.length<6?v.slice(1):[.2,.4,.6,.8].map(q=>v[Math.floor(q*(v.length-1))]);b=[...new Set(b)].slice(0,4);
  return{b,c:SEQ.slice(0,b.length+1),l:['< '+Z.f(b[0]),...b.slice(1).map((x,i)=>Z.f(b[i])+' ~ '+Z.f(x)),'≥ '+Z.f(b.at(-1))]}}
@@ -65,7 +64,7 @@ function squar(items,x,y,w,h){const out=[],S=items.reduce((a,b)=>a+b.v,0);if(!S|
  while(l.length){const s=Math.min(w,h);let row=[],best=1e9,sum=0;while(l.length){const n=l[0],t=sum+n.a,mx=Math.max(...row.map(r=>r.a),n.a),mn=Math.min(...row.map(r=>r.a),n.a),q=Math.max(s*s*mx/(t*t),t*t/(s*s*mn));if(q>best)break;best=q;row.push(l.shift());sum=t}
   const d=sum/s;let p=0;for(const r of row){const e=r.a/d;out.push(w>=h?{...r,x,y:y+p,w:d,h:e}:{...r,x:x+p,y,w:e,h:d});p+=e}if(w>=h){x+=d;w-=d}else{y+=d;h-=d}}return out}
 const gk=o=>X.group==='state'?state(o,X.i):X.group==='parent'?o.parent:0, gt=k=>X.group==='state'?ST[k]:X.group==='parent'?(k==='undefined'?'未知空间':Z.nm(k)):'';
-function tree(box,rows,small){const W=box.clientWidth,H=box.clientHeight,sc=bins=scale(X.color,rows);let miss=0;
+function tree(box,rows,small){const W=box.clientWidth,H=box.clientHeight,sc=scale(X.color,rows);let miss=0;
  let it=rows.map(o=>({o,v:X.size==='mono'?1:Math.max(0,get(o,X.size)||0)})).filter(i=>i.v>0||(miss++,0)).filter(i=>small||!X.off.has(bin(sc,get(i.o,X.color))));
  const G={};for(const i of it)(G[small?0:gk(i.o)]||=[]).push(i);let ks=Object.keys(G);if(X.zoom!=null&&!small){if(G[X.zoom])ks=[X.zoom];else X.zoom=null}
  const grouped=!small&&X.group!=='none';let h='';
