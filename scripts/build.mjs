@@ -16,6 +16,9 @@ const outputDir = join(root, isChina ? 'dist-cn' : 'dist');
 const brandAssetsBaseUrl = (process.env.BRAND_ASSETS_BASE_URL || 'https://brand-assets.re8ch.com').replace(/\/+$/, '');
 const sharedShellRelease = { navigator: '20261231-cf27760', footer: '20261225-0de5be3' };
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease[component]}/${filename}`;
+// The official site shares its navigator, footer and contact card with the other RE8CH products.
+// Any other build uses the plain ones below and loads nothing from RE8CH to draw a page.
+const sharedShell = process.env.SITE_SHELL === 're8ch';
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
 const assetVersion = '20270101-connect-1';
@@ -71,6 +74,22 @@ function faviconLinks() {
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">`;
 }
+
+function shellHead() {
+  if (!sharedShell) return `<link rel="stylesheet" href="/shell.css?v=${assetVersion}">`;
+  return ['navigator', 'footer'].map((name) =>
+    `<link rel="stylesheet" href="${sharedShellAsset(name, `re8ch-${name}.css`)}"><script defer src="${sharedShellAsset(name, `re8ch-${name}.js`)}"></script>`).join('');
+}
+
+function plainNavigator(locale, withLanguages) {
+  const links = pageLinks(locale).map(({ label, href }) => `<a href="${href}">${htmlEscape(label)}</a>`).join('');
+  const current = languages.find(([code]) => code === locale)[1];
+  const choose = withLanguages ? `<details class="langs"><summary>${current}</summary><div>${languages.map(([code, label]) =>
+    `<a href="/${code}/" lang="${code}"${code === locale ? ' aria-current="true"' : ''}>${label}</a>`).join('')}</div></details>` : '';
+  return `<div class="site-nav"><a class="brand" href="/${locale}/"><img src="/brand-icon.png" alt="" width="24" height="24">${htmlEscape(product.name)}</a><nav>${links}</nav>${choose}</div>`;
+}
+
+const plainFooter = `<div class="site-foot"><a href="https://github.com/siren-observer" rel="noopener">${htmlEscape(product.name)} · GitHub</a></div>`;
 
 function localeUrl(locale, path = '') {
   return `${siteUrl}/${locale}/${path}`.replace(/\/+$/, '/');
@@ -206,13 +225,13 @@ function renderPage(locale) {
     ${faviconLinks()}
     <link rel="stylesheet" href="/theme.css?v=${assetVersion}">
     <link rel="stylesheet" href="/home.css?v=${assetVersion}">
-    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
+${sharedShell ? `    <link rel="stylesheet" href="${sharedShellAsset('navigator', 're8ch-navigator.css')}">
     <link rel="stylesheet" href="${sharedShellAsset('footer', 're8ch-footer.css')}">
     ${sharedAssetLoader()}
   <script defer src="https://brand-assets.re8ch.com/dist/contact/v1/card.js?v=journey-20261223"></script>
-</head>
+` : `    ${shellHead()}\n`}</head>
   <body class="stage" data-product="${product.id}">
-    <re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>
+    ${sharedShell ? `<re8ch-navigator theme="dark" product="${product.id}" locale="${locale}" home-href="/${locale}/" links='${jsonAttr(pageLinks(locale))}' language-options='${jsonAttr(languageOptions())}' language-mode="available" extra-actions='[]'></re8ch-navigator>` : plainNavigator(locale, true)}
     <main>
       <header class="hero">
         <div class="intro"><h1>${lines(t.h1)}</h1><a class="cta" href="/${locale}/pricing/">${plansFor(locale).title}</a></div>
@@ -228,7 +247,7 @@ function renderPage(locale) {
         ${feedback(locale, contact)}</div>
       </section>
     </main>
-    <re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>
+    ${sharedShell ? `<re8ch-footer active-product="${product.id}" locale="${locale}" language-options='${jsonAttr(languageOptions())}' language-mode="available" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>` : plainFooter}
     <script src="/client.js?v=${assetVersion}-journey-v2" defer></script>
     <script type="application/json" id="live-copy">${liveCopy(locale)}</script>
     ${['terminal/legend.js', 'terminal/live.js', 'nerve.js', 'tiles.js', 'home.js'].map((f) => `<script ${['terminal/live.js', 'nerve.js', 'tiles.js'].includes(f) ? 'type="module"' : 'defer'} src="/${f}?v=${assetVersion}"></script>`).join('\n    ')}
@@ -256,7 +275,7 @@ function renderSitemap() {
 
 rmSync(outputDir, { recursive: true, force: true });
 mkdirSync(outputDir, { recursive: true });
-for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', 'plans.css', 'home.css', 'home.js', 'nerve.js', 'moments.mjs', 'lanes.mjs', 'tiles.js', 'tiling.mjs', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
+for (const file of ['stream.mjs', 'siren-data.mjs', 'siren-verify.js', 'boards.css', 'boards.mjs', 'native-view.html', 'native-view.js', 'theme.css', ...(sharedShell ? [] : ['shell.css']), 'plans.css', 'home.css', 'home.js', 'nerve.js', 'moments.mjs', 'lanes.mjs', 'tiles.js', 'tiling.mjs', 'client.js', '_worker.js', '_headers', 'brand-icon.png', 'favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png']) {
   const source = join(sourceDir, file);
   if (existsSync(source)) copyFileSync(source, join(outputDir, file));
 }
@@ -270,10 +289,9 @@ for (const [source, target] of [['terminal/index.html', 'live.html'], ['boards.h
     .replaceAll('__V__', assetVersion)
     .replaceAll('__SITE__', isChina ? 'https://srn.observer' : '')
     .replace('<!--icons-->', faviconLinks())
-    .replace('<!--shell-->', ['navigator','footer'].map(name =>
-      `<link rel="stylesheet" href="${sharedShellAsset(name,'re8ch-'+name+'.css')}"><script defer src="${sharedShellAsset(name,'re8ch-'+name+'.js')}"></script>`).join(''))
-    .replace('<!--navigator-->', `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>`)
-    .replace('<!--footer-->', `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>`));
+    .replace('<!--shell-->', shellHead())
+    .replace('<!--navigator-->', sharedShell ? `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>` : plainNavigator('zh-CN', false))
+    .replace('<!--footer-->', sharedShell ? `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>` : plainFooter));
 }
 // The data page again, read from the visitor's own endpoint. No shared navigator or footer:
 // this page holds a credential, so it runs only files from this repository and its packages.
