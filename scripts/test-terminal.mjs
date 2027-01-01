@@ -22,7 +22,7 @@ const week = {
   alerts: doc(HOUR, 169, [
     ['alerts', { alertname: 'DiskFull', severity: 'critical' }, (i) => ((i >= 10 && i <= 15 && i !== 13) || i >= 160 ? 2 : null)],
     ['alerts', { alertname: 'DeadWatchdog', severity: 'info' }, () => 1],
-  ]),
+  ], { own: true }),
 };
 const day = { signals: doc(300, 289, [['api_rps', {}, () => 200]]), nodes: doc(300, 289, []), workloads: doc(300, 289, []) };
 const D = buildModel(week, day, null);
@@ -44,6 +44,10 @@ assert.deepEqual(D.events.filter((e) => e.type === 'node').map((e) => e.title), 
 const shift = D.events.find((e) => e.type === 'shift' && e.title === 'api_rps');
 assert.ok(shift && Math.abs((shift.t - D.t0) / HOUR - 84) <= 1, 'the level shift is found where it happened');
 assert.ok(D.events.every((e, i) => e.id === i && (!i || D.events[i - 1].t <= e.t)));
+
+// The same rule on our cluster is not in the paging list, so it is recorded and not counted.
+const ours = buildModel({ ...week, alerts: { ...week.alerts, own: false } }, day, null);
+assert.equal(ours.objects[0].series.alerts[168], 0);
 
 associate(D);
 assert.equal(D.fams[0].tested, 3);

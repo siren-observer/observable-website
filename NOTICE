@@ -1,0 +1,18 @@
+Siren website
+Copyright 2026-2027 The Siren authors
+
+Licensed under the Apache License, Version 2.0, except as listed here.
+
+Third-party files in this repository or its build output
+- exhibit/three.core.min.js, exhibit/three.module.min.js: three.js, MIT (exhibit/THREE-LICENSE)
+- src/terminal/qingke.woff2: subset of ZCOOL QingKe HuangYou, SIL Open Font License 1.1 (src/terminal/qingke-OFL.txt)
+- lightweight-charts (npm): Copyright TradingView, Inc. https://www.tradingview.com/, Apache-2.0
+- oauth4webapi (npm): MIT
+
+Not covered by the Apache License
+- The Siren, RE8CH and BiziOps names, logos and product artwork, including src/brand-icon.png, the
+  favicons and mobile/assets/. You may keep them in an unmodified copy. They do not license the
+  names for your own product (section 6 of the License).
+- The navigator, footer, contact card and brand files that the hosted site loads from
+  brand-assets.re8ch.com and re8ch.com. They are not part of this repository.
+  The standalone build (npm run build:standalone) does not use them.

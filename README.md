@@ -53,6 +53,33 @@ for t in terminal live live-bridge stream native-view lanes tiling moments; do n
 npm run verify:i18n
 ```
 
+## Your own identity provider, your own data
+
+`/connect/` (`src/connect/`) is a static page. A visitor enters the address of a data
+endpoint they run; the endpoint names its OpenID Connect provider; the browser signs in
+there (code flow, PKCE, public client) and reads the endpoint directly. This site's server
+sees neither the account nor the data, only the one-time code in the callback address, which
+is useless without the PKCE verifier kept in the tab. The ID token stays in page memory, and its nonce is
+derived from the data address, so another endpoint cannot replay it.
+
+The endpoint is `operations/self-hosted/` in
+[observability-gitops](https://github.com/siren-observer/observability-gitops/tree/main/operations/self-hosted).
+
+To host the page yourself, without any RE8CH or BiziOps host:
+
+```bash
+npm ci && npm run build:standalone   # static files in dist-standalone/
+```
+
+Serve it at the root of a domain and add that domain to `SIREN_ALLOWED_SITES`.
+`tests/connect/test.mjs` runs the page in Chromium against a real OpenID provider,
+the real endpoint and hostile variants of both.
+
+## License
+
+Apache-2.0, see `LICENSE`. `NOTICE` lists third-party files and the names and artwork
+that the license does not cover.
+
 ## Deployment
 
 ```bash

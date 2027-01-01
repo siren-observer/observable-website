@@ -18,7 +18,7 @@ const sharedShellRelease = { navigator: '20261231-cf27760', footer: '20261225-0d
 const sharedShellAsset = (component, filename) => `${brandAssetsBaseUrl}/dist/${component}/${sharedShellRelease[component]}/${filename}`;
 const siteUrl = (process.env.SITE_URL || (isChina ? 'https://cn.observable.re8ch.com' : 'https://srn.observer')).replace(/\/+$/, '');
 const rtlLocales = new Set(['ar', 'fa', 'ur', 'he']);
-const assetVersion = '20261228-impact-2';
+const assetVersion = '20270101-connect-1';
 const indexNowKey = '4790e3784bdc45bf85e11ff304b3868f';
 const analyticsConfig = {
   enabled: !isChina,
@@ -275,6 +275,17 @@ for (const [source, target] of [['terminal/index.html', 'live.html'], ['boards.h
     .replace('<!--navigator-->', `<re8ch-navigator product="${product.id}" theme="dark" locale="zh-CN" home-href="/zh-CN/" links='${jsonAttr(pageLinks('zh-CN'))}' extra-actions='[]'></re8ch-navigator>`)
     .replace('<!--footer-->', `<re8ch-footer active-product="${product.id}" locale="zh-CN" brand-logo="${brandAssetsBaseUrl}/SVG/logo.svg"></re8ch-footer>`));
 }
+// The data page again, read from the visitor's own endpoint. No shared navigator or footer:
+// this page holds a credential, so it runs only files from this repository and its packages.
+mkdirSync(join(outputDir, 'connect'));
+for (const file of ['connect.js', 'connect.css']) copyFileSync(join(sourceDir, 'connect', file), join(outputDir, 'connect', file));
+const termBody = readFileSync(join(sourceDir, 'terminal/index.html'), 'utf8').match(/<div id="term">[\s\S]*?<\/main><\/div>/)[0]
+  .replace('<div id="term">', '<div id="term" hidden>').replace(/href="\/zh-CN\/" data-boards="[^"]*"/, 'href="/"');
+writeFileSync(join(outputDir, 'connect/index.html'), readFileSync(join(sourceDir, 'connect/index.html'), 'utf8')
+  .replace('<!--terminal-->', () => termBody).replaceAll('__V__', assetVersion));
+const oauthPackage = join(root, 'node_modules/oauth4webapi');
+copyFileSync(join(oauthPackage, 'build/index.js'), join(outputDir, 'connect/oauth4webapi.js'));
+copyFileSync(join(oauthPackage, 'LICENSE.md'), join(outputDir, 'connect/oauth4webapi-license.txt'));
 const chartPackage = join(root, 'node_modules/lightweight-charts');
 copyFileSync(join(chartPackage,'dist/lightweight-charts.standalone.production.js'),join(outputDir,'lightweight-charts-5.3.js'));
 copyFileSync(join(chartPackage,'LICENSE'),join(outputDir,'lightweight-charts-license.txt'));
