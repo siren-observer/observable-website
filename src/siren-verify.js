@@ -28,7 +28,7 @@
   const acf = (x, L) => { const m = mean(x), n = x.length; let c0 = 0; for (const v of x) c0 += (v - m) ** 2; const out = [1]; for (let k = 1; k <= L; k++) { let c = 0; for (let i = 0; i + k < n; i++) c += (x[i] - m) * (x[i + k] - m); out.push(c0 ? c / c0 : 0); } return out; };
   const neff = (x, y) => { const n = x.length, L = Math.max(1, Math.floor(n / 4)), ax = acf(x, L), ay = acf(y, L); let s = 1; for (let k = 1; k <= L; k++) s += 2 * (1 - k / n) * ax[k] * ay[k]; return Math.min(n, Math.max(3, n / Math.max(s, 1e-9))); };
   const solve = (A, b) => { const n = b.length, M = A.map((r, i) => r.concat([b[i]])); for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; if (Math.abs(M[c][c]) < 1e-12) continue; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; } } return M.map((r, i) => Math.abs(r[i]) < 1e-12 ? 0 : r[n] / r[i]); };
-  const resid = (v, cols) => { const k = cols.length, AtA = cols.map(a => cols.map(b => a.reduce((s, x, i) => s + x * b[i], 0))), Atb = cols.map(a => a.reduce((s, x, i) => s + x * v[i], 0)); const w = solve(AtA, Atb); return v.map((x, i) => x - cols.reduce((s, c, j) => s + w[j] * c[i], 0)); };
+  const resid = (v, cols) => { const AtA = cols.map(a => cols.map(b => a.reduce((s, x, i) => s + x * b[i], 0))), Atb = cols.map(a => a.reduce((s, x, i) => s + x * v[i], 0)); const w = solve(AtA, Atb); return v.map((x, i) => x - cols.reduce((s, c, j) => s + w[j] * c[i], 0)); };
   // 先差分再去季节；周期够 4 个用相位中位数，否则 2 阶傅里叶 + 趋势回归
   const deseason = (v, P) => {
     const n = v.length; if (!P || P < 2 || n < 2 * P) return v;

@@ -26,7 +26,7 @@ const DAY=()=>Math.round(86400/D.step), cache=new Map(), memo=(k,g)=>{if(!cache.
 const roll=(k,a,w)=>memo('r'+k,()=>a.map((v,i)=>{if(i<w/2)return null;const b=a.slice(Math.max(0,i-w),i).filter(x=>x!=null);if(b.length<w/3)return null;const c=med(b),d=1.4826*med(b.map(x=>Math.abs(x-c)));return[c,d]}));
 const zAt=(k,a,w,i)=>{const r=roll(k,a,w)[i];return r&&r[1]>Math.abs(r[0])*1e-3&&a[i]!=null?(a[i]-r[0])/r[1]:null};
 const st=(o,m)=>memo('s'+o+m,()=>{const a=O[o].series[m],s=a.filter(v=>v!=null).sort((x,y)=>x-y);let i=a.length-1;while(i>0&&a[i]==null)i--;
- const last=a[i],prev=a[i-DAY()],z=zAt(o+m,a,DAY(),i);let zm=null,za=0;
+ const last=a[i],prev=a[i-DAY()],z=zAt(o+m,a,DAY(),i);
  return{last,stale:i<a.length-3,li:i,d:prev?(last-prev)/Math.abs(prev)*100:null,z,min:s[0],max:s.at(-1),med:med(s),p95:quant(s,.95),p5:quant(s,.05),n:s.length,sum24:a.slice(-DAY()).reduce((x,y)=>x+(y||0),0)}});
 // before/after change ranked against every other moment in the same series
 const effect=(o,m,t)=>{const a=O[o].series[m],w=3,k=Math.round((t-D.t0)/D.step);const g=i=>{if(i<w||i+w>a.length)return null;const b=med(a.slice(i-w,i)),c=med(a.slice(i,i+w));return b==null||c==null?null:[b,c]};
