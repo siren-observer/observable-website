@@ -12,6 +12,8 @@ const ENTITY = {
 // Names reach innerHTML and data attributes, so only name characters pass.
 const clean = (s) => String(s ?? '').replace(/[^\w.:\-/]/g, '');
 const label = (s) => (s.startsWith('h:') ? '#' + s.slice(2, 10) : s);
+// Our cluster ranks alerts by rule name. Somebody else's rules are ranked by the severity they carry.
+const ownSeverity = (s) => ({ critical: 'critical', high: 'high', page: 'critical', error: 'high', info: 'info', none: 'info' })[s.toLowerCase()] || 'warning';
 const quiet = (l) => !l.alertname || l.alertname.endsWith('Watchdog');
 
 export function buildModel(week, day, triage) {
@@ -61,7 +63,7 @@ export function buildModel(week, day, triage) {
   for (const s of week.alerts.series) {
     if (quiet(s.labels)) continue;
     const name = clean(s.labels.alertname);
-    const sev = displaySeverity({ alertname: name, severity: clean(s.labels.severity) });
+    const sev = week.alerts.own ? ownSeverity(clean(s.labels.severity)) : displaySeverity({ alertname: name, severity: clean(s.labels.severity) });
     const a = place(s.values, t0, step, n, 1);
     rules[name] = { sev };
     if (sev !== 'info') a.forEach((v, i) => { sum[i] += v || 0; });

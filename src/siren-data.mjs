@@ -53,12 +53,21 @@ export function subjectLabel(labels = {}, lang) {
   return s.startsWith('h:') ? kind + ' #' + s.slice(2, 10) : s;
 }
 
+// A visitor's own data endpoint, set by /connect/ after sign-in. It lives in memory only.
+let own = null;
+export function setSource(source) { own = source; }
+
 export async function fetchView(view, range = '6h', { signal } = {}) {
   if (!VIEWS.includes(view) || !RANGES.includes(range)) throw new Error('unknown view');
-  const res = await fetch(`/api/siren/views/${view}?range=${range}`, { cache: 'no-store', credentials: 'same-origin', signal });
+  const res = own
+    ? await fetch(`${own.origin}/v1/views/${view}?range=${range}`, { cache: 'no-store', credentials: 'omit', redirect: 'error', signal,
+      headers: { Accept: 'application/json', Authorization: 'Bearer ' + own.token, 'Siren-Binding': own.binding } })
+    : await fetch(`/api/siren/views/${view}?range=${range}`, { cache: 'no-store', credentials: 'same-origin', signal });
+  if (own && !res.ok) own.refused?.(res.status, await res.json().catch(() => ({})));
   if (!res.ok) throw new Error('view ' + view + ' ' + res.status);
   const doc = await res.json();
   doc.mode = res.headers.get('X-Siren-Mode') || (doc.evidenceClass === 'live-anonymized' ? 'public' : 'private');
+  doc.own = !!own;
   return doc;
 }
 

@@ -13,7 +13,8 @@
     "deploy": "npm run deploy:pages && npm run deploy:china",
     "verify:i18n": "node scripts/verify-i18n.mjs",
     "indexnow:submit": "SITE_URL=https://srn.observer node scripts/submit-indexnow.mjs",
-    "indexnow:submit:china": "SITE_URL=https://cn.observable.re8ch.com node scripts/submit-indexnow.mjs --sitemap-file=dist-cn/sitemap.xml"
+    "indexnow:submit:china": "SITE_URL=https://cn.observable.re8ch.com node scripts/submit-indexnow.mjs --sitemap-file=dist-cn/sitemap.xml",
+    "build:standalone": "npm run build && node scripts/build-standalone.mjs"
   },
   "devDependencies": {
     "cos-nodejs-sdk-v5": "^3.0.0",
@@ -21,6 +22,8 @@
     "wrangler": "^4.175.0"
   },
   "dependencies": {
-    "lightweight-charts": "5.3.0"
-  }
+    "lightweight-charts": "5.3.0",
+    "oauth4webapi": "3.8.9"
+  },
+  "license": "Apache-2.0"
 }

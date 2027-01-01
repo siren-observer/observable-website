@@ -143,15 +143,15 @@ function def(){const kinds=m=>Object.keys(Z.K).filter(k=>pool(k).some(o=>o.serie
 const LEGACY={corr:'multi',relay:'cal',desk:'chart'};
 const route=()=>{const v=new URLSearchParams(location.search).get('view');return Object.keys(NAV).find(k=>k===v)||(Object.hasOwn(LEGACY,v)?LEGACY[v]:'over')};
 let cur='',reading=null;
-function frame(v,push){cur=v;if(v!=='multi'&&Q.c.length){for(const c of Q.c)c.ch.remove();Q.c=[]}if(!['heat','screen'].includes(v))stop();tip.hidden=true;const tab=([k,t])=>`<button data-nav="${k}" aria-selected="${k===v}">${t}</button>`,all=Object.entries(NAV),rest=all.slice(MAIN);$('views').innerHTML=all.slice(0,MAIN).map(tab).join('')+`<details><summary class="${rest.some(([k])=>k===v)?'on':''}">${rest.find(([k])=>k===v)?.[1]||'更多'}</summary><div>${rest.map(tab).join('')}<a href="${$('home').dataset.boards}">我的看板</a></div></details>`;
+function frame(v,push){cur=v;if(v!=='multi'&&Q.c.length){for(const c of Q.c)c.ch.remove();Q.c=[]}if(!['heat','screen'].includes(v))stop();tip.hidden=true;const tab=([k,t])=>`<button data-nav="${k}" aria-selected="${k===v}">${t}</button>`,all=Object.entries(NAV),rest=all.slice(MAIN);$('views').innerHTML=all.slice(0,MAIN).map(tab).join('')+`<details><summary class="${rest.some(([k])=>k===v)?'on':''}">${rest.find(([k])=>k===v)?.[1]||'更多'}</summary><div>${rest.map(tab).join('')}${window.OWN?'':`<a href="${$('home').dataset.boards}">我的看板</a>`}</div></details>`;
  if(push&&route()!==v){const u=new URL(location.href);u.search='?view='+v;u.hash='';history.pushState(null,'',u)}}
 const layout=v=>{document.body.dataset.view=$('app').dataset.view=v==='heat'||v==='screen'?'explore':v};
 // every view needs the week of data first
 async function wait(v,push,fresh){frame(v,push);layout('def');$('asof').textContent='';$('v').innerHTML='<div class="wait" role="status"><canvas></canvas><p>正在读取最近 7 天的数据，大约需要 10 到 30 秒…</p></div>';LEGEND.badge($('v').querySelector('canvas'));
- try{if(fresh||!reading)reading=Z.load();await reading;ready()}catch(e){reading=null;if(cur===v&&!Z.D)$('v').innerHTML='<div class="wait" role="alert"><canvas></canvas><p>实时接口现在读不到，所以这个视图没有数据可画。</p><p><button data-reload>重试</button> <a href="/zh-CN/">回到直播</a></p></div>',LEGEND.badge($('v').querySelector('canvas'));return}
+ try{if(fresh||!reading)reading=Z.load();await reading;ready()}catch(e){reading=null;if(cur===v&&!Z.D)$('v').innerHTML='<div class="wait" role="alert"><canvas></canvas><p>实时接口现在读不到，所以这个视图没有数据可画。</p><p><button data-reload>重试</button> '+(window.OWN?'<button data-logout>退出</button>':'<a href="/zh-CN/">回到直播</a>')+'</p></div>',LEGEND.badge($('v').querySelector('canvas'));return}
  if(cur===v)show(v,false)}
 function ready(){memo.clear();EV={};for(const e of Z.D.events)(EV[e.obj+e.type]||=[]).push(e);DAY=Math.round(86400/Z.D.step);X.i=Z.D.n-1;const mine=Z.D.mode==='private';
- Z.snap=`${mine?'已登录，显示真名':'匿名，名称是每月更换的哈希'} · 截至 ${Z.tm(Z.D0+(Z.D.n-1)*Z.D.step,1)}${Z.D.failed.length?' · '+Z.D.failed.length+' 项没有读到':''} <button data-reload>刷新</button> ${mine?'<button data-logout>退出</button>':`<a href="/auth/login?view=${cur}">登录看真名</a>`}`}
+ Z.snap=`${mine?'已登录，显示真名':'匿名，名称是每月更换的哈希'} · 截至 ${Z.tm(Z.D0+(Z.D.n-1)*Z.D.step,1)}${Z.D.failed.length?' · '+Z.D.failed.length+' 项没有读到':''} <button data-reload>刷新</button> ${mine?'<button data-logout>退出</button>':`<a href="/auth/login?view=${cur}">登录看真名</a> <a href="/connect/">看我自己的集群</a>`}`}
 function show(v,push=true){if(!Z.D)return wait(v,push);const was=cur,seen=$('app').dataset.view;frame(v,push);layout(v);$('asof').innerHTML=Z.snap||'';
  if(v==='chart'){$('v').innerHTML='';if(seen!=='chart')Z.all();return}$('v').scrollTop=0;
  if(v==='heat'||v==='screen'){if(v==='heat')X.view='heat';else if(X.view==='heat'&&was!=='heat'||was==='heat')X.view='table';explore();const o=Z.O[Z.S.o];if(o.kind!==X.kind){const r=R.slice().sort((a,b)=>(get(b,'m')||0)-(get(a,'m')||0))[0];if(r)sel(r.id)}else sel(o.id)}
@@ -159,7 +159,7 @@ function show(v,push=true){if(!Z.D)return wait(v,push);const was=cur,seen=$('app
 function stop(){clearInterval(X.play);X.play=null}
 function preset(p){Object.assign(X,{kind:p[1],m:p[2],fs:p[3].map(x=>x.slice()),preset:p[0],q:'',zoom:null,off:new Set(),sort:[p[4],F[p[4]].k&&p[4]==='up'?1:-1],i:Z.D.n-1,group:'state'})}
 document.addEventListener('click',e=>{if(!Z)return;const b=e.target.closest('[data-nav],[data-xk],[data-xv],[data-pre],[data-sv],[data-add],[data-fx],[data-clr],[data-save],[data-play],[data-now],[data-lg],[data-zoom],[data-cs],[data-csv],[data-xsrt],[data-sel],[data-ml],[data-ct],[data-ch],[data-tabgo],[data-pmore],[data-smore],[data-reload],[data-logout]');if(!b)return;const d=Z.attrs(b);
- if(d.nav)show(d.nav);else if('reload'in d){Z.D=null;wait(cur,false,true)}else if('logout'in d)fetch('/auth/logout',{method:'POST'}).then(()=>location.reload());
+ if(d.nav)show(d.nav);else if('reload'in d){Z.D=null;wait(cur,false,true)}else if('logout'in d)window.OWN?window.OWN.leave():fetch('/auth/logout',{method:'POST'}).then(()=>location.reload());
  else if('pmore'in d){X.more=!X.more;explore()}else if('smore'in d){X.all=!X.all;over()}else if(d.tabgo){show('chart');document.querySelector(`[data-tab=${d.tabgo}]`).click()}
  else if(d.pre){preset(PRE[d.pre]);if(cur==='over')show('screen');else explore()}
  else if(d.sv){const s=saved()[d.sv];Object.assign(X,s.x,{preset:'*'+s.n,off:new Set(),zoom:null});explore()}

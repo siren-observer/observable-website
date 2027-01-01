@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siren</title><meta name="robots" content="noindex"><meta name="theme-color" content="#050106">
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/theme.css?v=__V__"><link rel="stylesheet" href="/terminal/app.css?v=__V__"><link rel="stylesheet" href="/connect/connect.css?v=__V__">
+</head><body>
+<div id="own-bar" role="alert" hidden><span></span> <button type="button"></button></div>
+<section id="own" hidden>
+<header><a href="/">Siren</a><button type="button" data-lang></button></header>
+<h1 data-t="title"></h1><p data-t="intro"></p>
+<p role="alert" data-error hidden></p><p role="status" data-busy hidden></p>
+<form data-step="address"><label><span data-t="address"></span><input name="address" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="https://siren-data.example.org" required></label><button data-t="look"></button></form>
+<div data-step="confirm" hidden>
+<dl><dt data-t="provider"></dt><dd data-issuer></dd><dt data-t="receiver"></dt><dd data-origin></dd><dt data-t="client"></dt><dd data-client></dd><dt data-t="callback"></dt><dd data-callback></dd></dl>
+<p data-t="check"></p><button type="button" data-go></button> <button type="button" data-back data-t="back"></button></div>
+<p class="mut"><span data-t="privacy"></span> <a href="https://github.com/siren-observer/observability-gitops/tree/main/operations/self-hosted" target="_blank" rel="noopener noreferrer" data-t="deploy"></a></p>
+<noscript>JavaScript is required. 需要启用 JavaScript。</noscript></section>
+<!--terminal-->
+<script type="module" src="/connect/connect.js?v=__V__"></script></body></html>

@@ -1,0 +1,32 @@
+name: Own provider sign-in
+on:
+  pull_request:
+    paths: ['src/**', 'scripts/build*.mjs', 'tests/connect/**', 'package*.json', '.github/workflows/connect-check.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: siren-observer/observability-gitops
+          path: .siren-data
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build:standalone
+      - run: node scripts/test-terminal.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tests/connect
+      - run: python3 -m pip install -r .siren-data/operations/ops-lens/requirements.txt
+      - run: npm test
+        working-directory: tests/connect
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          SIREN_DATA_PY: ${{ github.workspace }}/.siren-data/operations/self-hosted/siren_data.py
